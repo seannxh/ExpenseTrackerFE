@@ -1,13 +1,101 @@
 @import "tailwindcss";
 
-/* Chrome, Edge, Safari */
-.date-input::-webkit-calendar-picker-indicator {
-  filter: invert(1);   /* inverts colors: black → white */
-  cursor: pointer;
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Design tokens ---------- */
+:root {
+  --bg: #f6f7fb;
+  --surface: #ffffff;
+  --surface-2: #f1f3f9;
+  --line: #e4e7ef;
+  --fg: #0f172a;
+  --muted: #64748b;
+  --brand: #4f46e5;
+  --brand-hover: #4338ca;
+  --brand-soft: #eef0ff;
+  --brand-fg: #ffffff;
+  --success: #059669;
+  --success-soft: #e6f6ef;
+  --danger: #dc2626;
+  --danger-soft: #fdecec;
+  --warn: #d97706;
+  --shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px rgb(15 23 42 / 0.05);
+  color-scheme: light;
 }
 
-/* Firefox */
-.date-input::-moz-calendar-picker-indicator {
-  filter: invert(1);
-  cursor: pointer;
+.dark {
+  --bg: #0a0c12;
+  --surface: #11141c;
+  --surface-2: #181c27;
+  --line: #242938;
+  --fg: #e8ebf3;
+  --muted: #8d95aa;
+  --brand: #6d73ff;
+  --brand-hover: #8388ff;
+  --brand-soft: #1c2040;
+  --brand-fg: #ffffff;
+  --success: #34d399;
+  --success-soft: #0f2a23;
+  --danger: #f87171;
+  --danger-soft: #2d1517;
+  --warn: #fbbf24;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.25);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-fg: var(--brand-fg);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --shadow-card: var(--shadow);
+}
+
+html, body, #root { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* date picker icon follows theme */
+.dark input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; }
+
+/* ---------- Animations ---------- */
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes slide-in-right { from { transform: translateX(100%) } to { transform: translateX(0) } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(.98) } to { opacity: 1; transform: none } }
+@keyframes shimmer { 100% { transform: translateX(100%) } }
+
+.anim-fade { animation: fade-in .18s ease-out both; }
+.anim-slide { animation: slide-in-right .26s cubic-bezier(.2,.8,.2,1) both; }
+.anim-pop { animation: pop-in .2s ease-out both; }
+
+.skeleton { position: relative; overflow: hidden; background: var(--surface-2); border-radius: 8px; }
+.skeleton::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fg) 7%, transparent), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
