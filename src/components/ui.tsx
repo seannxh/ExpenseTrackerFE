@@ -65,7 +65,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
           <input
             ref={ref} id={id} aria-invalid={!!error}
             {...rest}
-            className={cn(control, error ? 'border-danger' : 'border-line', left && 'pl-9', className)}
+            className={cn(control, error ? 'border-danger' : 'border-line', left ? 'pl-9' : '', className)}
           />
         </div>
       </Shell>
