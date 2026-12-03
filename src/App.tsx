@@ -4,6 +4,8 @@ import AppShell from './components/AppShell';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import OAuthSuccess from './pages/OAuthSuccess';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 import Dashboard from './pages/dashboard';
 import TransactionsPage from './pages/TransactionsPage';
 
@@ -15,6 +17,8 @@ export default function App() {
       <Route path="/" element={<Navigate to={signedIn ? '/dashboard' : '/login'} replace />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/oauth2/success" element={<OAuthSuccess />} />
 
       <Route element={<RequireAuth><AppShell /></RequireAuth>}>
