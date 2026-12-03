@@ -8,7 +8,7 @@ import TransactionList from '../components/TransactionList';
 import PeriodSelect from '../components/PeriodSelect';
 import { useExpenses } from '../lib/expenses-context';
 import { buildSeries, byCategory, getRanges, inRange, sum, type PeriodKey } from '../lib/analytics';
-import { getSessionUser } from '../lib/session';
+import { useProfile } from '../lib/profile';
 import { categoryMeta, formatMoney } from '../lib/utils';
 
 const greeting = () => {
@@ -74,13 +74,13 @@ export default function Dashboard() {
 
   const left = takeHome - data.thisMonth;
   const usedPct = takeHome > 0 ? Math.min((data.thisMonth / takeHome) * 100, 100) : 0;
-  const user = getSessionUser();
+  const { name } = useProfile();
 
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{greeting()}, {user?.name} 👋</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{greeting()}, {name.split(' ')[0]} 👋</h1>
           <p className="mt-1 text-sm text-muted">Here’s how your spending looks.</p>
         </div>
         <PeriodSelect value={period} onChange={setPeriod} />
