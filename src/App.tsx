@@ -1,9 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import RequireAuth from './components/requiredauth';
+import AppShell from './components/AppShell';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import OAuthSuccess from './pages/OAuthSuccess';
 import Dashboard from './pages/dashboard';
+import TransactionsPage from './pages/TransactionsPage';
 
 export default function App() {
   const signedIn = !!localStorage.getItem('token');
@@ -14,7 +16,12 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
       <Route path="/oauth2/success" element={<OAuthSuccess />} />
-      <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
+
+      <Route element={<RequireAuth><AppShell /></RequireAuth>}>
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/transactions" element={<TransactionsPage />} />
+      </Route>
+
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
