@@ -1,13 +1,16 @@
-// src/components/RequireAuth.tsx
-import type { JSX } from "react";
-import { Navigate } from "react-router-dom";
+import type { ReactElement } from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
+import { isTokenExpired } from '../lib/session';
 
-export default function RequireAuth({ children }: { children: JSX.Element }) {
-  const token = localStorage.getItem("token");
+/** Redirects to /login (remembering where the user was headed) when there is no valid token. */
+export default function RequireAuth({ children }: { children: ReactElement }) {
+  const location = useLocation();
+  const token = localStorage.getItem('token');
+  const refresh = localStorage.getItem('refreshToken');
 
-  if (!token) {    // If no token → boot them back to login
-    return <Navigate to="/login" replace />;
+  // An expired access token is fine if we can still refresh it (the axios interceptor handles that).
+  if (!token || (isTokenExpired(token) && !refresh)) {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
-
   return children;
 }

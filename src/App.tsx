@@ -1,29 +1,21 @@
-import Login from './pages/homelogin';
-import { Route, Routes } from 'react-router-dom';
-import Dashboard from './pages/dashboard';
-import Signup from './pages/signup';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import RequireAuth from './components/requiredauth';
+import LoginPage from './pages/LoginPage';
+import SignupPage from './pages/SignupPage';
+import OAuthSuccess from './pages/OAuthSuccess';
+import Dashboard from './pages/dashboard';
 
-function App() {
+export default function App() {
+  const signedIn = !!localStorage.getItem('token');
 
   return (
-    <>
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/" element={<Signup />} />
-        
-        {/* Protected route */}
-        <Route 
-          path="/dashboard" 
-          element={
-            <RequireAuth>
-              <Dashboard />
-            </RequireAuth>
-          } 
-        />
-      </Routes>
-    </>
+    <Routes>
+      <Route path="/" element={<Navigate to={signedIn ? '/dashboard' : '/login'} replace />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/oauth2/success" element={<OAuthSuccess />} />
+      <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
-
-export default App;
