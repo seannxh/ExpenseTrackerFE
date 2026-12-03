@@ -45,7 +45,7 @@ export function CategoryDonut({ data, total }: { data: CategoryTotal[]; total: n
     return <div className="grid h-64 place-items-center text-sm text-muted">No spending in this period yet.</div>;
   }
   return (
-    <div className="flex flex-col items-center gap-6 sm:flex-row">
+    <div className="flex flex-col items-center gap-6">
       <div className="relative h-52 w-52 shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -63,7 +63,7 @@ export function CategoryDonut({ data, total }: { data: CategoryTotal[]; total: n
         </div>
       </div>
 
-      <ul className="w-full flex-1 space-y-3">
+      <ul className="w-full min-w-0 space-y-3">
         {data.slice(0, 6).map((d) => (
           <li key={d.name} className="flex items-center gap-3 text-sm">
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: categoryMeta(d.name).color }} />
