@@ -1,154 +1,122 @@
-// src/components/ChatWidget.tsx
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Bot, MessageCircle, SendHorizontal, Sparkles, X } from 'lucide-react';
 import { sendChatMessage } from '../services/chatAiService';
+import { cn } from '../lib/utils';
 
-type Role = 'user' | 'assistant';
-type Msg = { role: Role; content: string };
+type Msg = { role: 'user' | 'assistant'; content: string };
 
-const initialGreeting: Msg[] = [
-  { role: 'assistant', content: 'Hi! Ask me anything about your expenses or the app.' },
-];
+const GREETING: Msg[] = [{ role: 'assistant', content: 'Hi! Ask me anything about your spending or how to use the app.' }];
+const SUGGESTIONS = ['How can I spend less on food?', 'Give me a simple budgeting tip', 'What is the 50/30/20 rule?'];
 
 export default function ChatWidget() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
-  const [messages, setMessages] = useState<Msg[]>(initialGreeting);
+  const [messages, setMessages] = useState<Msg[]>(GREETING);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState('');
-  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const scroller = useRef<HTMLDivElement>(null);
 
-  // auto-scroll
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [isOpen, messages, sending]);
+    scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+  }, [open, messages, sending]);
 
-  const canSend = useMemo(() => input.trim().length > 0 && !sending, [input, sending]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
 
-  const handleSubmit = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    const text = input.trim();
-    if (!text) return;
-
-    setError('');
-    setSending(true);
-
-    // show user message locally
-    setMessages((prev) => [...prev, { role: 'user', content: text }]);
+  const send = async (text: string) => {
+    const message = text.trim();
+    if (!message || sending) return;
+    setMessages((m) => [...m, { role: 'user', content: message }]);
     setInput('');
-
-    const controller = new AbortController();
+    setSending(true);
     try {
-      const { reply } = await sendChatMessage(text, controller.signal);
-      setMessages((prev) => [...prev, { role: 'assistant', content: reply ?? '(no reply)' }]);
-    } catch (err: any) {
+      const { reply } = await sendChatMessage(message);
+      setMessages((m) => [...m, { role: 'assistant', content: reply || 'I don’t have an answer for that yet.' }]);
+    } catch (err) {
       console.error('[chat] error', err);
-      setMessages((prev) => [...prev, { role: 'assistant', content: 'Sorry—there was an error.' }]);
-      setError(err?.response?.data?.error || 'Something went wrong. Please try again.');
-      // (optional) restore input:
-      // setInput(text);
+      setMessages((m) => [...m, { role: 'assistant', content: 'Sorry, something went wrong. Please try again in a moment.' }]);
     } finally {
       setSending(false);
     }
   };
 
-  // close on ESC
-  useEffect(() => {
-    const onKey = (ev: KeyboardEvent) => ev.key === 'Escape' && setIsOpen(false);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  const onSubmit = (e: FormEvent) => { e.preventDefault(); send(input); };
 
   return (
     <>
-      {/* Floating button */}
-      <button
-        aria-label="Open chat"
-        onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 z-40 h-14 w-14 rounded-full bg-teal-500 hover:bg-teal-400 shadow-lg grid place-items-center"
-      >
-        <i className="bx bx-message-dots text-2xl text-white" />
-      </button>
+      {!open && (
+        <button
+          aria-label="Open assistant" onClick={() => setOpen(true)}
+          className="fixed bottom-6 right-6 z-40 grid h-14 w-14 place-items-center rounded-full bg-brand text-brand-fg shadow-lg shadow-brand/30 transition-transform hover:scale-105 cursor-pointer"
+        >
+          <MessageCircle className="h-6 w-6" />
+        </button>
+      )}
 
-      {isOpen && (
-        <div className="fixed inset-0 z-40">
-          {/* backdrop */}
-          <div className="absolute inset-0 bg-black/40" onClick={() => setIsOpen(false)} />
+      {open && (
+        <section
+          role="dialog" aria-label="Assistant"
+          className="anim-pop fixed bottom-4 right-4 z-40 flex h-[min(560px,calc(100vh-2rem))] w-[min(calc(100vw-2rem),380px)] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+        >
+          <header className="flex items-center justify-between border-b border-line px-4 py-3">
+            <div className="flex items-center gap-3">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-soft text-brand"><Sparkles className="h-4 w-4" /></span>
+              <div>
+                <p className="text-sm font-semibold leading-tight">Ledgerly Assistant</p>
+                <p className="text-xs text-muted">Ask about budgeting & spending</p>
+              </div>
+            </div>
+            <button onClick={() => setOpen(false)} aria-label="Close assistant"
+              className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg cursor-pointer"><X className="h-5 w-5" /></button>
+          </header>
 
-          {/* panel */}
-          <div className="absolute bottom-6 right-6 w-[min(92vw,380px)] h-[520px] bg-[#1f1f1f] text-white rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-            {/* header */}
-            <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-full bg-teal-500 grid place-items-center">
-                  <i className="bx bx-bot text-white" />
+          <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+            {messages.map((m, i) => (
+              <div key={i} className={cn('flex gap-2', m.role === 'user' && 'justify-end')}>
+                {m.role === 'assistant' && (
+                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-2 text-muted"><Bot className="h-4 w-4" /></span>
+                )}
+                <div className={cn('max-w-[82%] whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm leading-relaxed',
+                  m.role === 'user' ? 'rounded-br-md bg-brand text-brand-fg' : 'rounded-bl-md bg-surface-2')}>
+                  {m.content}
                 </div>
-                <div className="font-semibold">Assistant</div>
               </div>
-              <button
-                aria-label="Close chat"
-                onClick={() => setIsOpen(false)}
-                className="p-2 hover:bg-white/10 rounded-md"
-              >
-                <i className="bx bx-x text-xl" />
-              </button>
-            </div>
-
-            {/* messages */}
-            <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3">
-              {messages.map((m, i) => (
-                <Bubble key={i} role={m.role} text={m.content} />
-              ))}
-              {sending && <TypingBubble />}
-              {error && <p className="text-red-400 text-xs mt-2">{error}</p>}
-            </div>
-
-            {/* input */}
-            <form onSubmit={handleSubmit} className="p-3 border-t border-white/10">
-              <div className="flex items-center gap-2">
-                <input
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ask a question…"
-                  className="flex-1 bg-transparent border border-white/20 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) handleSubmit(e);
-                  }}
-                />
-                <button
-                  type="submit"
-                  disabled={!canSend}
-                  className="bg-teal-500 hover:bg-teal-400 disabled:opacity-60 rounded-md px-3 py-2 font-semibold"
-                >
-                  Send
-                </button>
+            ))}
+            {sending && (
+              <div className="flex items-center gap-2" aria-live="polite" aria-label="Assistant is typing">
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-surface-2 text-muted"><Bot className="h-4 w-4" /></span>
+                <div className="flex gap-1 rounded-2xl rounded-bl-md bg-surface-2 px-3.5 py-3">
+                  {[0, 150, 300].map((d) => (
+                    <span key={d} className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${d}ms` }} />
+                  ))}
+                </div>
               </div>
-            </form>
+            )}
+            {messages.length === 1 && !sending && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {SUGGESTIONS.map((s) => (
+                  <button key={s} onClick={() => send(s)}
+                    className="rounded-full border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-brand hover:text-brand cursor-pointer">{s}</button>
+                ))}
+              </div>
+            )}
           </div>
-        </div>
+
+          <form onSubmit={onSubmit} className="flex items-center gap-2 border-t border-line p-3">
+            <input
+              value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask a question…" aria-label="Message"
+              className="h-10 flex-1 rounded-lg border border-line bg-surface px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/40"
+            />
+            <button type="submit" disabled={!input.trim() || sending} aria-label="Send"
+              className="grid h-10 w-10 place-items-center rounded-lg bg-brand text-brand-fg transition-colors hover:bg-brand-hover disabled:opacity-50 cursor-pointer">
+              <SendHorizontal className="h-4 w-4" />
+            </button>
+          </form>
+        </section>
       )}
     </>
-  );
-}
-
-function Bubble({ role, text }: { role: 'user' | 'assistant'; text: string }) {
-  const isUser = role === 'user';
-  const bg = isUser ? 'bg-teal-600' : 'bg-[#2a2a2a]';
-  const align = isUser ? 'ml-auto' : 'mr-auto';
-  return (
-    <div className={`max-w-[85%] ${align} ${bg} rounded-2xl px-3 py-2 whitespace-pre-wrap`}>
-      {text}
-    </div>
-  );
-}
-
-function TypingBubble() {
-  return (
-    <div className="mr-auto bg-[#2a2a2a] rounded-2xl px-3 py-2 inline-flex items-center gap-2">
-      <span className="h-2 w-2 rounded-full bg-white/70 animate-bounce [animation-delay:-0ms]" />
-      <span className="h-2 w-2 rounded-full bg-white/70 animate-bounce [animation-delay:150ms]" />
-      <span className="h-2 w-2 rounded-full bg-white/70 animate-bounce [animation-delay:300ms]" />
-    </div>
   );
 }

@@ -1,0 +1,105 @@
+import { useMemo, useState } from 'react';
+import { Download, Search } from 'lucide-react';
+import { Button, Card } from '../components/ui';
+import TransactionList from '../components/TransactionList';
+import { useExpenses } from '../lib/expenses-context';
+import { CATEGORIES, formatMoney } from '../lib/utils';
+import { sum } from '../lib/analytics';
+
+const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+
+export default function TransactionsPage() {
+  const { expenses, loading, error } = useExpenses();
+  const [q, setQ] = useState('');
+  const [category, setCategory] = useState('all');
+  const [sort, setSort] = useState<'newest' | 'oldest' | 'high' | 'low'>('newest');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+
+  const categories = useMemo(
+    () => [...new Set([...CATEGORIES, ...expenses.map((e) => e.category)])],
+    [expenses],
+  );
+  const invalidRange = !!from && !!to && to < from;
+
+  const items = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    const list = expenses.filter((e) => {
+      const d = e.date.slice(0, 10);
+      if (category !== 'all' && e.category !== category) return false;
+      if (from && d < from) return false;
+      if (to && d > to) return false;
+      if (term && !`${e.title} ${e.category}`.toLowerCase().includes(term)) return false;
+      return true;
+    });
+    const cmp = {
+      newest: (a: typeof list[0], b: typeof list[0]) => b.date.localeCompare(a.date),
+      oldest: (a: typeof list[0], b: typeof list[0]) => a.date.localeCompare(b.date),
+      high: (a: typeof list[0], b: typeof list[0]) => b.amount - a.amount,
+      low: (a: typeof list[0], b: typeof list[0]) => a.amount - b.amount,
+    }[sort];
+    return list.sort(cmp);
+  }, [expenses, q, category, sort, from, to]);
+
+  const exportCsv = () => {
+    const rows = [['Date', 'Description', 'Category', 'Amount'], ...items.map((e) => [e.date.slice(0, 10), e.title, e.category, e.amount.toFixed(2)])];
+    const blob = new Blob([rows.map((r) => r.map(csvCell).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement('a'), { href: url, download: 'expenses.csv' });
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const field = 'h-10 rounded-lg border border-line bg-surface px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand';
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Transactions</h1>
+          <p className="mt-1 text-sm text-muted">
+            {loading ? 'Loading…' : `${items.length} expense${items.length === 1 ? '' : 's'} · ${formatMoney(sum(items))} total`}
+          </p>
+        </div>
+        <Button variant="secondary" onClick={exportCsv} disabled={items.length === 0}>
+          <Download className="h-4 w-4" /> Export CSV
+        </Button>
+      </div>
+
+      <Card>
+        <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
+          <div className="relative min-w-52 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search description or category"
+              aria-label="Search expenses" className={`${field} w-full pl-9`} />
+          </div>
+          <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filter by category" className={field}>
+            <option value="all">All categories</option>
+            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort" className={field}>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="high">Highest amount</option>
+            <option value="low">Lowest amount</option>
+          </select>
+          <div className="flex items-center gap-2">
+            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From date" className={field} />
+            <span className="text-muted">–</span>
+            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To date" className={field} />
+          </div>
+          {(q || category !== 'all' || from || to) && (
+            <Button variant="ghost" size="sm" onClick={() => { setQ(''); setCategory('all'); setFrom(''); setTo(''); }}>Clear</Button>
+          )}
+        </div>
+        {invalidRange && <p className="border-b border-line bg-danger-soft px-4 py-2 text-sm text-danger">The end date must be on or after the start date.</p>}
+        {error && <p role="alert" className="border-b border-line bg-danger-soft px-4 py-2 text-sm text-danger">{error}</p>}
+        <TransactionList
+          items={invalidRange ? [] : items}
+          loading={loading}
+          emptyHint={expenses.length ? 'Nothing matches those filters. Try widening them.' : undefined}
+        />
+      </Card>
+    </div>
+  );
+}

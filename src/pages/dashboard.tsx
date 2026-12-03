@@ -1,111 +1,143 @@
-import { useEffect, useState } from 'react';
-import ExpenseChart from '../components/ExpenseChart';
-import ExpenseForm from '../components/ExpenseForm';
-import ExpenseList from '../components/ExpenseList';
-import ClipLoader from 'react-spinners/ClipLoader';
-import { signout } from '../services/authService';
-import { useNavigate } from 'react-router-dom';
-import ChatWidget from '../components/ChatAiWidget';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertCircle, ArrowRight, Check, Pencil, PiggyBank, Tags, TrendingDown, Wallet } from 'lucide-react';
+import { Button, Card } from '../components/ui';
+import StatCard from '../components/StatCard';
+import { CategoryDonut, SpendingTrend } from '../components/Charts';
+import TransactionList from '../components/TransactionList';
+import PeriodSelect from '../components/PeriodSelect';
+import { useExpenses } from '../lib/expenses-context';
+import { buildSeries, byCategory, getRanges, inRange, sum, type PeriodKey } from '../lib/analytics';
+import { getSessionUser } from '../lib/session';
+import { categoryMeta, formatMoney } from '../lib/utils';
 
-const Dashboard = () => {
-  const [refreshFlag, setRefreshFlag] = useState(0);
-  const [query, _setQuery] = useState('');
-  const bump = () => setRefreshFlag(f => f + 1);
-
-  const [takeHome, setTakeHome] = useState<number>(() => {
-    const saved = localStorage.getItem('takeHome');
-    return saved ? Number(saved) : 0;
-  });
-
-  const [loading, setLoading] = useState(false);
-  useEffect(() => {
-    localStorage.setItem('takeHome', String(takeHome || 0));
-  }, [takeHome]);
-
-  const navigate = useNavigate();
-
-  const handleSignOut = () => {
-    setLoading(true);
-    signout();
-    setTimeout(() => {
-      navigate('/login');
-    }, 2500);
-  };
-
-  if (loading) {
-    return (
-      <div className="fixed inset-0 flex flex-col items-center justify-center bg-[#1f1f1f] text-white z-50">
-        <ClipLoader size={60} color="#14b8a6" />
-        <p className="mt-4 text-lg font-semibold">Redirecting…</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="fixed inset-0 flex bg-gray-300 text-white font-[Itim] overflow-hidden">
-      <div className="flex-1 overflow-y-auto flex flex-col px-6 py-8 md:px-12 md:py-10">
-        {/* Header */}
-        <header className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-          <div>
-            <h1 className="text-3xl text-[#1f1f1f] font-bold">Dashboard</h1>
-            <p className="text-gray-400 text-sm">Welcome back!</p>
-          </div>
-
-          {/* Search + Take-home */}
-          <div className="flex flex-col md:flex-row gap-3 w-full md:w-auto">
-            {/* global search if you want it */}
-            {/* <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search…"
-              className="px-3 py-2 bg-[#1f1f1f] border border-white rounded-md text-sm text-white"
-            /> */}
-            <div className="flex items-center gap-2">
-              <label className="text-[#1f1f1f] text-sm font-semibold">Monthly Take-Home</label>
-              <input
-                type="number"
-                inputMode="decimal"
-                step="0.01"
-                min={0}
-                value={Number.isFinite(takeHome) ? takeHome : 0}
-                onChange={(e) => setTakeHome(Number(e.target.value || 0))}
-                className="w-40 px-3 py-2 bg-[#1f1f1f] border border-white rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm text-white"
-                placeholder="e.g. 4000"
-              />
-            </div>
-          </div>
-        </header>
-
-        {/* Cards */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-          <div className="bg-[#1f1f1f] rounded-lg shadow-lg p-6">
-            <h2 className="text-xl font-semibold mb-4">Spending Overview</h2>
-            <ExpenseChart refreshFlag={refreshFlag} query={query} takeHome={takeHome} />
-          </div>
-
-          <div className="bg-[#1f1f1f] rounded-lg shadow-lg p-6">
-            <h2 className="text-xl font-semibold mb-4">Record Expense</h2>
-            <ExpenseForm onAdded={bump} />
-          </div>
-        </div>
-
-        <div className="bg-[#1f1f1f] rounded-lg shadow-lg p-6 mt-8">
-          <h2 className="text-xl font-semibold mb-4">Your Expenses</h2>
-          <ExpenseList refreshFlag={refreshFlag} query={query} onChanged={bump} />
-        </div>
-
-        <div className="mt-12 flex justify-center">
-          <button
-            onClick={handleSignOut}
-            className="px-4 py-3 bg-[#1f1f1f] hover:bg-red-600 transition rounded-md text-white font-semibold shadow-md"
-          >
-            Sign Out
-          </button>
-        </div>
-      </div>
-      <ChatWidget />
-    </div>
-  );
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 };
 
-export default Dashboard;
+function TakeHomeEditor() {
+  const { takeHome, setTakeHome } = useExpenses();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+
+  const commit = () => {
+    setTakeHome(Number(draft));
+    setEditing(false);
+  };
+
+  if (editing) {
+    return (
+      <form onSubmit={(e) => { e.preventDefault(); commit(); }} className="flex items-center gap-2">
+        <span className="text-[28px] font-semibold leading-none">$</span>
+        <input
+          autoFocus inputMode="decimal" value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
+          aria-label="Monthly take-home"
+          className="h-9 w-32 rounded-lg border border-line bg-surface px-2 text-xl font-semibold focus:outline-none focus:ring-2 focus:ring-brand/40"
+        />
+        <button type="submit" aria-label="Save" className="rounded-lg p-1.5 text-success hover:bg-success-soft"><Check className="h-4 w-4" /></button>
+      </form>
+    );
+  }
+  return (
+    <button onClick={() => { setDraft(takeHome ? String(takeHome) : ''); setEditing(true); }}
+      className="group inline-flex items-center gap-2 text-left cursor-pointer" aria-label="Edit monthly take-home">
+      {takeHome > 0 ? formatMoney(takeHome) : <span className="text-muted">Set amount</span>}
+      <Pencil className="h-4 w-4 text-muted opacity-0 transition-opacity group-hover:opacity-100" />
+    </button>
+  );
+}
+
+export default function Dashboard() {
+  const { expenses, loading, error, reload, takeHome } = useExpenses();
+  const [period, setPeriod] = useState<PeriodKey>('month');
+
+  const data = useMemo(() => {
+    const { current, previous } = getRanges(period);
+    const inPeriod = expenses.filter((e) => inRange(e, current));
+    const prev = previous ? expenses.filter((e) => inRange(e, previous)) : null;
+    const spent = sum(inPeriod);
+    const prevSpent = prev ? sum(prev) : null;
+    const cats = byCategory(inPeriod);
+    const thisMonth = sum(expenses.filter((e) => inRange(e, getRanges('month').current)));
+    return {
+      spent,
+      delta: prevSpent && prevSpent > 0 ? ((spent - prevSpent) / prevSpent) * 100 : null,
+      cats,
+      top: cats[0],
+      series: buildSeries(inPeriod, current),
+      thisMonth,
+      count: inPeriod.length,
+      recent: expenses.slice(0, 6),
+    };
+  }, [expenses, period]);
+
+  const left = takeHome - data.thisMonth;
+  const usedPct = takeHome > 0 ? Math.min((data.thisMonth / takeHome) * 100, 100) : 0;
+  const user = getSessionUser();
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{greeting()}, {user?.name} 👋</h1>
+          <p className="mt-1 text-sm text-muted">Here’s how your spending looks.</p>
+        </div>
+        <PeriodSelect value={period} onChange={setPeriod} />
+      </div>
+
+      {error && (
+        <div role="alert" className="flex items-center justify-between gap-4 rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
+          <span className="inline-flex items-center gap-2"><AlertCircle className="h-4 w-4" /> {error}</span>
+          <Button size="sm" variant="secondary" onClick={reload}>Retry</Button>
+        </div>
+      )}
+
+      {/* KPI cards */}
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Summary">
+        <StatCard label="Monthly take-home" icon={Wallet} loading={loading} value={<TakeHomeEditor />} sub="Click to edit" />
+        <StatCard label="Spent" icon={TrendingDown} loading={loading} value={formatMoney(data.spent)}
+          delta={data.delta} sub={data.delta != null ? 'vs previous period' : `${data.count} expense${data.count === 1 ? '' : 's'}`} />
+        <StatCard label="Left this month" icon={PiggyBank} loading={loading}
+          value={takeHome > 0 ? formatMoney(left) : '—'}
+          sub={takeHome > 0 ? `${usedPct.toFixed(0)}% of take-home used` : 'Set your take-home to track this'}>
+          {takeHome > 0 && (
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={Math.round(usedPct)} aria-valuemin={0} aria-valuemax={100}>
+              <div className={`h-full rounded-full transition-all ${left < 0 ? 'bg-danger' : usedPct > 85 ? 'bg-warn' : 'bg-success'}`} style={{ width: `${usedPct}%` }} />
+            </div>
+          )}
+        </StatCard>
+        <StatCard label="Top category" icon={Tags} loading={loading}
+          value={data.top ? data.top.name : '—'}
+          sub={data.top ? `${formatMoney(data.top.value)} · ${Math.round((data.top.value / data.spent) * 100)}% of spend` : 'No spending yet'}>
+          {data.top && <div className="mt-3 h-1.5 rounded-full" style={{ background: categoryMeta(data.top.name).color, width: '40%' }} />}
+        </StatCard>
+      </section>
+
+      {/* Charts */}
+      <section className="grid gap-4 lg:grid-cols-5">
+        <Card className="p-6 lg:col-span-3">
+          <h2 className="text-base font-semibold">Spending over time</h2>
+          <p className="mb-4 mt-0.5 text-sm text-muted">How much you spent in the selected period.</p>
+          {loading ? <div className="skeleton h-64" /> : <SpendingTrend data={data.series} />}
+        </Card>
+        <Card className="p-6 lg:col-span-2">
+          <h2 className="text-base font-semibold">By category</h2>
+          <p className="mb-4 mt-0.5 text-sm text-muted">Where your money went.</p>
+          {loading ? <div className="skeleton h-52" /> : <CategoryDonut data={data.cats} total={data.spent} />}
+        </Card>
+      </section>
+
+      {/* Recent */}
+      <Card>
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+          <h2 className="text-base font-semibold">Recent transactions</h2>
+          <Link to="/transactions" className="inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">
+            View all <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+        <TransactionList items={data.recent} loading={loading} />
+      </Card>
+    </div>
+  );
+}

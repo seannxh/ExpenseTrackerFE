@@ -1,21 +1,32 @@
-// src/main.tsx
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import { Toaster } from 'sonner';
 
 import './index.css';
 import App from './App.tsx';
-
-// 👇 import your auth initializer
+import { ThemeProvider, useTheme } from './lib/theme';
 import { initAuthFromStorage } from './services/authService';
 
-// Make sure Authorization header is set before first render
+// Make sure the Authorization header is set before first render
 initAuthFromStorage();
+
+function Root() {
+  const { theme } = useTheme();
+  return (
+    <>
+      <App />
+      <Toaster theme={theme} position="top-right" richColors closeButton />
+    </>
+  );
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    <ThemeProvider>
+      <BrowserRouter>
+        <Root />
+      </BrowserRouter>
+    </ThemeProvider>
   </StrictMode>,
 );
