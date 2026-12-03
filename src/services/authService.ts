@@ -17,7 +17,7 @@ export type AuthResponse = {
 };
 export type LoginCredentials = { email: string; password: string };
 export type SignupCredentials = { name: string; email: string; password: string };
-export type UpdateUserData = { name?: string; email?: string; password?: string };
+export type UpdateUserData = { name?: string; email?: string; password?: string; currentPassword?: string; monthlyTakeHome?: number | null };
 
 /** -------- Helpers -------- */
 const pickToken   = (d: AuthResponse) => d.token ?? d.accessToken ?? '';
@@ -159,6 +159,8 @@ export type Profile = {
   avatarUrl?: string | null;
   oauthUser: boolean;
   createdAt?: string;
+  /** Present once the backend supports it; null/0 means "not set". */
+  monthlyTakeHome?: number | null;
 };
 
 export const getMe = async (signal?: AbortSignal) => (await API.get<Profile>('/auth/me', { signal })).data;
@@ -183,16 +185,11 @@ export const logoutRemote = async (allDevices = false) => {
 };
 
 export const signout = () => {
-  // Clear tokens
-  localStorage.removeItem('token');
-  localStorage.removeItem('refreshToken');
-
-  //clear ALL localStorage for clean slate.
-  localStorage.clear();
+  // Clear only session data: preferences such as the theme should survive signing out.
+  ['token', 'refreshToken', 'displayName'].forEach((k) => localStorage.removeItem(k));
 
   // Remove axios default header
   delete API.defaults.headers.Authorization;
 
-  // Also clear sessionStorage if you store anything there
   sessionStorage.clear();
 };
