@@ -3,6 +3,9 @@ import { toast } from 'sonner';
 import { deleteExpense, getExpenses, type Expense } from '../services/expenseService';
 import { ConfirmDialog } from '../components/ui';
 import ExpenseSheet from '../components/ExpenseSheet';
+import { useProfile } from './profile';
+import { getSessionUser } from './session';
+import { getApiMessage } from './errors';
 
 type Ctx = {
   expenses: Expense[];
@@ -33,7 +36,12 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
   const [sheet, setSheet] = useState<{ open: boolean; editing: Expense | null }>({ open: false, editing: null });
   const [toDelete, setToDelete] = useState<Expense | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [takeHome, setTakeHomeState] = useState<number>(() => Number(localStorage.getItem('takeHome')) || 0);
+  const { profile, saveTakeHome } = useProfile();
+  // Local copy keyed per user: shows instantly, and keeps working if the server can't store it yet.
+  const cacheKey = `takeHome:${getSessionUser()?.email ?? ''}`;
+  const [takeHome, setTakeHomeState] = useState<number>(() => {
+    try { return Number(localStorage.getItem(cacheKey) ?? localStorage.getItem('takeHome')) || 0; } catch { return 0; }
+  });
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setError('');
@@ -55,11 +63,36 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     return () => c.abort();
   }, [load]);
 
+  const cache = useCallback((v: number) => {
+    try { localStorage.setItem(cacheKey, String(v)); } catch { /* ignore */ }
+  }, [cacheKey]);
+
+  // The account is the source of truth once the profile has loaded.
+  useEffect(() => {
+    if (!profile || !('monthlyTakeHome' in profile)) return; // older backend: keep the local copy
+    const server = Number(profile.monthlyTakeHome) || 0;
+    if (server > 0) {
+      setTakeHomeState(server);
+      cache(server);
+    } else if (takeHome > 0) {
+      // first sign-in after this feature shipped: move the locally stored amount onto the account
+      saveTakeHome(takeHome).catch(() => { /* keep the local copy; user can re-save */ });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile]);
+
   const setTakeHome = useCallback((n: number) => {
-    const v = Number.isFinite(n) && n > 0 ? n : 0;
+    const v = Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
     setTakeHomeState(v);
-    try { localStorage.setItem('takeHome', String(v)); } catch { /* ignore */ }
-  }, []);
+    cache(v);
+    saveTakeHome(v).then(
+      () => toast.success('Monthly take-home saved'),
+      (err) => {
+        console.error('[take-home] save failed', err);
+        toast.error(getApiMessage(err, 'Couldn’t save your take-home to your account. It’s kept on this device for now.'));
+      },
+    );
+  }, [cache, saveTakeHome]);
 
   const confirmDelete = async () => {
     if (!toDelete?.id) return;

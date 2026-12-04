@@ -1,25 +1,27 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, LogOut, Menu, Moon, Plus, Receipt, Sun, X } from 'lucide-react';
+import { LayoutDashboard, LogOut, Menu, Moon, Plus, Receipt, Settings, Sun, X } from 'lucide-react';
 import { Logo } from './Logo';
 import { Button } from './ui';
 import ChatWidget from './ChatAiWidget';
 import { ExpensesProvider, useExpenses } from '../lib/expenses-context';
 import { useTheme } from '../lib/theme';
-import { getSessionUser } from '../lib/session';
-import { signout } from '../services/authService';
+import { ProfileProvider, useProfile } from '../lib/profile';
+import { logoutRemote, signout } from '../services/authService';
 import { cn, initials } from '../lib/utils';
 
 const NAV = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { to: '/transactions', label: 'Transactions', icon: Receipt },
+  { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const navigate = useNavigate();
-  const user = getSessionUser();
+  const { profile, name, email } = useProfile();
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
+    await logoutRemote(); // revoke the refresh token server-side (never blocks signing out)
     signout();
     navigate('/login', { replace: true });
   };
@@ -44,12 +46,16 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       <div className="m-3 rounded-xl border border-line bg-surface-2/60 p-3">
         <div className="flex items-center gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-sm font-semibold text-brand-fg">
-            {initials(user?.name)}
-          </span>
+          {profile?.avatarUrl ? (
+            <img src={profile.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+          ) : (
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-sm font-semibold text-brand-fg">
+              {initials(name)}
+            </span>
+          )}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{user?.name}</p>
-            <p className="truncate text-xs text-muted">{user?.email}</p>
+            <p className="truncate text-sm font-medium">{name}</p>
+            <p className="truncate text-xs text-muted">{email}</p>
           </div>
         </div>
         <Button variant="ghost" size="sm" className="mt-3 w-full justify-start" onClick={handleSignOut}>
@@ -113,8 +119,10 @@ function Frame() {
 
 export default function AppShell() {
   return (
-    <ExpensesProvider>
-      <Frame />
-    </ExpensesProvider>
+    <ProfileProvider>
+      <ExpensesProvider>
+        <Frame />
+      </ExpensesProvider>
+    </ProfileProvider>
   );
 }
