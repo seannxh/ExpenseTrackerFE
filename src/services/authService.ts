@@ -62,7 +62,9 @@ API.interceptors.response.use(
   async (err: AxiosError) => {
     const status = err.response?.status;
     const original: any = err.config || {};
-    if (status === 401 && !original._retry) {
+    // Credential/recovery calls report their own 401s; only refresh-and-retry for everything else.
+    const isAuthCall = /\/auth\/(login|signup|refresh|forgot-password|reset-password)/.test(String(original.url ?? ''));
+    if (status === 401 && !original._retry && !isAuthCall) {
       const rt = localStorage.getItem('refreshToken');
       if (!rt) return Promise.reject(err);
 
@@ -147,6 +149,37 @@ export const deleteUser = async (): Promise<void> => {
   await API.delete('/auth/delete');
   setAuthToken(null);
   setRefreshToken(null);
+};
+
+/** -------- Account & recovery endpoints -------- */
+export type Profile = {
+  id: number;
+  name: string;
+  email: string;
+  avatarUrl?: string | null;
+  oauthUser: boolean;
+  createdAt?: string;
+};
+
+export const getMe = async (signal?: AbortSignal) => (await API.get<Profile>('/auth/me', { signal })).data;
+
+export const forgotPassword = async (email: string) =>
+  (await API.post<{ message: string }>('/auth/forgot-password', { email })).data;
+
+export const resetPassword = async (token: string, newPassword: string) =>
+  (await API.post<{ message: string }>('/auth/reset-password', { token, newPassword })).data;
+
+export const changePassword = async (currentPassword: string, newPassword: string) =>
+  (await API.post<{ message: string }>('/auth/change-password', { currentPassword, newPassword })).data;
+
+/** Revokes the refresh token server-side (best effort: local sign-out must never be blocked by this). */
+export const logoutRemote = async (allDevices = false) => {
+  const refreshToken = localStorage.getItem('refreshToken');
+  try {
+    await API.post('/auth/logout', { refreshToken, allDevices });
+  } catch {
+    /* ignore: the local session is cleared regardless */
+  }
 };
 
 export const signout = () => {

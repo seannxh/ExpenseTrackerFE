@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { getApiMessage } from '../lib/errors';
 import { Mail } from 'lucide-react';
 import AuthLayout from '../components/AuthLayout';
 import GoogleButton from '../components/GoogleButton';
@@ -13,7 +14,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [touched, setTouched] = useState({ email: false, password: false });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const oauthFailed = useSearchParams()[0].get('error') === 'oauth';
+  const [error, setError] = useState(oauthFailed ? 'Google sign-in didn’t complete. Please try again.' : '');
   const navigate = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/dashboard';
 
@@ -29,13 +31,8 @@ export default function LoginPage() {
     try {
       await login({ email: email.trim(), password });
       navigate(from, { replace: true });
-    } catch (err: any) {
-      const status = err?.response?.status;
-      setError(
-        status === 401 || status === 403
-          ? 'Incorrect email or password.'
-          : err?.response?.data?.message || 'We couldn’t sign you in. Please try again.',
-      );
+    } catch (err) {
+      setError(getApiMessage(err, 'We couldn’t sign you in. Please try again.'));
       setLoading(false);
     }
   };
@@ -59,12 +56,17 @@ export default function LoginPage() {
           onBlur={() => setTouched((t) => ({ ...t, email: true }))}
           error={emailErr} left={<Mail className="h-4 w-4" />}
         />
-        <PasswordInput
-          label="Password" autoComplete="current-password" placeholder="Your password"
-          value={password} onChange={(e) => setPassword(e.target.value)}
-          onBlur={() => setTouched((t) => ({ ...t, password: true }))}
-          error={passErr}
-        />
+        <div>
+          <PasswordInput
+            label="Password" autoComplete="current-password" placeholder="Your password"
+            value={password} onChange={(e) => setPassword(e.target.value)}
+            onBlur={() => setTouched((t) => ({ ...t, password: true }))}
+            error={passErr}
+          />
+          <div className="mt-2 text-right">
+            <Link to="/forgot-password" className="text-xs font-medium text-brand hover:underline">Forgot password?</Link>
+          </div>
+        </div>
 
         {error && (
           <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2.5 text-sm text-danger">
