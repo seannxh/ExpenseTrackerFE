@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ImagePlus, Loader2, PenSquare, PlaySquare, ShieldCheck, UserX, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -21,8 +21,11 @@ export default function DealsPage() {
   const [sort, setSort] = useState<Tab>('new');
   const [category, setCategory] = useState('');
   const [deals, setDeals] = useState<Deal[]>([]);
-  const [page, setPage] = useState(0);
+  const [cursor, setCursor] = useState<string | null>(null);
   const [last, setLast] = useState(true);
+  /** Bumped on every fresh load, so a slow page from the old tab or filter is dropped. */
+  const generation = useRef(0);
+  const sentinel = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
@@ -37,36 +40,51 @@ export default function DealsPage() {
   const [blockedOpen, setBlockedOpen] = useState(false);
 
   const load = useCallback(async () => {
+    const gen = ++generation.current;
     setLoading(true);
     setError('');
     try {
       const res = sort === 'saved' ? await getSaved() : await getDeals(sort, category);
+      if (gen !== generation.current) return;
       setDeals(res.content);
-      setPage(0);
-      setLast(res.last);
+      setCursor(res.nextCursor);
+      setLast(res.last || !res.nextCursor);
     } catch (err) {
-      setError(getApiMessage(err, 'Couldn’t load deals.'));
+      if (gen === generation.current) setError(getApiMessage(err, 'Couldn’t load deals.'));
     } finally {
-      setLoading(false);
+      if (gen === generation.current) setLoading(false);
     }
   }, [sort, category]);
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => { getReviewAccess().then(setReviewer).catch(() => setReviewer(false)); }, []);
 
-  const loadMore = async () => {
+  const loadMore = useCallback(async () => {
+    if (more || last || !cursor) return;
+    const gen = generation.current;
     setMore(true);
     try {
-      const res = sort === 'saved' ? await getSaved(page + 1) : await getDeals(sort, category, page + 1);
+      const res = sort === 'saved' ? await getSaved(cursor) : await getDeals(sort, category, cursor);
+      if (gen !== generation.current) return;
+      // Top can still send a repeat when scores move between pages, so drop any deal already shown.
       setDeals((d) => [...d, ...res.content.filter((n) => !d.some((o) => o.id === n.id))]);
-      setPage(res.page);
-      setLast(res.last);
+      setCursor(res.nextCursor);
+      setLast(res.last || !res.nextCursor);
     } catch (err) {
-      toast.error(getApiMessage(err, 'Couldn’t load more deals.'));
+      if (gen === generation.current) toast.error(getApiMessage(err, 'Couldn’t load more deals.'));
     } finally {
-      setMore(false);
+      if (gen === generation.current) setMore(false);
     }
-  };
+  }, [more, last, cursor, sort, category]);
+
+  // Infinite scroll: load the next page when the end of the list comes near, like a timeline on X.
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || last || loading) return;
+    const io = new IntersectionObserver((entries) => { if (entries[0]?.isIntersecting) loadMore(); }, { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [last, loading, loadMore]);
 
   const replace = (next: Deal) => setDeals((d) => d.map((x) => (x.id === next.id ? next : x)));
 
@@ -161,10 +179,14 @@ export default function DealsPage() {
               <DealCard key={d.id} deal={d} onChange={replace} onReport={setReporting} onBlock={setBlocking} onDelete={setDeleting} replyReloadKey={reloadKey} />
             ))}
           </div>
-          {!last && (
+          <div ref={sentinel} aria-hidden />
+          {!last ? (
             <div className="py-6 text-center">
+              {/* Scrolling loads more by itself; the button is there for keyboards and if scrolling doesn't. */}
               <Button variant="secondary" loading={more} onClick={loadMore}>Show more</Button>
             </div>
+          ) : deals.length > 10 && (
+            <p className="py-8 text-center text-sm text-muted">You’re all caught up.</p>
           )}
         </>
       )}

@@ -109,9 +109,9 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     return ok({ added, skipped: body.expenses.length - added.length });
   }
   // The deals board is shared with other people, so the demo shows it empty.
-  if (path === 'deals' && method === 'get') return ok({ content: [], page: 0, totalPages: 0, last: true });
+  if (path === 'deals' && method === 'get') return ok({ content: [], nextCursor: null, page: 0, totalPages: 0, last: true });
   if (path === 'deals/blocked') return ok([]);
-  if (path === 'deals/saved') return ok({ content: [], page: 0, totalPages: 0, last: true });
+  if (path === 'deals/saved') return ok({ content: [], nextCursor: null, page: 0, totalPages: 0, last: true });
   if (path === 'deals/review/access') return ok({ reviewer: false });
   if (path === 'chat') return ok(reply(body.message), 500);
   if (path === 'auth/me') return ok(db.profile);
