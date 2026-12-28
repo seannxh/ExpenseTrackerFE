@@ -7,6 +7,7 @@ import { getApiMessage } from '@/shared/errors';
 import { cn, formatDate, formatMoney, toISODate } from '@/shared/utils';
 import { claimLine } from './claimText';
 import { getWatchedItems, recordPrice, stopWatching, watchItem, type NewWatch, type WatchedItem } from './watchService';
+import { sumMoney } from '@/shared/money';
 
 const field = 'mt-1 block h-11 w-full rounded-md border border-line bg-surface px-3 text-base';
 const isRefund = (e: object) => (e as { kind?: string }).kind === 'REFUND';
@@ -38,7 +39,7 @@ export default function PriceWatchPage() {
     const cutoff = toISODate(new Date(Date.now() - RECENT_DAYS * 86_400_000));
     return expenses.filter((e) => e.id != null && !isRefund(e) && e.date.slice(0, 10) >= cutoff).slice(0, 50);
   }, [expenses]);
-  const back = (items ?? []).filter((i) => i.claimable).reduce((s, i) => s + i.savings, 0);
+  const back = sumMoney((items ?? []).filter((i) => i.claimable), (i) => i.savings);
 
   const replace = (next: WatchedItem) => setItems((list) => (list ?? []).map((i) => (i.id === next.id ? next : i)));
 

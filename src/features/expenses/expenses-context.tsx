@@ -12,6 +12,7 @@ import { getBudgets, importExpenses, saveBudget, scanReceipt, type Budget, type 
 import { budgetStatus } from '@/features/assistant/insights';
 import { monthKey, shiftMonth } from '@/shared/analytics';
 import { formatMoney } from '@/shared/utils';
+import { roundMoney } from '@/shared/money';
 import ImportSheet from '@/features/import/ImportSheet';
 import { useBank, type Bank } from '@/features/bank/useBank';
 import { isDemo } from '@/demo/flag';
@@ -56,7 +57,7 @@ export const useExpenses = () => {
   return ctx;
 };
 
-const normalize = (e: Expense): Expense => ({ ...e, amount: Number(e.amount), title: e.title ?? '', category: e.category || 'Other' });
+const normalize = (e: Expense): Expense => ({ ...e, amount: roundMoney(Number(e.amount)), title: e.title ?? '', category: e.category || 'Other' });
 
 export function ExpensesProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
