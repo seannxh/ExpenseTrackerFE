@@ -26,7 +26,7 @@ export const API = axios.create({
 export type AuthResponse = { email?: string };
 export type LoginCredentials = { email: string; password: string };
 export type SignupCredentials = { name: string; email: string; password: string };
-export type UpdateUserData = { name?: string; email?: string; password?: string; currentPassword?: string; monthlyTakeHome?: number | null };
+export type UpdateUserData = { name?: string; email?: string; password?: string; currentPassword?: string; monthlyTakeHome?: number | null; subscriptionAlerts?: boolean };
 
 /** -------- CSRF -------- */
 const READ_ONLY = ['get', 'head', 'options'];
@@ -121,6 +121,10 @@ export type Profile = {
   createdAt?: string;
   /** Present once the backend supports it; null/0 means "not set". */
   monthlyTakeHome?: number | null;
+  /** Emails before a subscription renews. Missing on older backends. */
+  subscriptionAlerts?: boolean;
+  /** Alerts only go to addresses the user has proven they own. */
+  emailVerified?: boolean;
 };
 
 export const getMe = async (signal?: AbortSignal) => (await API.get<Profile>('/auth/me', { signal })).data;

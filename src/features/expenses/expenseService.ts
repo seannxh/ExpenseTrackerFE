@@ -1,12 +1,19 @@
 // src/services/expenseService.ts
 import { API } from '@/features/auth/authService';
+import { fetchAllPages, PAGE_SIZE, type ListOrPage } from './expenseWindow';
+
+import type { EntryKind } from './entryKind';
+
+export type { EntryKind };
+export { isExpense, isIncome, isMoneyIn, isRefund, signedAmount } from './entryKind';
 
 export interface Expense {
   id?: number;
   title: string;   // must match ExpenseModel field names
-  amount: number;
+  amount: number;        // always positive; kind says which way the money went
   category: string;
   date: string;          // yyyy-MM-dd
+  kind?: EntryKind;      // missing on rows saved before refunds existed, which are all expenses; INCOME uses INCOME_SOURCES as its category
 }
 
 type ExpenseFilters = {
@@ -23,6 +30,28 @@ export const getExpenses = async (filters: ExpenseFilters,signal?: AbortSignal) 
     signal,           
   });
   return res.data;
+};
+
+// GET /api/expenses/myexpense with paging: every expense in the date range, a page at a time.
+export const getExpensesInRange = (range: { startDate: string; endDate?: string }, signal?: AbortSignal) =>
+  fetchAllPages(async (page) => (await API.get<ListOrPage>('expenses/myexpense', {
+    params: { ...range, sort: 'desc', page, size: PAGE_SIZE },
+    signal,
+  })).data);
+
+/** Whether anything is dated before `date` (yyyy-MM-dd), so the app knows to offer earlier months. */
+export const hasExpensesBefore = async (date: string, signal?: AbortSignal) => {
+  const { data } = await API.get<ListOrPage>('expenses/myexpense', {
+    params: { endDate: dayBefore(date), page: 0, size: 1 },
+    signal,
+  });
+  return !Array.isArray(data) && data.totalElements > 0;
+};
+
+const dayBefore = (date: string) => {
+  const [y, m, d] = date.split('-').map(Number);
+  const prev = new Date(y, m - 1, d - 1);
+  return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}-${String(prev.getDate()).padStart(2, '0')}`;
 };
 
 // GET /api/expenses/{id}
