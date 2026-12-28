@@ -1,0 +1,24 @@
+import { useEffect } from 'react';
+
+const TITLES: Record<string, string> = {
+  '/dashboard': 'Overview',
+  '/transactions': 'Transactions',
+  '/settings': 'Settings',
+  '/login': 'Sign in',
+  '/signup': 'Create your account',
+  '/forgot-password': 'Reset your password',
+  '/reset-password': 'Choose a new password',
+  '/privacy': 'Privacy Policy',
+  '/terms': 'Terms of Service',
+  '/about': 'About',
+};
+
+/** "Overview · Ledgerly" in the browser tab, so each page can be told apart. */
+export function titleFor(pathname: string) {
+  const page = TITLES[pathname];
+  return page ? `${page} · Ledgerly` : 'Ledgerly';
+}
+
+export function usePageTitle(pathname: string) {
+  useEffect(() => { document.title = titleFor(pathname); }, [pathname]);
+}
