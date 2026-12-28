@@ -34,6 +34,9 @@ export type CategoryMeta = { icon: LucideIcon; family: Family };
  * Categories the backend accepts (ExpenseServiceImplement.ALLOWED_CATEGORIES). Anything else is rejected with a 400,
  * so the form must only offer these. Unknown categories coming from the API still render (fallback below).
  */
+/** Where money received comes from (ExpenseServiceImplement.INCOME_CATEGORIES). Only for income rows. */
+export const INCOME_SOURCES = ['Paycheck', 'Side Income', 'Interest', 'Gift Received', 'Other Income'];
+
 export const CATEGORIES = [
   'Food', 'Groceries', 'Dining Out', 'Rent', 'Mortgage', 'Utilities', 'Internet', 'Phone', 'Transport', 'Gas',
   'Public Transit', 'Car Maintenance', 'Home Maintenance', 'Healthcare', 'Insurance', 'Entertainment', 'Subscriptions',

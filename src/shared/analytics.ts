@@ -1,15 +1,18 @@
 import type { Expense } from '@/features/expenses/expenseService';
-import { signedAmount } from '@/features/expenses/entryKind';
+import { isIncome, signedAmount } from '@/features/expenses/entryKind';
 import { categoryMeta, FAMILIES, toISODate, type Family } from './utils';
 
-/** Net spending: refunds count against it. */
+/** Net spending: refunds count against it and income is left out. */
 export const sum = (list: Expense[]) => list.reduce((s, e) => s + (Number.isFinite(e.amount) ? signedAmount(e) : 0), 0);
+
+/** Money received. */
+export const sumIncome = (list: Expense[]) => list.reduce((s, e) => s + (isIncome(e) && Number.isFinite(e.amount) ? e.amount : 0), 0);
 
 export type CategoryTotal = { name: string; value: number };
 
 export const byCategory = (list: Expense[]): CategoryTotal[] => {
   const acc = new Map<string, number>();
-  for (const e of list) acc.set(e.category || 'Other', (acc.get(e.category || 'Other') ?? 0) + signedAmount(e));
+  for (const e of list.filter((x) => !isIncome(x))) acc.set(e.category || 'Other', (acc.get(e.category || 'Other') ?? 0) + signedAmount(e));
   return [...acc.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
 };
 

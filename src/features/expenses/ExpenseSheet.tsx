@@ -3,11 +3,17 @@ import { DollarSign } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, Input, Select, Sheet } from '@/shared/ui';
 import { createExpense, updateExpense, type EntryKind, type Expense } from './expenseService';
-import { CATEGORIES, cn, toISODate } from '@/shared/utils';
+import { CATEGORIES, INCOME_SOURCES, cn, toISODate } from '@/shared/utils';
 
 type Props = { open: boolean; editing: Expense | null; note?: string; onClose: () => void; onSaved: () => void };
 
 const today = () => toISODate(new Date());
+
+const KINDS: { kind: EntryKind; label: string; noun: string; prompt: string; placeholder: string }[] = [
+  { kind: 'EXPENSE', label: 'Expense', noun: 'expense', prompt: 'What did you spend, and on what?', placeholder: 'e.g. Groceries at Trader Joe’s' },
+  { kind: 'REFUND', label: 'Refund', noun: 'refund', prompt: 'What money came back? It comes off that category’s spending.', placeholder: 'e.g. Returned shoes at Nike' },
+  { kind: 'INCOME', label: 'Income', noun: 'income', prompt: 'What money did you receive? It doesn’t count as spending.', placeholder: 'e.g. Paycheck from Acme' },
+];
 
 /** Slide-over form used for both adding and editing an expense. */
 export default function ExpenseSheet({ open, editing, note, onClose, onSaved }: Props) {
@@ -32,16 +38,26 @@ export default function ExpenseSheet({ open, editing, note, onClose, onSaved }: 
   }, [open, editing]);
 
   const n = Number(amount);
-  const refund = kind === 'REFUND';
-  const noun = refund ? 'refund' : 'expense';
+  const type = KINDS.find((k) => k.kind === kind)!;
+  const { noun } = type;
+  const income = kind === 'INCOME';
+  const Noun = noun[0].toUpperCase() + noun.slice(1);
   const errors = {
-    title: !title.trim() ? (refund ? 'Say what was refunded' : 'Give this expense a name') : '',
+    title: !title.trim() ? `Give this ${noun} a name` : '',
     amount: !amount || !Number.isFinite(n) || n <= 0 ? 'Enter an amount greater than 0' : '',
     date: !date ? 'Pick a date' : '',
   };
   const show = (k: keyof typeof errors) => (submitted ? errors[k] : '');
 
-  const options = CATEGORIES.includes(category) ? CATEGORIES : [...CATEGORIES, category];
+  const list = income ? INCOME_SOURCES : CATEGORIES;
+  const options = list.includes(category) ? list : [...list, category];
+
+  // Income and spending use different lists, so switching type picks a valid first choice.
+  const changeKind = (k: EntryKind) => {
+    setKind(k);
+    const next = k === 'INCOME' ? INCOME_SOURCES : CATEGORIES;
+    if (!next.includes(category)) setCategory(k === 'INCOME' ? 'Paycheck' : 'Food');
+  };
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -52,7 +68,7 @@ export default function ExpenseSheet({ open, editing, note, onClose, onSaved }: 
     try {
       if (editing?.id !== undefined) await updateExpense(editing.id, payload);
       else await createExpense(payload);
-      toast.success(editing?.id !== undefined ? `${refund ? 'Refund' : 'Expense'} updated` : `${refund ? 'Refund' : 'Expense'} added`);
+      toast.success(editing?.id !== undefined ? `${Noun} updated` : `${Noun} added`);
       onSaved();
     } catch (err: any) {
       console.error('Save expense failed:', err);
@@ -66,24 +82,23 @@ export default function ExpenseSheet({ open, editing, note, onClose, onSaved }: 
       open={open}
       onClose={onClose}
       title={editing?.id !== undefined ? `Edit ${noun}` : `Add ${noun}`}
-      description={note ?? (editing ? 'Change anything that isn’t right.'
-        : refund ? 'What money came back? It comes off that category’s spending.' : 'What did you spend, and on what?')}
+      description={note ?? (editing ? 'Change anything that isn’t right.' : type.prompt)}
     >
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
-        <div role="radiogroup" aria-label="Type" className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1">
-          {(['EXPENSE', 'REFUND'] as const).map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
+        <div role="radiogroup" aria-label="Type" className="grid grid-cols-3 gap-1 rounded-lg bg-surface-2 p-1">
+          {KINDS.map((k) => (
+            <button key={k.kind} type="button" role="radio" aria-checked={kind === k.kind} onClick={() => changeKind(k.kind)}
               className={cn('h-10 rounded-md text-sm font-semibold cursor-pointer',
-                kind === k ? (k === 'REFUND' ? 'bg-surface text-success shadow-sm' : 'bg-surface text-fg shadow-sm') : 'text-muted hover:text-fg')}>
-              {k === 'REFUND' ? 'Refund' : 'Expense'}
+                kind === k.kind ? cn('bg-surface shadow-sm', k.kind === 'EXPENSE' ? 'text-fg' : 'text-success') : 'text-muted hover:text-fg')}>
+              {k.label}
             </button>
           ))}
         </div>
-        <Input label="Description" placeholder={refund ? 'e.g. Returned shoes at Nike' : 'e.g. Groceries at Trader Joe’s'} value={title} autoFocus
+        <Input label="Description" placeholder={type.placeholder} value={title} autoFocus
           onChange={(e) => setTitle(e.target.value)} error={show('title')} />
         <Input label="Amount" inputMode="decimal" placeholder="0.00" value={amount}
           onChange={(e) => setAmount(e.target.value)} error={show('amount')} left={<DollarSign className="h-4 w-4" />} />
-        <Select label={refund ? 'Category it was bought in' : 'Category'} value={category} onChange={(e) => setCategory(e.target.value)}>
+        <Select label={income ? 'Source' : kind === 'REFUND' ? 'Category it was bought in' : 'Category'} value={category} onChange={(e) => setCategory(e.target.value)}>
           {options.map((c) => <option key={c} value={c}>{c}</option>)}
         </Select>
         <Input label="Date" type="date" value={date} max="9999-12-31"
