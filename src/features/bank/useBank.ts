@@ -28,12 +28,14 @@ export function useBank(reload: () => Promise<void>, onNew: (ids: number[]) => v
 
   const sync = useCallback(async (force: boolean, waitForHistory = false) => {
     const ids: number[] = [];
+    let received = 0;
     for (let i = 0; alive.current; i++) {
       const r = await syncBanks(force);
-      if (!alive.current) return ids.length;
+      if (!alive.current) return ids.length + received;
       setStatus((s) => ({ ...s, connections: r.connections }));
       ids.push(...r.added.flatMap((e) => (e.id === undefined ? [] : [e.id])));
-      if (r.added.length || r.removed) await reload();
+      received += r.moneyIn ?? 0;
+      if (r.added.length || r.moneyIn || r.removed) await reload();
       if (!r.preparing || !waitForHistory || i >= RETRIES) break;
       await wait(RETRY_MS);
     }
@@ -42,7 +44,8 @@ export function useBank(reload: () => Promise<void>, onNew: (ids: number[]) => v
         duration: 8000, action: { label: 'Show me', onClick: () => show.current(ids) },
       });
     }
-    return ids.length;
+    if (received) toast.success(`${received} deposit${received === 1 ? '' : 's'} added to Money in`);
+    return ids.length + received;
   }, [reload]);
 
   useEffect(() => {

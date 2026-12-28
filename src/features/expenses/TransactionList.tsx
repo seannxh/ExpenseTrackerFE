@@ -32,7 +32,7 @@ export default function TransactionList({ items, loading, emptyHint, byDay = tru
       <div className="rounded-lg bg-surface-2 px-6 py-10">
         <p className="text-lg font-semibold">No expenses here</p>
         <p className="mb-5 mt-1 max-w-sm text-muted">{emptyHint ?? 'Add one yourself, or tell the assistant what you spent.'}</p>
-        <Button onClick={openAdd}>Add expense</Button>
+        <Button onClick={() => openAdd()}>Add expense</Button>
       </div>
     );
   }
@@ -48,7 +48,7 @@ export default function TransactionList({ items, loading, emptyHint, byDay = tru
       {[...groups].map(([day, rows]) => (
         <section key={day} aria-label={day ? dayLabel(day) : 'Expenses'}>
           {day && (
-            <h3 className="flex justify-between border-b-2 border-brand pb-1.5 text-sm font-semibold">
+            <h3 className="flex justify-between border-b-2 border-hero pb-1.5 text-sm font-semibold">
               <span>{dayLabel(day)}</span>
               {rows.length > 1 && <span className="pr-[92px] font-normal tabular-nums text-muted">{formatMoney(sum(rows))}</span>}
             </h3>
@@ -62,9 +62,9 @@ export default function TransactionList({ items, loading, emptyHint, byDay = tru
                   <span className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-white" style={{ background: familyColor(family) }}><Icon className="h-[18px] w-[18px]" aria-hidden /></span>
                   <div className="min-w-0 flex-1 py-2 sm:flex sm:items-baseline sm:gap-3">
                     <p className="truncate font-medium sm:flex-1">{e.title?.trim() || 'Untitled'}</p>
-                    <p className={cn('truncate text-sm sm:w-40', evidence ? 'text-fg' : 'text-muted')}>{e.category}{!byDay && <span className="sm:block">, {formatDate(e.date)}</span>}</p>
+                    <p className={cn('truncate text-sm sm:w-40', evidence ? 'text-fg' : 'text-muted')}>{e.amount < 0 && 'Refund, '}{e.category}{!byDay && <span className="sm:block">, {formatDate(e.date)}</span>}</p>
                   </div>
-                  <p className="min-w-20 text-right font-semibold sm:min-w-24 tabular-nums">{formatMoney(e.amount)}</p>
+                  <p className="min-w-20 text-right font-semibold sm:min-w-24 tabular-nums" style={e.amount < 0 ? { color: 'var(--success)' } : undefined}>{formatMoney(e.amount)}</p>
                   <div className="flex shrink-0">
                     <button onClick={() => openEdit(e)} aria-label={`Edit ${e.title}`} className="grid h-11 w-10 place-items-center rounded-md opacity-65 hover:opacity-100 cursor-pointer"><Pencil className="h-4 w-4" /></button>
                     <button onClick={() => askDelete(e)} aria-label={`Delete ${e.title}`} className="grid h-11 w-10 place-items-center rounded-md opacity-65 hover:opacity-100 cursor-pointer"><Trash2 className="h-4 w-4" /></button>

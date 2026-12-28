@@ -3,63 +3,66 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---------- Design tokens ----------
-   Teal is the app itself (header block, buttons). The
+   White paper, walnut wood and burnt orange. Walnut is the header block, orange is anything you can press. The
    --fam-* colours always mean a kind of spending. --mark is only for expenses the user asked the assistant to show.
    Keep the three jobs apart and do not use any of them as decoration. */
 :root {
   --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #edf4f4;
-  --line: #d8e1e1;
-  --fg: #14201f;
-  --muted: #54636a;
-  --brand: #0d5563;
-  --brand-hover: #0a424d;
-  --brand-soft: #d9e8ea;
+  --surface-2: #faf4ed;
+  --line: #e8dccf;
+  --fg: #2a1a10;
+  --muted: #6b5748;
+  --brand: #b8480f;
+  --brand-hover: #983a0a;
+  --brand-soft: #f3dcc8;
   --brand-fg: #ffffff;
-  --hero: #0d5563;
-  --mark: #fff8d9;
-  --mark-edge: #e5b700;
+  --hero: #3f2415;
+  --mark: #fdf0e4;
+  --mark-edge: #d9691f;
   --fam-home: #257de0;
-  --fam-food: #f47230;
-  --fam-travel: #00b894;
-  --fam-fun: #6a4ce2;
-  --fam-care: #ee7fac;
-  --fam-money: #008a17;
-  --success: #1f7a4d;
-  --success-soft: #e5f2ea;
-  --danger: #b8321c;
-  --danger-soft: #fbeae6;
+  --fam-food: #c98500;
+  --fam-travel: #00a287;
+  --fam-fun: #8b3fc4;
+  --fam-care: #e4688f;
+  --fam-money: #4f8a10;
+  --success: #2f6f3e;
+  --success-soft: #e7f1e4;
+  --danger: #b3261e;
+  --danger-soft: #fbe9e6;
   --warn: #96610a;
+  --pace: #b8480f;
   --shadow: none;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='600'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0025 .09' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .04 0 0 0 0 .01 2.6 0 0 0 -1.05'/%3E%3C/filter%3E%3Crect width='1200' height='600' filter='url(%23g)' opacity='.42'/%3E%3C/svg%3E");
   color-scheme: light;
 }
 
 .dark {
-  --bg: #11191b;
-  --surface: #11191b;
-  --surface-2: #1a2528;
-  --line: #2e3c40;
-  --fg: #eceeec;
-  --muted: #a3aaaf;
-  --brand: #8ad0dc;
-  --brand-hover: #b0e2ea;
-  --brand-soft: #24373c;
-  --brand-fg: #0b1f24;
-  --hero: #0f3d48;
-  --mark: #2b2a17;
-  --mark-edge: #c9a21a;
+  --bg: #1b1310;
+  --surface: #1b1310;
+  --surface-2: #271c17;
+  --line: #43322a;
+  --fg: #f5ece3;
+  --muted: #b8a698;
+  --brand: #f0924f;
+  --brand-hover: #f7ae7a;
+  --brand-soft: #4a3020;
+  --brand-fg: #2a1408;
+  --hero: #2f1b10;
+  --mark: #35220f;
+  --mark-edge: #e07f3a;
   --fam-home: #338ced;
-  --fam-food: #e76624;
+  --fam-food: #c98a12;
   --fam-travel: #00a888;
   --fam-fun: #9887ef;
   --fam-care: #e24d8b;
   --fam-money: #0aac23;
-  --success: #6cc795;
-  --success-soft: #21392d;
+  --success: #8cc78f;
+  --success-soft: #24351f;
   --danger: #f28b76;
-  --danger-soft: #41261f;
+  --danger-soft: #45241d;
   --warn: #e0b05a;
+  --pace: #f0924f;
   color-scheme: dark;
 }
 
@@ -102,15 +105,18 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; }
 h1, h2, h3 { text-wrap: balance; }
 button, a { touch-action: manipulation; }
 
-/* Teal block. It re-points the text tokens, so anything placed inside stays readable. */
+/* Walnut block. It re-points the text tokens, so anything placed inside stays readable. */
 .hero {
-  --fg: #ffffff; --muted: #c3dde2; --line: #ffffff33; --surface: #0a424d; --bg: #0a424d; --danger: #ffb9a8;
-  color: var(--fg); background: var(--hero);
+  --fg: #ffffff; --muted: #dcc8b8; --line: #ffffff2e; --surface: #2c180d; --bg: #2c180d; --danger: #ffb9a8;
+  --pace: #ff9d57; --brand: #ff9d57; --brand-hover: #ffb684; --brand-fg: #2a1408;
+  position: relative; isolation: isolate; color: var(--fg); background: var(--hero);
 }
-/* Runs the block to both edges of its column's container. */
-.hero-bleed {
-  box-shadow: 0 0 0 100vmax var(--hero); clip-path: inset(0 -100vmax);
+/* Faint wood grain: noise stretched along the board. */
+.hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--hero) var(--grain);
 }
+/* Runs the block to both edges. The page frame clips the overflow. */
+.hero-bleed::before { inset: 0 -100vmax; }
 
 /* Expenses the assistant is showing as evidence. The only place this tint is used. */
 .row-mark { background: var(--mark); box-shadow: inset 3px 0 0 var(--mark-edge); }

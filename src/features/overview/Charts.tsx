@@ -28,7 +28,7 @@ export function PaceChart({ data, month, takeHome }: { data: PacePoint[]; month:
   return (
     <figure>
       <figcaption className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-        <span className="inline-flex items-center gap-2"><span className="h-[3px] w-5 bg-fg" />{cur}</span>
+        <span className="inline-flex items-center gap-2"><span className="h-[3px] w-5" style={{ background: 'var(--pace)' }} />{cur}</span>
         <span className="inline-flex items-center gap-2 text-muted"><span className="h-[2px] w-5 bg-muted/60" />{prev}</span>
         {takeHome > 0 && <span className="inline-flex items-center gap-2 text-muted"><span className="w-5 border-t-2 border-dashed border-muted" />Take-home, {formatMoneyShort(takeHome)}</span>}
       </figcaption>
@@ -40,7 +40,7 @@ export function PaceChart({ data, month, takeHome }: { data: PacePoint[]; month:
             <Tooltip content={<Tip />} cursor={{ stroke: 'var(--muted)' }} />
             {takeHome > 0 && <ReferenceLine y={takeHome} stroke="var(--muted)" strokeDasharray="5 5" />}
             <Line dataKey="previous" type="stepAfter" stroke="var(--muted)" strokeOpacity={0.6} strokeWidth={2} dot={false} isAnimationActive={false} />
-            <Line dataKey="current" type="stepAfter" stroke="var(--fg)" strokeWidth={3} dot={false} isAnimationActive={false} />
+            <Line dataKey="current" type="stepAfter" stroke="var(--pace)" strokeWidth={3} dot={false} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -107,8 +107,8 @@ export function CategoryBars({ data, before, onSelect }: {
               <span className="truncate font-medium">{d.name}</span>
               <span className="font-semibold tabular-nums">{formatMoney(d.value)}</span>
               <span className="relative col-span-2 mt-1.5 block h-2 rounded-sm bg-surface-2">
-                <span className="absolute inset-y-0 left-0 rounded-sm" style={{ width: `${(d.value / max) * 100}%`, background: familyColor(categoryMeta(d.name).family) }} />
-                {was !== undefined && <span className="absolute -inset-y-1 w-[3px] border-x border-bg bg-fg box-content" style={{ left: `calc(${(was / max) * 100}% - 2px)` }} />}
+                <span className="absolute inset-y-0 left-0 rounded-sm" style={{ width: `${Math.max(0, d.value / max) * 100}%`, background: familyColor(categoryMeta(d.name).family) }} />
+                {was !== undefined && <span className="absolute -inset-y-1 w-[3px] border-x border-bg bg-fg box-content" style={{ left: `calc(${Math.max(0, was / max) * 100}% - 2px)` }} />}
               </span>
             </button>
           </li>

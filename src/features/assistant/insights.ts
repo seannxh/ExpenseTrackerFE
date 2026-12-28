@@ -20,6 +20,7 @@ export function weeklyCheckIn(all: Expense[], now = new Date()): Insight | null 
   const earlier = between(34, 7); // the four weeks before
   if (!week.length) return null;
   const total = sum(week);
+  if (total <= 0) return null; // refunds outweighed spending
   // Without a full month behind it, "a usual week" would be made up.
   const usual = all.some((e) => e.date.slice(0, 10) <= day(34)) ? sum(earlier) / 4 : 0;
   const diff = total - usual;
@@ -64,7 +65,7 @@ export function findInsights(all: Expense[], month: string, now = new Date()): I
   // 1. The category that grew most against the same days last month.
   const before = new Map(byCategory(prev).map((c) => [c.name, c.value]));
   const rise = byCategory(cur)
-    .filter((c) => before.has(c.name))
+    .filter((c) => (before.get(c.name) ?? 0) > 0)
     .map((c) => ({ ...c, was: before.get(c.name)!, up: c.value - before.get(c.name)! }))
     .sort((a, b) => b.up - a.up)[0];
   if (rise && rise.up >= 20 && rise.up / rise.was >= 0.15) {
@@ -79,7 +80,7 @@ export function findInsights(all: Expense[], month: string, now = new Date()): I
   // 2. A purchase far above what this category normally costs.
   const odd = cur
     .map((e) => {
-      const usual = all.filter((x) => x.category === e.category && x.id !== e.id && x.date < e.date);
+      const usual = all.filter((x) => x.amount > 0 && x.category === e.category && x.id !== e.id && x.date < e.date);
       return { e, n: usual.length, avg: usual.length ? sum(usual) / usual.length : 0 };
     })
     .filter(({ e, n, avg }) => n >= 3 && e.amount >= 50 && e.amount > avg * 2.5)

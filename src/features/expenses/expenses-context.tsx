@@ -13,6 +13,7 @@ import { monthKey } from '@/shared/analytics';
 import { formatMoney } from '@/shared/utils';
 import ImportSheet from '@/features/import/ImportSheet';
 import { useBank, type Bank } from '@/features/bank/useBank';
+import { deleteMoneyIn, getMoneyIn, type MoneyIn } from '@/features/money-in/moneyInService';
 import { isDemo } from '@/demo/flag';
 
 /** A set of expenses to show on the overview. `evidence` tints them: the assistant is backing up a claim. */
@@ -32,7 +33,10 @@ type Ctx = {
   scan: (file: File) => Promise<void>;
   scanning: boolean;
   openImport: () => void;
-  openAdd: () => void;
+  moneyIn: MoneyIn[];
+  openAdd: (type?: 'spent' | 'in') => void;
+  openEditMoneyIn: (m: MoneyIn) => void;
+  askDeleteMoneyIn: (m: MoneyIn) => void;
   openEdit: (e: Expense) => void;
   askDelete: (e: Expense) => void;
   takeHome: number;
@@ -54,8 +58,10 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [sheet, setSheet] = useState<{ open: boolean; editing: Expense | null; note?: string }>({ open: false, editing: null });
+  const [sheet, setSheet] = useState<{ open: boolean; editing: Expense | null; editingIn?: MoneyIn; type?: 'spent' | 'in'; note?: string }>({ open: false, editing: null });
   const [toDelete, setToDelete] = useState<Expense | null>(null);
+  const [moneyIn, setMoneyIn] = useState<MoneyIn[]>([]);
+  const [toDeleteIn, setToDeleteIn] = useState<MoneyIn | null>(null);
   const [marks, setMarks] = useState<Marks | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [budgets, setBudgets] = useState<Budget[]>([]);
@@ -70,6 +76,8 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setError('');
+    // On its own: a failure here must not hide the user's expenses.
+    getMoneyIn().then((m) => !signal?.aborted && Array.isArray(m) && setMoneyIn(m.map((x) => ({ ...x, amount: Number(x.amount) }))), (err) => console.warn('[money in] load failed', getStatus(err)));
     try {
       const data = await getExpenses({ sort: 'desc' }, signal);
       setExpenses((data ?? []).map(normalize));
@@ -220,14 +228,32 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const confirmDeleteIn = async () => {
+    if (!toDeleteIn) return;
+    setDeleting(true);
+    try {
+      await deleteMoneyIn(toDeleteIn.id);
+      toast.success('Removed');
+      setToDeleteIn(null);
+      await load();
+    } catch (err) {
+      toast.error(getApiMessage(err, 'Couldn’t remove that. Please try again.'));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const value = useMemo<Ctx>(() => ({
     expenses, loading, error, takeHome, setTakeHome, marks, setMarks, budgets, setBudget, scan, scanning, bank,
     openImport: () => setImporting(true),
     reload: () => load(),
-    openAdd: () => setSheet({ open: true, editing: null }),
+    moneyIn,
+    openAdd: (type) => setSheet({ open: true, editing: null, type }),
+    openEditMoneyIn: (m) => setSheet({ open: true, editing: null, editingIn: m, type: 'in' }),
+    askDeleteMoneyIn: setToDeleteIn,
     openEdit: (e) => setSheet({ open: true, editing: e }),
     askDelete: setToDelete,
-  }), [expenses, loading, error, takeHome, setTakeHome, marks, load, budgets, setBudget, scan, scanning, bank]);
+  }), [expenses, loading, error, takeHome, setTakeHome, marks, load, budgets, setBudget, scan, scanning, bank, moneyIn]);
 
   return (
     <ExpensesContext.Provider value={value}>
@@ -236,6 +262,8 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
         open={sheet.open}
         editing={sheet.editing}
         note={sheet.note}
+        editingIn={sheet.editingIn}
+        initialType={sheet.type}
         onClose={() => setSheet((s) => ({ ...s, open: false }))}
         onSaved={() => { setSheet((s) => ({ ...s, open: false })); load(); }}
       />
@@ -247,6 +275,14 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
         loading={deleting}
         onConfirm={confirmDelete}
         onCancel={() => setToDelete(null)}
+      />
+      <ConfirmDialog
+        open={!!toDeleteIn}
+        title="Remove this money in?"
+        message={toDeleteIn ? `“${toDeleteIn.title}” will be permanently removed. This can’t be undone.` : ''}
+        loading={deleting}
+        onConfirm={confirmDeleteIn}
+        onCancel={() => setToDeleteIn(null)}
       />
     </ExpensesContext.Provider>
   );

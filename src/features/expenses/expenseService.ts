@@ -4,7 +4,7 @@ import { API } from '@/features/auth/authService';
 export interface Expense {
   id?: number;
   title: string;   // must match ExpenseModel field names
-  amount: number;
+  amount: number;  // negative for a refund
   category: string;
   date: string;          // yyyy-MM-dd
 }
@@ -31,9 +31,12 @@ export const getExpenseById = async (id: number) => {
   return res.data;
 };
 
+/** The API takes a positive amount and says separately that it is a refund. */
+const toBody = (e: Omit<Expense, 'id'>) => ({ ...e, amount: Math.abs(e.amount), refund: e.amount < 0 });
+
 // POST /api/expenses/create
 export const createExpense = async (expense: Omit<Expense, 'id'>) => {
-  const res = await API.post<Expense>('expenses/create', expense, {
+  const res = await API.post<Expense>('expenses/create', toBody(expense), {
     headers: { 'Content-Type': 'application/json' },
   });
   return res.data;
@@ -41,7 +44,7 @@ export const createExpense = async (expense: Omit<Expense, 'id'>) => {
 
 // PUT /api/expenses/{id}
 export const updateExpense = async (id: number, expense: Omit<Expense, 'id'>) => {
-  const res = await API.put<Expense>(`expenses/${id}`, expense, {
+  const res = await API.put<Expense>(`expenses/${id}`, toBody(expense), {
     headers: { 'Content-Type': 'application/json' },
   });
   return res.data;

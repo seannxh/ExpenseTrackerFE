@@ -30,7 +30,7 @@ function TakeHome() {
 }
 
 export default function OverviewPage() {
-  const { expenses, loading, error, reload, takeHome, marks, setMarks } = useExpenses();
+  const { expenses, moneyIn, loading, error, reload, takeHome, marks, setMarks } = useExpenses();
   const thisMonth = monthKey(new Date());
   const [month, setMonth] = useState(thisMonth);
   const ledger = useRef<HTMLElement>(null);
@@ -55,6 +55,7 @@ export default function OverviewPage() {
   }, [marks]);
 
   const markedRows = useMemo(() => (marks ? expenses.filter((e) => e.id !== undefined && marks.ids.includes(e.id)) : []), [marks, expenses]);
+  const received = moneyIn.filter((m) => m.date.slice(0, 7) === month).reduce((s, m) => s + m.amount, 0);
   const name = monthName(month);
   const prevName = monthName(shiftMonth(month, -1));
   const left = takeHome - d.spent;
@@ -90,6 +91,7 @@ export default function OverviewPage() {
                 ? <>, the same as {isNow ? `at this point in ${prevName}` : `in ${prevName}`}</>
                 : <>, which is {formatMoneyShort(Math.abs(diff))} {diff > 0 ? 'more' : 'less'} than {isNow ? `at this point in ${prevName}` : `in ${prevName}`}</>)}.
               {isNow && takeHome > 0 && left > 0 && daysLeft > 1 && <> Spread over the {daysLeft} days left, that’s about {formatMoneyShort(left / daysLeft)} a day.</>}
+              {received > 0 && <> <Link to="/transactions?show=in" className="font-semibold text-fg underline decoration-muted underline-offset-4 hover:decoration-fg">{formatMoney(received)} came in</Link>{isNow ? ' so far this month' : ` during ${name}`}.</>}
             </p>
           </>
         )}

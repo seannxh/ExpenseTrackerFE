@@ -16,7 +16,7 @@ export default function BankSection() {
     <Card className="p-6">
       <h2 className="text-base font-semibold">Bank accounts</h2>
       <p className="mb-5 mt-0.5 text-pretty text-sm text-muted">
-        Connect a bank or card and purchases are added for you once they clear. You sign in with Plaid, so Ledgerly never sees your bank password. Transfers and card payments are left out.
+        Connect a bank or card, and purchases, refunds and pay are added for you once they clear. You sign in with Plaid, so Ledgerly never sees your bank password. Transfers and card payments are left out.
       </p>
       {bank.connections.length > 0 && (
         <ul className="mb-5 divide-y divide-line border-y border-line">

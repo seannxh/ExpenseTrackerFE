@@ -4,7 +4,7 @@ import type { Expense } from '@/features/expenses/expenseService';
 export type BankConnection = { id: number; name: string; needsLogin: boolean; lastSyncedAt: string | null };
 export type BankStatus = { enabled: boolean; connections: BankConnection[] };
 /** `preparing`: the bank is still gathering history, so ask again shortly. */
-export type BankSync = { added: Expense[]; removed: number; preparing: boolean; connections: BankConnection[] };
+export type BankSync = { added: Expense[]; moneyIn?: number; removed: number; preparing: boolean; connections: BankConnection[] };
 
 export const getBankStatus = async () => (await API.get<BankStatus>('bank')).data;
 export const connectBank = async (publicToken: string, institutionId: string, institutionName: string) =>

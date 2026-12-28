@@ -32,7 +32,7 @@ function Frame() {
   const icon = 'grid h-11 w-11 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg cursor-pointer';
 
   return (
-    <div className="min-h-full xl:pr-[400px]">
+    <div className="min-h-full overflow-x-clip xl:pr-[400px]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-bg focus:p-3">Skip to content</a>
       <header className="sticky top-0 z-20 border-b border-line bg-bg">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-8 px-4 sm:h-18 sm:flex-nowrap sm:px-8">
@@ -50,7 +50,7 @@ function Frame() {
               <span className="sr-only">{scanning ? 'Reading your receipt' : 'Scan a receipt'}</span>
               <input type="file" accept="image/*" disabled={scanning} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { navigate('/dashboard'); scan(f); } }} />
             </label>
-            <Button onClick={openAdd} className="ml-2 whitespace-nowrap"><Plus className="h-4 w-4" aria-hidden /> <span>Add<span className="hidden sm:inline"> expense</span></span></Button>
+            <Button onClick={() => openAdd()} className="ml-2 whitespace-nowrap"><Plus className="h-4 w-4" aria-hidden /> <span>Add<span className="hidden sm:inline"> expense</span></span></Button>
           </div>
         </div>
       </header>

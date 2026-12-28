@@ -57,8 +57,8 @@ export default function Budgets({ spent }: { spent: Map<string, number> }) {
                   <span className="font-semibold">{b.category}</span>
                   <button onClick={() => setForm({ category: b.category, amount: String(b.amount), editing: true })} aria-label={`Edit the ${b.category} budget`} className="-mr-3 grid h-11 w-11 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg cursor-pointer"><Pencil className="h-4 w-4" /></button>
                 </div>
-                <div className="h-3 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label={`${b.category} budget used`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round((used / b.amount) * 100))}>
-                  <div className="h-full rounded-full" style={{ width: `${Math.min(100, (used / b.amount) * 100)}%`, background: left < 0 ? 'var(--danger)' : familyColor(categoryMeta(b.category).family) }} />
+                <div className="h-3 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label={`${b.category} budget used`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, Math.round((used / b.amount) * 100)))}>
+                  <div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, (used / b.amount) * 100))}%`, background: left < 0 ? 'var(--danger)' : familyColor(categoryMeta(b.category).family) }} />
                 </div>
                 <p className="mt-2 text-[15px] text-muted tabular-nums">
                   {formatMoney(used)} of {formatMoney(b.amount)}, <span className={left < 0 ? 'font-semibold text-danger' : 'font-semibold text-fg'}>{left < 0 ? `${formatMoney(-left)} over` : `${formatMoney(left)} left`}</span>

@@ -29,13 +29,21 @@ function seed(now = new Date()): Row[] {
     for (const [d, t, a, c] of MONTHLY) add(at(d), t, a, c);
     VARIED.forEach(([t, c, lo, hi, every], i) => { for (let d = 1 + ((i * 2) % every); d <= 28; d += every) add(at(d), t, lo + rand() * (hi - lo), c); });
     if (back === 3) add(at(16), 'Winter coat', 148, 'Clothing');
+    if (back === 2) add(at(20), 'Returned scarf', -24, 'Clothing');
+    if (back === 0) add(at(11), 'Returned movie tickets', -18, 'Entertainment');
     if (back === 1) add(at(21), 'Concert tickets', 84, 'Entertainment');
     if (back === 0) { add(at(9), 'Birthday dinner for Mei', 118.5, 'Dining Out'); add(at(2), 'Tapas with the team', 46.2, 'Dining Out'); }
   }
   return rows;
 }
 
-const db = { rows: seed(), profile: { id: 1, name: 'Sam Rivera', email: 'sam@example.com', oauthUser: false, createdAt: '2026-02-11T00:00:00Z', monthlyTakeHome: 3400 },
+/** Refunds arrive as a positive amount and a flag, like the real API. */
+const signed = ({ refund, ...e }: Expense & { refund?: boolean }) => ({ ...e, amount: refund ? -e.amount : e.amount });
+const PAYDAYS = [15, 28];
+const received = [2, 1, 0].flatMap((back) => PAYDAYS.map((d) => ({ id: nextId++, title: 'Paycheck', amount: 1700, kind: 'Pay', date: `${shiftMonth(monthKey(new Date()), -back)}-${d}` })))
+  .filter((m) => m.date <= toISODate(new Date()));
+
+const db = { received, rows: seed(), profile: { id: 1, name: 'Sam Rivera', email: 'sam@example.com', oauthUser: false, createdAt: '2026-02-11T00:00:00Z', monthlyTakeHome: 3400 },
   budgets: [{ category: 'Dining Out', amount: 400 }, { category: 'Groceries', amount: 450 }] };
 
 const GUESS: [RegExp, string][] = [
@@ -92,9 +100,18 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   const id = Number(/^expenses\/(\d+)$/.exec(path)?.[1]);
 
   if (path === 'expenses/myexpense') return ok([...db.rows].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id));
-  if (path === 'expenses/create') { const row = { ...body, id: nextId++ }; db.rows.push(row); return ok(row); }
-  if (id && method === 'put') { db.rows = db.rows.map((r) => (r.id === id ? { ...body, id } : r)); return ok({ ...body, id }); }
+  if (path === 'expenses/create') { const row = { ...signed(body), id: nextId++ }; db.rows.push(row); return ok(row); }
+  if (id && method === 'put') { db.rows = db.rows.map((r) => (r.id === id ? { ...signed(body), id } : r)); return ok({ ...signed(body), id }); }
   if (id && method === 'delete') { db.rows = db.rows.filter((r) => r.id !== id); return ok('Expense deleted'); }
+  const inId = Number(/^deposits\/(\d+)$/.exec(path)?.[1]);
+  if (path === 'deposits') {
+    if (method === 'post') { const row = { ...body, id: nextId++ }; db.received.push(row); return ok(row); }
+    return ok([...db.received].sort((a, b) => b.date.localeCompare(a.date)));
+  }
+  if (inId) {
+    db.received = method === 'delete' ? db.received.filter((m) => m.id !== inId) : db.received.map((m) => (m.id === inId ? { ...body, id: inId } : m));
+    return ok({ ...body, id: inId });
+  }
   if (path === 'bank') return ok({ enabled: false, connections: [] });
   if (path === 'budgets') {
     if (method === 'put') db.budgets = [...db.budgets.filter((b) => b.category !== body.category), ...(body.amount > 0 ? [body] : [])].sort((a, b) => a.category.localeCompare(b.category));
