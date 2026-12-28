@@ -3,8 +3,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---------- Design tokens ----------
-   A bank statement and a highlighter. Teal is the app itself (header block, buttons). The
-   --fam-* colours always mean a kind of spending. --mark always means "the assistant is pointing at this".
+   Teal is the app itself (header block, buttons). The
+   --fam-* colours always mean a kind of spending. --mark is only for expenses the user asked the assistant to show.
    Keep the three jobs apart and do not use any of them as decoration. */
 :root {
   --bg: #ffffff;
@@ -18,7 +18,8 @@
   --brand-soft: #d9e8ea;
   --brand-fg: #ffffff;
   --hero: #0d5563;
-  --mark: #ffe45c;
+  --mark: #fff8d9;
+  --mark-edge: #e5b700;
   --fam-home: #257de0;
   --fam-food: #f47230;
   --fam-travel: #00b894;
@@ -46,7 +47,8 @@
   --brand-soft: #24373c;
   --brand-fg: #0b1f24;
   --hero: #0f3d48;
-  --mark: #6b5c10;
+  --mark: #2b2a17;
+  --mark-edge: #c9a21a;
   --fam-home: #338ced;
   --fam-food: #e76624;
   --fam-travel: #00a888;
@@ -78,7 +80,6 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-warn: var(--warn);
-  --color-mark: var(--mark);
   --color-hero: var(--hero);
   --shadow-card: var(--shadow);
 }
@@ -111,10 +112,8 @@ button, a { touch-action: manipulation; }
   box-shadow: 0 0 0 100vmax var(--hero); clip-path: inset(0 -100vmax);
 }
 
-/* A highlighter stroke that sits behind text, slightly short of the line box like the real thing. */
-.mark { background: linear-gradient(var(--mark), var(--mark)) 0 60% / 100% 78% no-repeat; padding-inline: .15em; margin-inline: -.15em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.row-mark { background: linear-gradient(var(--mark), var(--mark)) 0 50% / 100% 100% no-repeat; animation: swipe .32s cubic-bezier(.23, 1, .32, 1); }
-@keyframes swipe { from { background-size: 0 100% } to { background-size: 100% 100% } }
+/* Expenses the assistant is showing as evidence. The only place this tint is used. */
+.row-mark { background: var(--mark); box-shadow: inset 3px 0 0 var(--mark-edge); }
 
 /* ---------- Animations ---------- */
 @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }

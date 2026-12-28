@@ -15,8 +15,8 @@ import ImportSheet from '@/features/import/ImportSheet';
 import { useBank, type Bank } from '@/features/bank/useBank';
 import { isDemo } from '@/demo/flag';
 
-/** Rows the assistant is pointing at, and why. */
-export type Marks = { label: string; ids: number[] };
+/** A set of expenses to show on the overview. `evidence` tints them: the assistant is backing up a claim. */
+export type Marks = { label: string; ids: number[]; evidence?: boolean };
 
 type Ctx = {
   marks: Marks | null;
