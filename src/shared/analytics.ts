@@ -1,18 +1,19 @@
 import type { Expense } from '@/features/expenses/expenseService';
 import { isIncome, signedAmount } from '@/features/expenses/entryKind';
 import { categoryMeta, FAMILIES, toISODate, type Family } from './utils';
+import { addMoney, fromCents, sumMoney, toCents } from './money';
 
 /** Net spending: refunds count against it and income is left out. */
-export const sum = (list: Expense[]) => list.reduce((s, e) => s + (Number.isFinite(e.amount) ? signedAmount(e) : 0), 0);
+export const sum = (list: Expense[]) => sumMoney(list, signedAmount);
 
 /** Money received. */
-export const sumIncome = (list: Expense[]) => list.reduce((s, e) => s + (isIncome(e) && Number.isFinite(e.amount) ? e.amount : 0), 0);
+export const sumIncome = (list: Expense[]) => sumMoney(list, (e) => (isIncome(e) ? e.amount : 0));
 
 export type CategoryTotal = { name: string; value: number };
 
 export const byCategory = (list: Expense[]): CategoryTotal[] => {
   const acc = new Map<string, number>();
-  for (const e of list.filter((x) => !isIncome(x))) acc.set(e.category || 'Other', (acc.get(e.category || 'Other') ?? 0) + signedAmount(e));
+  for (const e of list.filter((x) => !isIncome(x))) acc.set(e.category || 'Other', addMoney(acc.get(e.category || 'Other') ?? 0, signedAmount(e)));
   return [...acc.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
 };
 
@@ -46,7 +47,7 @@ export const monthNet = (list: Expense[], key: string, throughDay = 31): MonthNe
   const rows = inMonth(list, key, throughDay);
   const moneyIn = sumIncome(rows);
   const spent = sum(rows);
-  return { moneyIn, spent, net: moneyIn - spent };
+  return { moneyIn, spent, net: addMoney(moneyIn, -spent) };
 };
 
 /** Last day to count in a month: today for the current month, the end for past ones. */
@@ -60,8 +61,8 @@ export function pace(list: Expense[], key: string, now = new Date()): PacePoint[
   const cutoff = lastCountedDay(key, now);
   const perDay = (k: string) => {
     const t = new Array<number>(32).fill(0);
-    for (const e of inMonth(list, k)) t[Number(e.date.slice(8, 10))] += signedAmount(e);
-    return t;
+    for (const e of inMonth(list, k)) t[Number(e.date.slice(8, 10))] += toCents(signedAmount(e));
+    return t; // cents
   };
   const cur = perDay(key);
   const prev = perDay(prevKey);
@@ -72,6 +73,6 @@ export function pace(list: Expense[], key: string, now = new Date()): PacePoint[
     const day = i + 1;
     c += cur[day];
     p += prev[day];
-    return { day, current: day <= cutoff ? c : null, previous: day <= prevDays ? p : null };
+    return { day, current: day <= cutoff ? fromCents(c) : null, previous: day <= prevDays ? fromCents(p) : null };
   });
 }

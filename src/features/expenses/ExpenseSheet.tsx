@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Button, Input, Select, Sheet } from '@/shared/ui';
 import { createExpense, updateExpense, type EntryKind, type Expense } from './expenseService';
 import { CATEGORIES, INCOME_SOURCES, cn, toISODate } from '@/shared/utils';
+import { roundMoney } from '@/shared/money';
 
 type Props = { open: boolean; editing: Expense | null; note?: string; onClose: () => void; onSaved: () => void };
 
@@ -64,7 +65,7 @@ export default function ExpenseSheet({ open, editing, note, onClose, onSaved }: 
     setSubmitted(true);
     if (Object.values(errors).some(Boolean)) return;
     setSaving(true);
-    const payload = { title: title.trim(), amount: Math.round(n * 100) / 100, category, date, kind };
+    const payload = { title: title.trim(), amount: roundMoney(n), category, date, kind };
     try {
       if (editing?.id !== undefined) await updateExpense(editing.id, payload);
       else await createExpense(payload);
