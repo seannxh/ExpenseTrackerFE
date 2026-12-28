@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { createExpense, deleteExpense, getExpenses, type Expense } from './expenseService';
 import { ConfirmDialog } from '@/shared/ui';
@@ -11,6 +12,7 @@ import { budgetStatus } from '@/features/assistant/insights';
 import { monthKey } from '@/shared/analytics';
 import { formatMoney } from '@/shared/utils';
 import ImportSheet from '@/features/import/ImportSheet';
+import { useBank, type Bank } from '@/features/bank/useBank';
 import { isDemo } from '@/demo/flag';
 
 /** Rows the assistant is pointing at, and why. */
@@ -23,6 +25,7 @@ type Ctx = {
   loading: boolean;
   error: string;
   reload: () => Promise<void>;
+  bank: Bank;
   budgets: Budget[];
   /** Resolves to false when it couldn't be saved (the user has already been told). */
   setBudget: (category: string, amount: number) => Promise<boolean>;
@@ -47,6 +50,7 @@ export const useExpenses = () => {
 const normalize = (e: Expense): Expense => ({ ...e, amount: Number(e.amount), title: e.title ?? '', category: e.category || 'Other' });
 
 export function ExpensesProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -103,6 +107,9 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
       if (s.level !== told) try { localStorage.setItem(key, `${month}|${s.level}`); } catch { /* ignore */ }
     }
   }, [expenses, budgets, loading]);
+
+  const refresh = useCallback(() => load(), [load]);
+  const bank = useBank(refresh, (ids) => { setMarks({ label: 'From your bank', ids }); navigate('/dashboard'); });
 
   const setBudget = useCallback(async (category: string, amount: number) => {
     try {
@@ -214,13 +221,13 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
   };
 
   const value = useMemo<Ctx>(() => ({
-    expenses, loading, error, takeHome, setTakeHome, marks, setMarks, budgets, setBudget, scan, scanning,
+    expenses, loading, error, takeHome, setTakeHome, marks, setMarks, budgets, setBudget, scan, scanning, bank,
     openImport: () => setImporting(true),
     reload: () => load(),
     openAdd: () => setSheet({ open: true, editing: null }),
     openEdit: (e) => setSheet({ open: true, editing: e }),
     askDelete: setToDelete,
-  }), [expenses, loading, error, takeHome, setTakeHome, marks, load, budgets, setBudget, scan, scanning]);
+  }), [expenses, loading, error, takeHome, setTakeHome, marks, load, budgets, setBudget, scan, scanning, bank]);
 
   return (
     <ExpensesContext.Provider value={value}>
