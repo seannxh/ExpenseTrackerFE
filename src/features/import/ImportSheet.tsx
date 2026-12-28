@@ -5,6 +5,7 @@ import { guessCategory, isTransfer, readStatement, toExpense, type Statement } f
 import { CATEGORIES, formatDate, formatMoney } from '@/shared/utils';
 import type { Expense } from '@/features/expenses/expenseService';
 import type { NewExpense } from '@/features/expenses/moneyService';
+import { sumMoney } from '@/shared/money';
 
 const LIMIT = 1000; // the server's limit per import
 const FIRST = 60;
@@ -97,7 +98,7 @@ export default function ImportSheet({ open, demo, expenses, onClose, onImport }:
           <div className="sticky -bottom-5 -mx-6 mt-4 border-t border-line bg-surface px-6 py-4">
             {chosen.length > LIMIT && <p role="alert" className="mb-3 text-danger">You can import {LIMIT} at a time. Export a shorter date range and try again.</p>}
             <Button className="w-full" loading={busy} disabled={!chosen.length || chosen.length > LIMIT} onClick={submit}>
-              Import {chosen.length} expense{chosen.length === 1 ? '' : 's'}, {formatMoney(chosen.reduce((s, l) => s + Math.abs(l.r.amount), 0))}
+              Import {chosen.length} expense{chosen.length === 1 ? '' : 's'}, {formatMoney(sumMoney(chosen, (l) => Math.abs(l.r.amount)))}
             </Button>
           </div>
         </>

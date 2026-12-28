@@ -5,7 +5,8 @@ import { CategoryBars, FamilyBar, MonthStrip, PaceChart } from './Charts';
 import Budgets from '@/features/budgets/Budgets';
 import TransactionList from '@/features/expenses/TransactionList';
 import { useExpenses } from '@/features/expenses/expenses-context';
-import { byCategory, byFamily, daysIn, inMonth, lastCountedDay, monthKey, monthName, pace, shiftMonth, sum } from '@/shared/analytics';
+import { byCategory, byFamily, daysIn, inMonth, lastCountedDay, monthKey, monthName, monthNet, pace, shiftMonth, sum } from '@/shared/analytics';
+import MonthNet from './MonthNet';
 import { formatMoney, formatMoneyShort } from '@/shared/utils';
 
 function TakeHome() {
@@ -46,6 +47,7 @@ export default function OverviewPage() {
       pace: pace(expenses, month),
       months: Array.from({ length: 6 }, (_, i) => shiftMonth(thisMonth, i - 5)).map((key) => ({ key, value: sum(inMonth(expenses, key)) })),
       recent: rows.slice(0, 12),
+      net: monthNet(expenses, month, day), netBefore: monthNet(expenses, prev, day),
     };
   }, [expenses, month, thisMonth]);
 
@@ -96,6 +98,8 @@ export default function OverviewPage() {
         <div className="mt-8">{loading ? <Skeleton className="h-64" /> : <PaceChart data={d.pace} month={month} takeHome={takeHome} />}</div>
       </section>
 
+      {!loading && <MonthNet name={name} now={d.net} before={d.netBefore} prevName={prevName} isNow={isNow} />}
+
       <section aria-labelledby="where" className="space-y-8">
         <div>
           <h2 id="where" className="text-2xl font-bold tracking-tight">Where your money went</h2>
@@ -129,7 +133,7 @@ export default function OverviewPage() {
             </>
           ) : (
             <>
-              <h2 id="ledger" className="text-2xl font-bold tracking-tight">Latest expenses</h2>
+              <h2 id="ledger" className="text-2xl font-bold tracking-tight">Latest transactions</h2>
               <Link to="/transactions" className="inline-flex min-h-11 items-center font-semibold underline decoration-muted underline-offset-4 hover:decoration-fg">See all transactions</Link>
             </>
           )}

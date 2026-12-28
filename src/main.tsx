@@ -6,17 +6,14 @@ import { Toaster } from 'sonner';
 import './index.css';
 import App from '@/app/App';
 import { ThemeProvider, useTheme } from '@/app/theme';
-import { API, initAuthFromStorage, setAuthToken, setRefreshToken } from '@/features/auth/authService';
+import { API } from '@/features/auth/authService';
+import { markSignedIn } from '@/features/auth/session';
 import { isDemo } from '@/demo/flag';
 
-// Make sure the Authorization header is set before first render
-initAuthFromStorage();
-
 if (isDemo) {
-  const { demoAdapter, demoToken } = await import('@/demo/adapter');
+  const { demoAdapter, demoEmail } = await import('@/demo/adapter');
   API.defaults.adapter = demoAdapter;
-  setAuthToken(demoToken());
-  setRefreshToken('demo');
+  markSignedIn(demoEmail());
 }
 
 // The demo is hosted inside a frame that owns the address bar.
