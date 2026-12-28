@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Camera, Loader2, LogOut, Moon, Plus, Sun } from 'lucide-react';
 import { Logo } from '@/shared/Logo';
+import { Footer } from '@/shared/Footer';
 import { Button } from '@/shared/ui';
 import Assistant from '@/features/assistant/Assistant';
 import { ExpensesProvider, useExpenses } from '@/features/expenses/expenses-context';
 import { useTheme } from './theme';
+import { usePageTitle } from './pageTitle';
 import { ProfileProvider } from '@/features/settings/profile';
 import { logoutRemote, signout } from '@/features/auth/authService';
 import { cn } from '@/shared/utils';
@@ -23,6 +25,7 @@ function Frame() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  usePageTitle(pathname);
 
   const handleSignOut = async () => {
     await logoutRemote(); // revoke the refresh token server-side (never blocks signing out)
@@ -55,7 +58,8 @@ function Frame() {
         </div>
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-5xl px-4 pb-28 pt-10 sm:px-8"><Outlet /></main>
+      <main id="main" className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-8"><Outlet /></main>
+      <Footer className="pb-20 xl:pb-0" />
       <Assistant open={assistantOpen} onOpen={() => setAssistantOpen(true)} onClose={() => setAssistantOpen(false)} />
     </div>
   );

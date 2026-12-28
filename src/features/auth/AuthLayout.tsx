@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { Logo } from '@/shared/Logo';
+import { usePageTitle } from '@/app/pageTitle';
 
 const LINES = [
   ['Rent', '1,450.00'], ['Corner Market', '64.18'], ['Night train tickets', '212.00'], ['Water and power', '96.40'], ['Noodle bar', '23.75'], ['Phone plan', '35.00'],
@@ -7,6 +9,7 @@ const LINES = [
 
 /** Split-screen shell for sign-in pages: the form, and a sample statement. */
 export default function AuthLayout({ title, subtitle, children, footer }: { title: string; subtitle: string; children: ReactNode; footer: ReactNode }) {
+  usePageTitle(useLocation().pathname);
   return (
     <div className="grid min-h-full lg:grid-cols-2">
       <main className="flex flex-col px-6 py-8 sm:px-12">
@@ -17,6 +20,12 @@ export default function AuthLayout({ title, subtitle, children, footer }: { titl
           <div className="mt-8">{children}</div>
           <p className="mt-8 text-muted">{footer}</p>
         </div>
+        <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
+          <span>© {new Date().getFullYear()} Ledgerly</span>
+          <Link to="/privacy" className="hover:text-fg hover:underline">Privacy Policy</Link>
+          <Link to="/terms" className="hover:text-fg hover:underline">Terms</Link>
+          <Link to="/about" className="hover:text-fg hover:underline">About</Link>
+        </nav>
       </main>
       <aside className="hero hidden flex-col justify-center px-16 lg:flex">
         <p className="max-w-md text-4xl font-extrabold leading-tight tracking-tight">Know where your money goes, and what’s worth a second look.</p>
