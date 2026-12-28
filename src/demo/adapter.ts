@@ -109,6 +109,11 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     db.rows.push(...added);
     return ok({ added, skipped: body.expenses.length - added.length });
   }
+  // The deals board is shared with other people, so the demo shows it empty.
+  if (path === 'deals' && method === 'get') return ok({ content: [], page: 0, totalPages: 0, last: true });
+  if (path === 'deals/blocked') return ok([]);
+  if (path === 'deals/saved') return ok({ content: [], page: 0, totalPages: 0, last: true });
+  if (path === 'deals/review/access') return ok({ reviewer: false });
   if (path === 'watched-items' && method === 'get') return ok([]); // watching needs the real backend
   if (path === 'chat') return ok(reply(body.message), 500);
   if (path === 'auth/me') return ok(db.profile);
@@ -123,6 +128,12 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (path === 'auth/update') { Object.assign(db.profile, body); return ok(db.profile); }
   if (/^auth\/(login|signup|refresh)$/.test(path)) return ok({ email: db.profile.email });
   if (path === 'auth/logout') return ok({ message: 'Signed out' });
+  // Friends and messages need other people, so the demo shows an empty social side.
+  if (path === 'profile') return ok({ username: 'sam_rivera', canChangeUsernameAt: null, usernameChangeDays: 30 });
+  if (path === 'profile/username-check') return ok({ username: config.params?.username, available: true, message: null });
+  if (path === 'people' || path === 'friends' || path === 'messages') return ok([]);
+  if (path === 'friends/requests') return ok({ incoming: [], outgoing: [] });
+  if (path === 'messages/unread') return ok({ messages: 0, friendRequests: 0 });
   const response = { data: { message: 'This isn’t available in the demo.' }, status: 400, statusText: 'Bad Request', headers: {}, config } as AxiosResponse;
   throw new AxiosError('Not in demo', 'ERR_BAD_REQUEST', config, null, response);
 };
