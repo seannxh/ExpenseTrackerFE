@@ -4,8 +4,11 @@
 <img width="3775" height="1959" alt="Screenshot 2025-09-18 204354" src="https://github.com/user-attachments/assets/095f8ac5-9d5a-4980-95bd-559ad4939362" />
 
 
-A sleek, production-ready **React + TypeScript** frontend for the [ExpenseTracker API](https://github.com/seannxh/ExpenseTrackerBE).  
-Features secure auth (JWT), user-scoped expense tracking, monthly take-home budgeting, filtering/sorting/search, and charts — all wrapped in a modern dark UI.
+The web app for **Ledgerly**, a personal expense tracker. It shows what is left to spend, where the money went and what
+deserves a second look. It uses the [ExpenseTracker API](https://github.com/seannxh/ExpenseTrackerBE).
+
+What the product does and how it all fits together:
+[System design](https://github.com/seannxh/ExpenseTrackerBE/blob/main/docs/SYSTEM_DESIGN.md) (in the API repository).
 
 ---
 ## Username: user@testing.com
@@ -24,46 +27,44 @@ http://expensetracker-env.eba-2mpjph9f.us-east-2.elasticbeanstalk.com/swagger-ui
 
 ---
 
-## ⚙️ Tech Stack
+## Tech stack
 
-- **React 18** + **TypeScript** (Vite)
-- **React Router** (protected routes)
-- **Tailwind CSS** (dark theme)
-- **Axios** (API client with JWT interceptor)
-- **Recharts** (category spending charts)
-- **Zod** (optional: request/response validation)
-- **ESLint + Prettier** (lint/format)
-- **GitHub Actions** (CI lint/build)
-- **OpenAI API** (chatbot + AI-powered assistant)
+React 19, TypeScript, Vite, Tailwind CSS 4, React Router, Axios, Recharts, Vitest.
 
----
+## Features
 
-## ✅ Key Features
+- Monthly overview: money left, pace against last month, spending by kind and category
+- Record spending from a receipt photo, a bank or card CSV, a chat message or a form
+- Monthly budgets with notices at 80% and when over
+- An assistant that highlights the expenses behind each answer
+- Email and Google sign-in, password reset, light and dark themes
 
-- **Authentication**
-  - Login/Signup against backend `/api/auth/*`
-  - JWT stored securely and attached on requests
-  - Auto-redirect to dashboard after login
+## Getting started
 
-- **Expenses**
-  - CRUD operations (`/api/expenses`)
-  - Search, filter by date, sort asc/desc
-  - Category filter + total breakdown
+```bash
+npm install
+cp .env.example .env   # set VITE_API_URL, ending in /api
+npm run dev            # http://localhost:3000
+```
 
-- **Budgeting**
-  - **Monthly Take-Home** per user (persisted in backend)  
-    - Loaded on mount via `GET /api/users/me/settings`  
-    - Updated via `PUT /api/users/me/settings/take-home`
+Values starting with `VITE_` are visible to anyone who opens the site. Never put a secret such as an OpenAI key there; it belongs
+on the API server.
 
-- **Charts**
-  - Category distribution & monthly trend (Recharts)
+| Command | Does |
+|---|---|
+| `npm run build` | Type-check and production build |
+| `npm test` | Unit tests |
+| `npm run lint` | ESLint |
+| `npm run build:demo` | A demo with sample data that needs no server |
 
-- **AI Chatbot**
-  - Integrated **OpenAI-powered chatbot** for financial Q&A and expense insights
-  - Context-aware responses (personalized based on user’s data)
-  - Available directly inside the dashboard as an assistant
+## Project layout
 
-- **Developer Experience**
-  - Strong TypeScript models & DTOs
-  - Reusable hooks and Axios client
-  - Environment-driven config (`VITE_API_BASE_URL` & `VITE_OPENAI_API_KEY`)
+```
+src/
+  app/        routes, page frame, theme
+  features/   one folder per feature: assistant, auth, budgets, expenses, import, overview, settings
+  shared/     building blocks used by several features
+  demo/       in-browser stand-in for the API
+```
+
+Import across folders with `@/`, for example `@/shared/ui`. Deployment is covered in [DEPLOY.md](DEPLOY.md).
