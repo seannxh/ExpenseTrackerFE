@@ -4,26 +4,58 @@ import type { NewExpense } from '@/features/expenses/moneyService';
 export type StatementRow = { date: string; title: string; amount: number };
 export type Statement = { rows: StatementRow[]; spendingIsNegative: boolean; unreadable: number };
 
+/** The separator is whichever of , ; or tab splits the first line into the most pieces (ties go to the comma). */
+function detectSeparator(firstLine: string): string {
+  let best = ',';
+  for (const candidate of [';', '\t']) {
+    if (firstLine.split(candidate).length > firstLine.split(best).length) best = candidate;
+  }
+  return best;
+}
+
 /** Minimal CSV reader: quotes, doubled quotes, line breaks inside quotes, and , ; or tab as the separator. */
 export function parseCsv(text: string): string[][] {
   const src = text.replace(/^\uFEFF/, '');
-  const firstLine = src.slice(0, src.search(/\r?\n|$/));
-  const sep = [',', ';', '\t'].map((c) => [c, firstLine.split(c).length] as const).sort((a, b) => b[1] - a[1])[0][0];
-  const out: string[][] = [];
+  const sep = detectSeparator(src.slice(0, src.search(/\r?\n|$/)));
+  const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
-  let quoted = false;
-  const endRow = () => { row.push(cell.trim()); cell = ''; if (row.some(Boolean)) out.push(row); row = []; };
+  let insideQuotes = false;
+
+  const endCell = () => {
+    row.push(cell.trim());
+    cell = '';
+  };
+  const endRow = () => {
+    endCell();
+    if (row.some(Boolean)) rows.push(row); // skip blank lines
+    row = [];
+  };
+
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
-    if (quoted) {
-      if (c !== '"') cell += c;
-      else if (src[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
-    } else if (c === '"' && !cell.trim()) { quoted = true; cell = ''; } else if (c === sep) { row.push(cell.trim()); cell = ''; } else if (c === '\n') endRow();
-    else if (c !== '\r') cell += c;
+    if (insideQuotes) {
+      if (c !== '"') {
+        cell += c; // anything goes inside quotes, even the separator or a line break
+      } else if (src[i + 1] === '"') {
+        cell += '"'; // "" is an escaped quote
+        i++;
+      } else {
+        insideQuotes = false; // closing quote
+      }
+    } else if (c === '"' && !cell.trim()) {
+      insideQuotes = true; // opening quote at the start of a cell
+      cell = '';
+    } else if (c === sep) {
+      endCell();
+    } else if (c === '\n') {
+      endRow();
+    } else if (c !== '\r') {
+      cell += c;
+    }
   }
   endRow();
-  return out;
+  return rows;
 }
 
 export function parseAmount(s: string | undefined): number | null {
@@ -67,27 +99,40 @@ const find = (head: string[], tests: RegExp[]) => {
   return -1;
 };
 
+/** Column positions in the file; -1 means the file has no such column. */
+type Columns = { date: number; title: number; amount: number; debit: number; credit: number };
+
+const isHeaderRow = (row: string[]) =>
+  find(row, HEAD.date) >= 0 && (find(row, HEAD.amount) >= 0 || find(row, HEAD.debit) >= 0);
+
+/** Reads column positions from a header row. Separate debit/credit columns only count when there's no single amount. */
+function columnsFromHeader(header: string[]): Columns {
+  const amount = find(header, HEAD.amount);
+  const hasAmount = amount >= 0;
+  return {
+    date: find(header, HEAD.date),
+    title: find(header, HEAD.title),
+    amount,
+    debit: hasAmount ? -1 : find(header, HEAD.debit),
+    credit: hasAmount ? -1 : find(header, HEAD.credit),
+  };
+}
+
+/** No header at all: guess from what the first row looks like. The title is the cell with the most letters. */
+function columnsFromFirstRow(row: string[]): Columns {
+  const date = row.findIndex((c) => parseDay(c, false) ?? parseDay(c, true));
+  const amount = row.findIndex((c, i) => i !== date && parseAmount(c) !== null && /\d[.,]\d{2}\)?$/.test(c));
+  const letters = row.map((c, i) => (i === date || i === amount ? 0 : c.replace(/[^a-z]/gi, '').length));
+  return { date, amount, title: letters.indexOf(Math.max(...letters)), debit: -1, credit: -1 };
+}
+
 /** Finds the columns, whatever the bank calls them. Throws a message fit to show when it can't. */
 export function readStatement(text: string): Statement {
   const table = parseCsv(text);
   // Some banks print account details above the real header.
-  const at = table.findIndex((r) => find(r, HEAD.date) >= 0 && (find(r, HEAD.amount) >= 0 || find(r, HEAD.debit) >= 0));
-  let cols: { date: number; title: number; amount: number; debit: number; credit: number };
-  let body: string[][];
-  if (at >= 0) {
-    const h = table[at];
-    const amount = find(h, HEAD.amount);
-    cols = { date: find(h, HEAD.date), title: find(h, HEAD.title), amount, debit: amount >= 0 ? -1 : find(h, HEAD.debit), credit: amount >= 0 ? -1 : find(h, HEAD.credit) };
-    body = table.slice(at + 1);
-  } else {
-    // No header at all: go by what the first row looks like.
-    const r = table[0] ?? [];
-    const date = r.findIndex((c) => parseDay(c, false) ?? parseDay(c, true));
-    const amount = r.findIndex((c, i) => i !== date && parseAmount(c) !== null && /\d[.,]\d{2}\)?$/.test(c));
-    const words = r.map((c, i) => (i === date || i === amount ? 0 : c.replace(/[^a-z]/gi, '').length));
-    cols = { date, amount, title: words.indexOf(Math.max(...words)), debit: -1, credit: -1 };
-    body = table;
-  }
+  const headerAt = table.findIndex(isHeaderRow);
+  const cols = headerAt >= 0 ? columnsFromHeader(table[headerAt]) : columnsFromFirstRow(table[0] ?? []);
+  const body = headerAt >= 0 ? table.slice(headerAt + 1) : table;
   if (cols.date < 0 || cols.title < 0 || (cols.amount < 0 && cols.debit < 0)) {
     throw new Error('Couldn’t find the date, description and amount columns. Export the statement as CSV from your bank’s website and try that file.');
   }
