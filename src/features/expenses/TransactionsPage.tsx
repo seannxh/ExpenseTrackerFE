@@ -3,7 +3,7 @@ import { Download, FileUp, Search } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import TransactionList from './TransactionList';
 import { useExpenses } from './expenses-context';
-import { signedAmount } from './expenseService';
+import { isMoneyIn } from './expenseService';
 import { CATEGORIES, formatMoney } from '@/shared/utils';
 import { sum } from '@/shared/analytics';
 import { isDemo } from '@/demo/flag';
@@ -45,7 +45,7 @@ export default function TransactionsPage() {
   }, [expenses, q, category, sort, from, to]);
 
   const exportCsv = async () => {
-    const rows = [['Date', 'Description', 'Category', 'Amount'], ...items.map((e) => [e.date.slice(0, 10), e.title, e.category, signedAmount(e).toFixed(2)])]; // refunds are negative, like a bank statement
+    const rows = [['Date', 'Description', 'Category', 'Amount'], ...items.map((e) => [e.date.slice(0, 10), e.title, e.category, (isMoneyIn(e) ? -e.amount : e.amount).toFixed(2)])]; // money in is negative, like a bank statement
     const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n');
     if (isDemo) { // the demo's frame blocks downloads
       await navigator.clipboard.writeText(csv).then(() => toast.success('CSV copied'), () => toast.error('Your browser blocked copying.'));
@@ -66,7 +66,7 @@ export default function TransactionsPage() {
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">Transactions</h1>
           <p className="mt-1 text-sm text-muted">
-            {loading ? 'Loading…' : `${items.length} expense${items.length === 1 ? '' : 's'} · ${formatMoney(sum(items))} total`}
+            {loading ? 'Loading…' : `${items.length} transaction${items.length === 1 ? '' : 's'} · ${formatMoney(sum(items))} spent`}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">

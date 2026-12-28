@@ -4,7 +4,7 @@ import { API } from '@/features/auth/authService';
 import type { EntryKind } from './entryKind';
 
 export type { EntryKind };
-export { isRefund, signedAmount } from './entryKind';
+export { isExpense, isIncome, isMoneyIn, isRefund, signedAmount } from './entryKind';
 
 export interface Expense {
   id?: number;
@@ -12,7 +12,7 @@ export interface Expense {
   amount: number;        // always positive; kind says which way the money went
   category: string;
   date: string;          // yyyy-MM-dd
-  kind?: EntryKind;      // missing on rows saved before refunds existed, which are all expenses
+  kind?: EntryKind;      // missing on rows saved before refunds existed, which are all expenses; INCOME uses INCOME_SOURCES as its category
 }
 
 type ExpenseFilters = {
