@@ -9,6 +9,10 @@ import ResetPasswordPage from '@/features/auth/ResetPasswordPage';
 import OverviewPage from '@/features/overview/OverviewPage';
 import TransactionsPage from '@/features/expenses/TransactionsPage';
 import SettingsPage from '@/features/settings/SettingsPage';
+import PrivacyPage from '@/features/legal/PrivacyPage';
+import TermsPage from '@/features/legal/TermsPage';
+import AboutPage from '@/features/legal/AboutPage';
+import NotFoundPage from '@/features/legal/NotFoundPage';
 
 export default function App() {
   const signedIn = !!localStorage.getItem('token');
@@ -21,6 +25,9 @@ export default function App() {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/oauth2/success" element={<OAuthSuccess />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/about" element={<AboutPage />} />
 
       <Route element={<RequireAuth><AppShell /></RequireAuth>}>
         <Route path="/dashboard" element={<OverviewPage />} />
@@ -28,7 +35,7 @@ export default function App() {
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

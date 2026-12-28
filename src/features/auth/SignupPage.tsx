@@ -88,7 +88,8 @@ export default function SignupPage() {
         </Button>
 
         <p className="text-center text-xs text-muted">
-          By continuing you agree to our Terms and acknowledge our Privacy Policy.
+          By continuing you agree to our <Link to="/terms" className="underline hover:text-fg">Terms</Link> and acknowledge our{' '}
+          <Link to="/privacy" className="underline hover:text-fg">Privacy Policy</Link>.
         </p>
       </form>
     </AuthLayout>
