@@ -6,7 +6,7 @@ import { sendChatMessage, type ChatTurn, type DraftExpense } from '../services/c
 import { createExpense } from '../services/expenseService';
 import { useExpenses, type Marks } from '../lib/expenses-context';
 import { getApiMessage } from '../lib/errors';
-import { findInsights } from '../lib/insights';
+import { budgetStatus, findInsights, weeklyCheckIn } from '../lib/insights';
 import { monthKey } from '../lib/analytics';
 import { cn, formatDate, formatMoney } from '../lib/utils';
 import { Button, Skeleton } from './ui';
@@ -48,9 +48,15 @@ export default function Assistant({ open, onOpen, onClose }: { open: boolean; on
   const [messages, setMessages] = useState<Msg[]>([]);
   const [sending, setSending] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
-  const { expenses, loading, reload, marks, setMarks } = useExpenses();
+  const { expenses, loading, reload, marks, setMarks, budgets } = useExpenses();
   const navigate = useNavigate();
-  const insights = useMemo(() => findInsights(expenses, monthKey(new Date())), [expenses]);
+  const insights = useMemo(() => {
+    const month = monthKey(new Date());
+    const week = weeklyCheckIn(expenses);
+    const tight = budgetStatus(expenses, budgets, month).filter((b) => b.level > 0).sort((a, b) => b.level - a.level)
+      .map((b) => ({ key: `budget-${b.category}`, title: b.text, detail: b.detail, ids: b.ids }));
+    return [...(week ? [week] : []), ...tight, ...findInsights(expenses, month)].slice(0, 5);
+  }, [expenses, budgets]);
 
   useEffect(() => {
     if (messages.length) scroller.current?.scrollTo({ top: scroller.current.scrollHeight });

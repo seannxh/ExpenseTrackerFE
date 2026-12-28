@@ -1,12 +1,57 @@
 import type { Expense } from '../services/expenseService';
-import { byCategory, inMonth, lastCountedDay, monthName, shiftMonth, sum } from './analytics';
-import { formatMoney, formatMoneyShort } from './utils';
+import type { Budget } from '../services/moneyService';
+import { byCategory, daysIn, inMonth, lastCountedDay, monthName, shiftMonth, sum } from './analytics';
+import { formatMoney, formatMoneyShort, toISODate } from './utils';
 
 /** Something worth pointing at. `ids` are the rows that prove it, so every claim can be checked. */
 export type Insight = { key: string; title: string; detail: string; ids: number[] };
 
 const ids = (list: Expense[]) => list.flatMap((e) => (e.id === undefined ? [] : [e.id]));
 const norm = (s: string) => s.trim().toLowerCase();
+
+/** The last seven days against a usual week. Rent and mortgage are left out: one payment would drown everything else. */
+export function weeklyCheckIn(all: Expense[], now = new Date()): Insight | null {
+  const day = (back: number) => toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back));
+  const between = (from: number, to: number) => all.filter((e) => {
+    const d = e.date.slice(0, 10);
+    return d >= day(from) && d <= day(to) && !['Rent', 'Mortgage'].includes(e.category);
+  });
+  const week = between(6, 0);
+  const earlier = between(34, 7); // the four weeks before
+  if (!week.length) return null;
+  const total = sum(week);
+  // Without a full month behind it, "a usual week" would be made up.
+  const usual = all.some((e) => e.date.slice(0, 10) <= day(34)) ? sum(earlier) / 4 : 0;
+  const diff = total - usual;
+  const top = byCategory(week)[0];
+  const compare = !usual ? '' : Math.abs(diff) < usual * 0.1 ? ' That’s about a normal week for you.'
+    : ` That’s ${formatMoneyShort(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than you usually spend in a week.`;
+  return {
+    key: 'week',
+    title: `You spent ${formatMoneyShort(total)} in the last 7 days`,
+    detail: `Most of it went to ${top.name.toLowerCase()} (${formatMoney(top.value)}).${compare} Rent and mortgage aren’t counted.`,
+    ids: ids(week),
+  };
+}
+
+export type BudgetStatus = { category: string; level: 0 | 80 | 100; text: string; detail: string; ids: number[] };
+
+/** Where each budget stands this month. `level` is the last threshold crossed. */
+export function budgetStatus(all: Expense[], budgets: Budget[], month: string, now = new Date()): BudgetStatus[] {
+  const rows = inMonth(all, month, lastCountedDay(month, now));
+  const days = daysIn(month) - lastCountedDay(month, now);
+  return budgets.map((b) => {
+    const mine = rows.filter((e) => e.category === b.category);
+    const used = sum(mine);
+    const level = used > b.amount ? 100 : used >= b.amount * 0.8 ? 80 : 0;
+    const name = b.category.toLowerCase();
+    return {
+      category: b.category, level, ids: ids(mine),
+      detail: `You’ve spent ${formatMoney(used)} of ${formatMoney(b.amount)}, with ${days === 0 ? 'today the last day of the month' : `${days} day${days === 1 ? '' : 's'} to go after today`}.`,
+      text: level === 100 ? `You’re ${formatMoney(used - b.amount)} over your ${name} budget` : `You have ${formatMoney(b.amount - used)} left for ${name} this month`,
+    };
+  });
+}
 
 /** Plain arithmetic over the user's own expenses. No model call, so it is free, instant and repeatable. */
 export function findInsights(all: Expense[], month: string, now = new Date()): Insight[] {

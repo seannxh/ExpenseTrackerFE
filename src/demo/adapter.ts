@@ -35,7 +35,8 @@ function seed(now = new Date()): Row[] {
   return rows;
 }
 
-const db = { rows: seed(), profile: { id: 1, name: 'Sam Rivera', email: 'sam@example.com', oauthUser: false, createdAt: '2026-02-11T00:00:00Z', monthlyTakeHome: 3400 } };
+const db = { rows: seed(), profile: { id: 1, name: 'Sam Rivera', email: 'sam@example.com', oauthUser: false, createdAt: '2026-02-11T00:00:00Z', monthlyTakeHome: 3400 },
+  budgets: [{ category: 'Dining Out', amount: 400 }, { category: 'Groceries', amount: 450 }] };
 
 const GUESS: [RegExp, string][] = [
   [/coffee|lunch|dinner|breakfast|restaurant|pizza|noodle|taco|burger/, 'Dining Out'], [/grocer|market|supermarket/, 'Groceries'], [/\bgas\b|fuel/, 'Gas'],
@@ -86,7 +87,7 @@ export const demoToken = () => `${b64({ alg: 'none' })}.${b64({ sub: db.profile.
 export const demoAdapter: AxiosAdapter = async (config) => {
   const path = String(config.url).replace(/^\//, '');
   const method = (config.method ?? 'get').toLowerCase();
-  const body = config.data ? JSON.parse(config.data) : {};
+  const body = typeof config.data === 'string' ? JSON.parse(config.data) : {};
   const ok = async (data: unknown, wait = 120): Promise<AxiosResponse> => { await new Promise((r) => setTimeout(r, wait)); return { data, status: 200, statusText: 'OK', headers: {}, config }; };
   const id = Number(/^expenses\/(\d+)$/.exec(path)?.[1]);
 
@@ -94,6 +95,18 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (path === 'expenses/create') { const row = { ...body, id: nextId++ }; db.rows.push(row); return ok(row); }
   if (id && method === 'put') { db.rows = db.rows.map((r) => (r.id === id ? { ...body, id } : r)); return ok({ ...body, id }); }
   if (id && method === 'delete') { db.rows = db.rows.filter((r) => r.id !== id); return ok('Expense deleted'); }
+  if (path === 'budgets') {
+    if (method === 'put') db.budgets = [...db.budgets.filter((b) => b.category !== body.category), ...(body.amount > 0 ? [body] : [])].sort((a, b) => a.category.localeCompare(b.category));
+    return ok(db.budgets);
+  }
+  // No model runs here, so every photo gives the same made-up receipt.
+  if (path === 'receipts/scan') return ok({ expense: { title: 'Sample receipt (demo)', amount: 18.6, category: 'Groceries', date: toISODate(new Date()) }, needsReview: false }, 900);
+  if (path === 'expenses/import') {
+    const has = (e: Expense) => db.rows.some((r) => r.date === e.date && r.amount === e.amount && r.title.toLowerCase() === e.title.toLowerCase());
+    const added = (body.expenses as Expense[]).filter((e) => !has(e)).map((e) => ({ ...e, id: nextId++ }));
+    db.rows.push(...added);
+    return ok({ added, skipped: body.expenses.length - added.length });
+  }
   if (path === 'chat') return ok(reply(body.message), 500);
   if (path === 'auth/me') return ok(db.profile);
   if (path === 'auth/update') { Object.assign(db.profile, body); return ok(db.profile); }

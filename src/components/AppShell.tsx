@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LogOut, Moon, Plus, Sun } from 'lucide-react';
+import { Camera, Loader2, LogOut, Moon, Plus, Sun } from 'lucide-react';
 import { Logo } from './Logo';
 import { Button } from './ui';
 import Assistant from './ChatAiWidget';
@@ -19,7 +19,7 @@ const NAV = [
 function Frame() {
   const [assistantOpen, setAssistantOpen] = useState(false);
   const { theme, toggle } = useTheme();
-  const { openAdd } = useExpenses();
+  const { openAdd, scan, scanning } = useExpenses();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
@@ -45,6 +45,11 @@ function Frame() {
           <div className="ml-auto flex items-center">
             <button onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className={icon}>{theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}</button>
             <button onClick={handleSignOut} aria-label="Sign out" title="Sign out" className={icon}><LogOut className="h-[18px] w-[18px]" /></button>
+            <label title="Scan a receipt" className={cn(icon, 'focus-within:outline-2 focus-within:outline-brand', scanning && 'pointer-events-none')}>
+              {scanning ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Camera className="h-5 w-5" aria-hidden />}
+              <span className="sr-only">{scanning ? 'Reading your receipt' : 'Scan a receipt'}</span>
+              <input type="file" accept="image/*" disabled={scanning} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { navigate('/dashboard'); scan(f); } }} />
+            </label>
             <Button onClick={openAdd} className="ml-2 whitespace-nowrap"><Plus className="h-4 w-4" aria-hidden /> <span>Add<span className="hidden sm:inline"> expense</span></span></Button>
           </div>
         </div>

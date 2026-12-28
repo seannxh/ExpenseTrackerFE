@@ -27,7 +27,7 @@ function Root() {
   return (
     <>
       <App />
-      <Toaster theme={theme} position="top-right" closeButton />
+      <Toaster theme={theme} position="bottom-left" mobileOffset={{ bottom: 88 }} style={{ fontFamily: 'inherit' }} closeButton />
     </>
   );
 }

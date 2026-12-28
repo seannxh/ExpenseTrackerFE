@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Skeleton } from '../components/ui';
 import { CategoryBars, FamilyBar, MonthStrip, PaceChart } from '../components/Charts';
+import Budgets from '../components/Budgets';
 import TransactionList from '../components/TransactionList';
 import { useExpenses } from '../lib/expenses-context';
 import { byCategory, byFamily, daysIn, inMonth, lastCountedDay, monthKey, monthName, pace, shiftMonth, sum } from '../lib/analytics';
@@ -113,6 +114,8 @@ export default function Dashboard() {
           </div>
         </div>
       </section>
+
+      {!loading && <Budgets spent={new Map(d.cats.map((c) => [c.name, c.value]))} />}
 
       <section ref={ledger} aria-labelledby="ledger" className="scroll-mt-24">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3" aria-live="polite">
