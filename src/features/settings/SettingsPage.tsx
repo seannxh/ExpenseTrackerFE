@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { DollarSign } from 'lucide-react';
 import { Button, Card, ConfirmDialog, Input, PasswordInput } from '@/shared/ui';
@@ -93,6 +93,7 @@ function TakeHomeSection() {
 
 function PasswordSection() {
   const { profile } = useProfile();
+  const navigate = useNavigate();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -122,8 +123,10 @@ function PasswordSection() {
     setError('');
     try {
       await changePassword(current, next);
-      toast.success('Password changed. Other devices have been signed out.');
-      setCurrent(''); setNext(''); setConfirm(''); setSubmitted(false);
+      // The server signs out every session, this one included, so send the user to sign in again.
+      signout();
+      toast.success('Password changed. Please sign in with your new password.');
+      navigate('/login', { replace: true });
     } catch (err) {
       setError(getApiMessage(err, 'Couldn’t change your password.'));
     } finally {
@@ -132,7 +135,7 @@ function PasswordSection() {
   };
 
   return (
-    <Section title="Password" description="Changing it signs you out everywhere else.">
+    <Section title="Password" description="Changing it signs you out everywhere, including here.">
       <form onSubmit={onSubmit} className="max-w-md space-y-4" noValidate>
         <PasswordInput label="Current password" autoComplete="current-password" value={current}
           onChange={(e) => setCurrent(e.target.value)} error={submitted ? errors.current : ''} />
@@ -210,6 +213,9 @@ export default function SettingsPage() {
       <BankSection />
       <PasswordSection />
       <SessionSection />
+      <Section title="Privacy" description="What Ledgerly collects, who it’s shared with, and your choices.">
+        <Link to="/privacy" className="text-sm font-semibold text-brand hover:underline">Read the Privacy Policy</Link>
+      </Section>
       <DangerSection />
     </div>
   );

@@ -1,0 +1,15 @@
+import { Link } from 'react-router-dom';
+import PublicLayout, { PageHeading } from './PublicLayout';
+
+export default function NotFoundPage() {
+  const signedIn = !!localStorage.getItem('token');
+  return (
+    <PublicLayout>
+      <PageHeading title="Page not found" subtitle="That link doesn’t go anywhere in Ledgerly." />
+      <Link to={signedIn ? '/dashboard' : '/login'}
+        className="inline-flex h-11 items-center rounded-md bg-brand px-5 text-[15px] font-semibold text-brand-fg hover:bg-brand-hover">
+        {signedIn ? 'Go to your overview' : 'Go to sign in'}
+      </Link>
+    </PublicLayout>
+  );
+}

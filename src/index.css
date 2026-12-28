@@ -3,22 +3,22 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---------- Design tokens ----------
-   Wood is the app itself: warm white pages, an orange-brown accent for buttons,
+   Wood is the app itself: soft cream pages, an orange-brown accent for buttons,
    and a walnut block at the top of the overview. The --fam-* colours always mean
    a kind of spending. --success stays green (money coming back, like refunds) so
    it never blends into the brown. --mark is only for expenses the user asked the
    assistant to show. Keep these jobs apart and do not use any of them as decoration.
    Every text pair here passes WCAG AA (4.5:1 or better). */
 :root {
-  --bg: #fcf9f5;          /* warm white page */
-  --surface: #fcf9f5;
-  --surface-2: #f4ece1;   /* light oak panels and hover */
-  --line: #e6dacb;
+  --bg: #f9f1dc;          /* soft yellow cream page */
+  --surface: #f9f1dc;
+  --surface-2: #f0e3c6;   /* light oak panels and hover */
+  --line: #e0cfac;
   --fg: #2b1d13;          /* espresso text */
-  --muted: #6b5747;
-  --brand: #9c4a1a;       /* orange-brown wood, buttons and links */
-  --brand-hover: #813c14;
-  --brand-soft: #f3e2d2;
+  --muted: #665240;
+  --brand: #97461a;       /* orange-brown wood, buttons and links */
+  --brand-hover: #7c3814;
+  --brand-soft: #efdcc0;
   --brand-fg: #ffffff;
   --hero: #5a341e;        /* walnut block */
   --hero-text-muted: #ecd3bd;
@@ -27,7 +27,7 @@
   --hero-grain: repeating-linear-gradient(178deg,
     #5a341e 0 7px, #643b22 7px 9px, #5a341e 9px 17px, #4f2d19 17px 18px,
     #5a341e 18px 27px, #5f3720 27px 31px, #5a341e 31px 40px);
-  --mark: #fff8d9;
+  --mark: #fde7a2;
   --mark-edge: #e5b700;
   --fam-home: #257de0;
   --fam-food: #f47230;
@@ -35,11 +35,11 @@
   --fam-fun: #6a4ce2;
   --fam-care: #ee7fac;
   --fam-money: #008a17;
-  --success: #1f7a4d;
+  --success: #1b6a42;
   --success-soft: #e5f2ea;
-  --danger: #b8321c;
+  --danger: #b3301b;
   --danger-soft: #fbeae6;
-  --warn: #96610a;
+  --warn: #8f5c08;
   --shadow: none;
   color-scheme: light;
 }
