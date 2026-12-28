@@ -6,9 +6,10 @@ export type DraftExpense = Omit<Expense, 'id'>;
 
 export type ChatTurn = { role: 'user' | 'assistant'; content: string };
 
-type BackendResponse = { response?: string; reply?: string; pendingExpense?: DraftExpense | null };
+type BackendResponse = { response?: string; reply?: string; pendingExpense?: DraftExpense | null; pendingExpenses?: DraftExpense[]; citedExpenseIds?: number[] };
 
-export type ChatReply = { reply: string; pendingExpense: DraftExpense | null };
+/** `cited` are the ids of the expenses behind the answer. */
+export type ChatReply = { reply: string; drafts: DraftExpense[]; cited: number[] };
 
 /**
  * Sends a message (plus recent history, so follow-ups like "yes, add it" make sense)
@@ -18,8 +19,8 @@ export type ChatReply = { reply: string; pendingExpense: DraftExpense | null };
 export async function sendChatMessage(message: string, history: ChatTurn[] = [], signal?: AbortSignal): Promise<ChatReply> {
   const { data } = await API.post<BackendResponse>(
     'chat',
-    { message, history },
+    { message, history, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
     { signal, headers: { 'Content-Type': 'application/json' } },
   );
-  return { reply: data.reply ?? data.response ?? '', pendingExpense: data.pendingExpense ?? null };
+  return { reply: data.reply ?? data.response ?? '', drafts: data.pendingExpenses ?? (data.pendingExpense ? [data.pendingExpense] : []), cited: data.citedExpenseIds ?? [] };
 }

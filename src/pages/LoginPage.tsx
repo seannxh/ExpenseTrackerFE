@@ -5,6 +5,7 @@ import { Mail } from 'lucide-react';
 import AuthLayout from '../components/AuthLayout';
 import GoogleButton from '../components/GoogleButton';
 import { Button, Input, PasswordInput } from '../components/ui';
+import { isDemo } from '../demo/flag';
 import { login } from '../services/authService';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -45,9 +46,9 @@ export default function LoginPage() {
     >
       <GoogleButton label="Continue with Google" />
 
-      <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
+      {!isDemo && <div className="my-6 flex items-center gap-3 text-sm text-muted">
         <span className="h-px flex-1 bg-line" /> or sign in with email <span className="h-px flex-1 bg-line" />
-      </div>
+      </div>}
 
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <Input

@@ -1,11 +1,13 @@
 import { backendOrigin } from '../lib/session';
+import { isDemo } from '../demo/flag';
 
 /** Starts the backend's Google OAuth flow; the backend redirects back to /oauth2/success with tokens. */
 export default function GoogleButton({ label }: { label: string }) {
+  if (isDemo) return null; // no backend to sign in with
   return (
     <a
       href={`${backendOrigin()}/oauth2/authorization/google`}
-      className="inline-flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-line bg-surface text-sm font-medium transition-colors hover:bg-surface-2"
+      className="inline-flex h-11 w-full items-center justify-center gap-3 rounded-md border border-line bg-surface text-sm font-medium transition-colors hover:bg-surface-2"
     >
       <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden>
         <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />

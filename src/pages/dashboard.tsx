@@ -1,143 +1,138 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Check, Pencil, PiggyBank, Tags, TrendingDown, Wallet } from 'lucide-react';
-import { Button, Card } from '../components/ui';
-import StatCard from '../components/StatCard';
-import { CategoryDonut, SpendingTrend } from '../components/Charts';
+import { Button, Skeleton } from '../components/ui';
+import { CategoryBars, FamilyBar, MonthStrip, PaceChart } from '../components/Charts';
 import TransactionList from '../components/TransactionList';
-import PeriodSelect from '../components/PeriodSelect';
 import { useExpenses } from '../lib/expenses-context';
-import { buildSeries, byCategory, getRanges, inRange, sum, type PeriodKey } from '../lib/analytics';
-import { useProfile } from '../lib/profile';
-import { categoryMeta, formatMoney } from '../lib/utils';
+import { byCategory, byFamily, daysIn, inMonth, lastCountedDay, monthKey, monthName, pace, shiftMonth, sum } from '../lib/analytics';
+import { formatMoney, formatMoneyShort } from '../lib/utils';
 
-const greeting = () => {
-  const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-};
-
-function TakeHomeEditor() {
+function TakeHome() {
   const { takeHome, setTakeHome } = useExpenses();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState('');
-
-  const commit = () => {
-    setTakeHome(Number(draft));
-    setEditing(false);
-  };
-
-  if (editing) {
+  const [draft, setDraft] = useState<string | null>(null);
+  if (draft === null) {
     return (
-      <form onSubmit={(e) => { e.preventDefault(); commit(); }} className="flex items-center gap-2">
-        <span className="text-[28px] font-semibold leading-none">$</span>
-        <input
-          autoFocus inputMode="decimal" value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
-          aria-label="Monthly take-home"
-          className="h-9 w-32 rounded-lg border border-line bg-surface px-2 text-xl font-semibold focus:outline-none focus:ring-2 focus:ring-brand/40"
-        />
-        <button type="submit" aria-label="Save" className="rounded-lg p-1.5 text-success hover:bg-success-soft"><Check className="h-4 w-4" /></button>
-      </form>
+      <button onClick={() => setDraft(takeHome ? String(takeHome) : '')} className="font-semibold text-fg underline decoration-muted underline-offset-4 hover:decoration-fg cursor-pointer">
+        {takeHome > 0 ? `${formatMoney(takeHome)} take-home` : 'Set your monthly take-home'}
+      </button>
     );
   }
+  const n = Number(draft);
+  const ok = draft !== '' && Number.isFinite(n) && n >= 0;
   return (
-    <button onClick={() => { setDraft(takeHome ? String(takeHome) : ''); setEditing(true); }}
-      className="group inline-flex items-center gap-2 text-left cursor-pointer" aria-label="Edit monthly take-home">
-      {takeHome > 0 ? formatMoney(takeHome) : <span className="text-muted">Set amount</span>}
-      <Pencil className="h-4 w-4 text-muted opacity-0 transition-opacity group-hover:opacity-100" />
-    </button>
+    <form onSubmit={(e) => { e.preventDefault(); if (ok) { setTakeHome(n); setDraft(null); } }} className="inline-flex items-center gap-2">
+      <input autoFocus inputMode="decimal" name="take-home" autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setDraft(null)}
+        aria-label="Monthly take-home in dollars" className="h-11 w-28 rounded-md border border-line bg-surface px-3 text-base text-fg" />
+      <Button type="submit" disabled={!ok}>Save</Button>
+    </form>
   );
 }
 
 export default function Dashboard() {
-  const { expenses, loading, error, reload, takeHome } = useExpenses();
-  const [period, setPeriod] = useState<PeriodKey>('month');
+  const { expenses, loading, error, reload, takeHome, marks, setMarks } = useExpenses();
+  const thisMonth = monthKey(new Date());
+  const [month, setMonth] = useState(thisMonth);
+  const ledger = useRef<HTMLElement>(null);
 
-  const data = useMemo(() => {
-    const { current, previous } = getRanges(period);
-    const inPeriod = expenses.filter((e) => inRange(e, current));
-    const prev = previous ? expenses.filter((e) => inRange(e, previous)) : null;
-    const spent = sum(inPeriod);
-    const prevSpent = prev ? sum(prev) : null;
-    const cats = byCategory(inPeriod);
-    const thisMonth = sum(expenses.filter((e) => inRange(e, getRanges('month').current)));
+  const d = useMemo(() => {
+    const day = lastCountedDay(month);
+    const prev = shiftMonth(month, -1);
+    const rows = inMonth(expenses, month, day);
+    const before = inMonth(expenses, prev, day);
     return {
-      spent,
-      delta: prevSpent && prevSpent > 0 ? ((spent - prevSpent) / prevSpent) * 100 : null,
-      cats,
-      top: cats[0],
-      series: buildSeries(inPeriod, current),
-      thisMonth,
-      count: inPeriod.length,
-      recent: expenses.slice(0, 6),
+      spent: sum(rows), before: sum(before), cats: byCategory(rows), families: byFamily(rows),
+      catsBefore: new Map(byCategory(before).map((c) => [c.name, c.value])),
+      pace: pace(expenses, month),
+      months: Array.from({ length: 6 }, (_, i) => shiftMonth(thisMonth, i - 5)).map((key) => ({ key, value: sum(inMonth(expenses, key)) })),
+      recent: rows.slice(0, 12),
     };
-  }, [expenses, period]);
+  }, [expenses, month, thisMonth]);
 
-  const left = takeHome - data.thisMonth;
-  const usedPct = takeHome > 0 ? Math.min((data.thisMonth / takeHome) * 100, 100) : 0;
-  const { name } = useProfile();
+  // The assistant pointed at something: bring the rows into view.
+  useEffect(() => {
+    if (marks) ledger.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [marks]);
+
+  const markedRows = useMemo(() => (marks ? expenses.filter((e) => e.id !== undefined && marks.ids.includes(e.id)) : []), [marks, expenses]);
+  const name = monthName(month);
+  const prevName = monthName(shiftMonth(month, -1));
+  const left = takeHome - d.spent;
+  const diff = d.spent - d.before;
+  const isNow = month === thisMonth;
+  const daysLeft = daysIn(month) - lastCountedDay(month) + 1; // counting today
+
+  const showCategory = (cat: string) =>
+    setMarks({ label: `${cat} in ${name}`, ids: inMonth(expenses, month, lastCountedDay(month)).filter((e) => e.category === cat).flatMap((e) => (e.id === undefined ? [] : [e.id])) });
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{greeting()}, {name.split(' ')[0]} 👋</h1>
-          <p className="mt-1 text-sm text-muted">Here’s how your spending looks.</p>
-        </div>
-        <PeriodSelect value={period} onChange={setPeriod} />
-      </div>
-
+    <div className="space-y-14">
       {error && (
-        <div role="alert" className="flex items-center justify-between gap-4 rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
-          <span className="inline-flex items-center gap-2"><AlertCircle className="h-4 w-4" /> {error}</span>
-          <Button size="sm" variant="secondary" onClick={reload}>Retry</Button>
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-danger-soft px-4 py-3 text-danger">
+          <span>{error}</span><Button size="sm" variant="secondary" onClick={reload}>Try again</Button>
         </div>
       )}
 
-      {/* KPI cards */}
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Summary">
-        <StatCard label="Monthly take-home" icon={Wallet} loading={loading} value={<TakeHomeEditor />} sub="Click to edit" />
-        <StatCard label="Spent" icon={TrendingDown} loading={loading} value={formatMoney(data.spent)}
-          delta={data.delta} sub={data.delta != null ? 'vs previous period' : `${data.count} expense${data.count === 1 ? '' : 's'}`} />
-        <StatCard label="Left this month" icon={PiggyBank} loading={loading}
-          value={takeHome > 0 ? formatMoney(left) : '—'}
-          sub={takeHome > 0 ? `${usedPct.toFixed(0)}% of take-home used` : 'Set your take-home to track this'}>
-          {takeHome > 0 && (
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={Math.round(usedPct)} aria-valuemin={0} aria-valuemax={100}>
-              <div className={`h-full rounded-full transition-all ${left < 0 ? 'bg-danger' : usedPct > 85 ? 'bg-warn' : 'bg-success'}`} style={{ width: `${usedPct}%` }} />
-            </div>
-          )}
-        </StatCard>
-        <StatCard label="Top category" icon={Tags} loading={loading}
-          value={data.top ? data.top.name : '—'}
-          sub={data.top ? `${formatMoney(data.top.value)} · ${Math.round((data.top.value / data.spent) * 100)}% of spend` : 'No spending yet'}>
-          {data.top && <div className="mt-3 h-1.5 rounded-full" style={{ background: categoryMeta(data.top.name).color, width: '40%' }} />}
-        </StatCard>
+      <section aria-labelledby="headline" className="hero hero-bleed -mt-10 pb-10 pt-10">
+        {loading ? <Skeleton className="h-32 w-full max-w-lg" /> : (
+          <>
+            <h1 id="headline" className="tracking-tight">
+              <span className={`block text-[clamp(3rem,9vw,5.25rem)] font-extrabold leading-none tracking-[-0.045em] tabular-nums ${takeHome > 0 && left < 0 ? 'text-danger' : ''}`}>
+                {formatMoney(takeHome > 0 ? Math.abs(left) : d.spent)}
+              </span>
+              <span className="mt-3 block text-2xl font-semibold">
+                {takeHome <= 0 ? `spent in ${name}` : left < 0 ? `over your take-home in ${name}` : isNow ? `still yours to spend in ${name}` : `left over at the end of ${name}`}
+              </span>
+            </h1>
+            <p className="mt-4 max-w-2xl text-pretty text-[17px] leading-relaxed text-muted">
+              {takeHome > 0 ? <>You’ve spent {formatMoney(d.spent)} of your <TakeHome /></> : <><TakeHome /> to see how much you have left to spend</>}
+              {d.before > 0 && takeHome > 0 && (Math.abs(diff) < 1
+                ? <>, the same as {isNow ? `at this point in ${prevName}` : `in ${prevName}`}</>
+                : <>, which is {formatMoneyShort(Math.abs(diff))} {diff > 0 ? 'more' : 'less'} than {isNow ? `at this point in ${prevName}` : `in ${prevName}`}</>)}.
+              {isNow && takeHome > 0 && left > 0 && daysLeft > 1 && <> Spread over the {daysLeft} days left, that’s about {formatMoneyShort(left / daysLeft)} a day.</>}
+            </p>
+          </>
+        )}
+        <div className="mt-8">{loading ? <Skeleton className="h-64" /> : <PaceChart data={d.pace} month={month} takeHome={takeHome} />}</div>
       </section>
 
-      {/* Charts */}
-      <section className="grid gap-4 lg:grid-cols-5">
-        <Card className="p-6 lg:col-span-3">
-          <h2 className="text-base font-semibold">Spending over time</h2>
-          <p className="mb-4 mt-0.5 text-sm text-muted">How much you spent in the selected period.</p>
-          {loading ? <div className="skeleton h-64" /> : <SpendingTrend data={data.series} />}
-        </Card>
-        <Card className="p-6 lg:col-span-2">
-          <h2 className="text-base font-semibold">By category</h2>
-          <p className="mb-4 mt-0.5 text-sm text-muted">Where your money went.</p>
-          {loading ? <div className="skeleton h-52" /> : <CategoryDonut data={data.cats} total={data.spent} />}
-        </Card>
-      </section>
-
-      {/* Recent */}
-      <Card>
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="text-base font-semibold">Recent transactions</h2>
-          <Link to="/transactions" className="inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">
-            View all <ArrowRight className="h-4 w-4" />
-          </Link>
+      <section aria-labelledby="where" className="space-y-8">
+        <div>
+          <h2 id="where" className="text-2xl font-bold tracking-tight">Where your money went</h2>
+          {!loading && d.families.length > 0 && <div className="mt-5"><FamilyBar data={d.families} /></div>}
         </div>
-        <TransactionList items={data.recent} loading={loading} />
-      </Card>
+        <div className="grid gap-x-14 gap-y-12 md:grid-cols-[1.25fr_1fr]">
+          <div>
+            <h3 className="text-lg font-bold">Top categories</h3>
+            <p className="mb-4 mt-1 text-pretty text-[15px] text-muted">The small line shows where each one stood {isNow ? `at this point in ${prevName}` : `in ${prevName}`}. Pick a category to see what’s in it.</p>
+            {loading ? <Skeleton className="h-64" /> : d.cats.length ? <CategoryBars data={d.cats.slice(0, 7)} before={d.catsBefore} onSelect={showCategory} /> : <p className="text-muted">You haven’t recorded any spending in {name} yet.</p>}
+          </div>
+          <div>
+            <h3 className="text-lg font-bold">The last six months</h3>
+            <p className="mb-4 mt-1 text-[15px] text-muted">Pick a month to look back at it.</p>
+            {loading ? <Skeleton className="h-32" /> : <MonthStrip months={d.months} selected={month} onSelect={(m) => { setMonth(m); setMarks(null); }} />}
+          </div>
+        </div>
+      </section>
+
+      <section ref={ledger} aria-labelledby="ledger" className="scroll-mt-24">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3" aria-live="polite">
+          {marks ? (
+            <>
+              <div>
+                <h2 id="ledger" className="text-2xl font-bold tracking-tight"><span className="mark">{marks.label}</span></h2>
+                <p className="mt-1 text-sm text-muted">{markedRows.length} expense{markedRows.length === 1 ? '' : 's'}, {formatMoney(sum(markedRows))}, highlighted for you below</p>
+              </div>
+              <Button variant="secondary" onClick={() => setMarks(null)}>Clear highlights</Button>
+            </>
+          ) : (
+            <>
+              <h2 id="ledger" className="text-2xl font-bold tracking-tight">Latest expenses</h2>
+              <Link to="/transactions" className="inline-flex min-h-11 items-center font-semibold underline decoration-muted underline-offset-4 hover:decoration-fg">See all transactions</Link>
+            </>
+          )}
+        </div>
+        <TransactionList items={marks ? markedRows : d.recent} loading={loading} />
+      </section>
     </div>
   );
 }

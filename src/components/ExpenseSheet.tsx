@@ -62,7 +62,7 @@ export default function ExpenseSheet({ open, editing, onClose, onSaved }: Props)
       open={open}
       onClose={onClose}
       title={editing ? 'Edit expense' : 'Add expense'}
-      description={editing ? 'Update the details below.' : 'Record something you spent.'}
+      description={editing ? 'Change anything that isn’t right.' : 'What did you spend, and on what?'}
     >
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
         <Input label="Description" placeholder="e.g. Groceries at Trader Joe’s" value={title} autoFocus

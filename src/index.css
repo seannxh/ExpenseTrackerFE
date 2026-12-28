@@ -2,49 +2,67 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ---------- Design tokens ---------- */
+/* ---------- Design tokens ----------
+   A bank statement and a highlighter. Teal is the app itself (header block, buttons). The
+   --fam-* colours always mean a kind of spending. --mark always means "the assistant is pointing at this".
+   Keep the three jobs apart and do not use any of them as decoration. */
 :root {
-  --bg: #f6f7fb;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f1f3f9;
-  --line: #e4e7ef;
-  --fg: #0f172a;
-  --muted: #64748b;
-  --brand: #4f46e5;
-  --brand-hover: #4338ca;
-  --brand-soft: #eef0ff;
+  --surface-2: #edf4f4;
+  --line: #d8e1e1;
+  --fg: #14201f;
+  --muted: #54636a;
+  --brand: #0d5563;
+  --brand-hover: #0a424d;
+  --brand-soft: #d9e8ea;
   --brand-fg: #ffffff;
-  --success: #059669;
-  --success-soft: #e6f6ef;
-  --danger: #dc2626;
-  --danger-soft: #fdecec;
-  --warn: #d97706;
-  --shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px rgb(15 23 42 / 0.05);
+  --hero: #0d5563;
+  --mark: #ffe45c;
+  --fam-home: #257de0;
+  --fam-food: #f47230;
+  --fam-travel: #00b894;
+  --fam-fun: #6a4ce2;
+  --fam-care: #ee7fac;
+  --fam-money: #008a17;
+  --success: #1f7a4d;
+  --success-soft: #e5f2ea;
+  --danger: #b8321c;
+  --danger-soft: #fbeae6;
+  --warn: #96610a;
+  --shadow: none;
   color-scheme: light;
 }
 
 .dark {
-  --bg: #0a0c12;
-  --surface: #11141c;
-  --surface-2: #181c27;
-  --line: #242938;
-  --fg: #e8ebf3;
-  --muted: #8d95aa;
-  --brand: #6d73ff;
-  --brand-hover: #8388ff;
-  --brand-soft: #1c2040;
-  --brand-fg: #ffffff;
-  --success: #34d399;
-  --success-soft: #0f2a23;
-  --danger: #f87171;
-  --danger-soft: #2d1517;
-  --warn: #fbbf24;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.25);
+  --bg: #11191b;
+  --surface: #11191b;
+  --surface-2: #1a2528;
+  --line: #2e3c40;
+  --fg: #eceeec;
+  --muted: #a3aaaf;
+  --brand: #8ad0dc;
+  --brand-hover: #b0e2ea;
+  --brand-soft: #24373c;
+  --brand-fg: #0b1f24;
+  --hero: #0f3d48;
+  --mark: #6b5c10;
+  --fam-home: #338ced;
+  --fam-food: #e76624;
+  --fam-travel: #00a888;
+  --fam-fun: #9887ef;
+  --fam-care: #e24d8b;
+  --fam-money: #0aac23;
+  --success: #6cc795;
+  --success-soft: #21392d;
+  --danger: #f28b76;
+  --danger-soft: #41261f;
+  --warn: #e0b05a;
   color-scheme: dark;
 }
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Libre Franklin", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -60,6 +78,8 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-warn: var(--warn);
+  --color-mark: var(--mark);
+  --color-hero: var(--hero);
   --shadow-card: var(--shadow);
 }
 
@@ -68,8 +88,7 @@ html, body, #root { height: 100%; }
 body {
   background: var(--bg);
   color: var(--fg);
-  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
-  font-feature-settings: "cv11", "ss01";
+  font-family: "Libre Franklin", ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -78,6 +97,24 @@ body {
 /* date picker icon follows theme */
 .dark input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
 input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; }
+
+h1, h2, h3 { text-wrap: balance; }
+button, a { touch-action: manipulation; }
+
+/* Teal block. It re-points the text tokens, so anything placed inside stays readable. */
+.hero {
+  --fg: #ffffff; --muted: #c3dde2; --line: #ffffff33; --surface: #0a424d; --bg: #0a424d; --danger: #ffb9a8;
+  color: var(--fg); background: var(--hero);
+}
+/* Runs the block to both edges of its column's container. */
+.hero-bleed {
+  box-shadow: 0 0 0 100vmax var(--hero); clip-path: inset(0 -100vmax);
+}
+
+/* A highlighter stroke that sits behind text, slightly short of the line box like the real thing. */
+.mark { background: linear-gradient(var(--mark), var(--mark)) 0 60% / 100% 78% no-repeat; padding-inline: .15em; margin-inline: -.15em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.row-mark { background: linear-gradient(var(--mark), var(--mark)) 0 50% / 100% 100% no-repeat; animation: swipe .32s cubic-bezier(.23, 1, .32, 1); }
+@keyframes swipe { from { background-size: 0 100% } to { background-size: 100% 100% } }
 
 /* ---------- Animations ---------- */
 @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }

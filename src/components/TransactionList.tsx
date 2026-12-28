@@ -1,64 +1,81 @@
-import { Pencil, Receipt, Trash2 } from 'lucide-react';
-import { Badge, Button, Skeleton } from './ui';
+import { Pencil, Trash2 } from 'lucide-react';
+import { Button, Skeleton } from './ui';
 import { useExpenses } from '../lib/expenses-context';
-import { categoryMeta, formatDate, formatMoney } from '../lib/utils';
+import { categoryMeta, cn, familyColor, formatDate, formatMoney, parseDate, toISODate } from '../lib/utils';
+import { sum } from '../lib/analytics';
 import type { Expense } from '../services/expenseService';
 
-export default function TransactionList({ items, loading, emptyHint }: {
-  items: Expense[]; loading?: boolean; emptyHint?: string;
+const dayLabel = (iso: string) => {
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (iso === toISODate(today)) return 'Today';
+  if (iso === toISODate(yesterday)) return 'Yesterday';
+  return parseDate(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+};
+
+/** The ledger. Grouped by day with a day total, or flat when sorted by amount. */
+export default function TransactionList({ items, loading, emptyHint, byDay = true }: {
+  items: Expense[]; loading?: boolean; emptyHint?: string; byDay?: boolean;
 }) {
-  const { openEdit, askDelete, openAdd } = useExpenses();
+  const { openEdit, askDelete, openAdd, marks } = useExpenses();
 
   if (loading) {
     return (
-      <div className="divide-y divide-line">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-4 px-5 py-4">
-            <Skeleton className="h-10 w-10 rounded-xl" />
-            <div className="flex-1 space-y-2"><Skeleton className="h-3.5 w-40" /><Skeleton className="h-3 w-24" /></div>
-            <Skeleton className="h-4 w-16" />
-          </div>
-        ))}
+      <div className="space-y-5 py-4" aria-label="Loading expenses">
+        {Array.from({ length: 5 }).map((_, i) => <div key={i} className="flex justify-between"><Skeleton className="h-5 w-48" /><Skeleton className="h-5 w-20" /></div>)}
       </div>
     );
   }
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center px-6 py-14 text-center">
-        <span className="grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand"><Receipt className="h-6 w-6" /></span>
-        <p className="mt-4 font-medium">No expenses here yet</p>
-        <p className="mt-1 max-w-xs text-sm text-muted">{emptyHint ?? 'Add your first expense to start seeing insights.'}</p>
-        <Button className="mt-5" onClick={openAdd}>Add expense</Button>
+      <div className="rounded-lg bg-surface-2 px-6 py-10">
+        <p className="text-lg font-semibold">No expenses here</p>
+        <p className="mb-5 mt-1 max-w-sm text-muted">{emptyHint ?? 'Add one yourself, or tell the assistant what you spent.'}</p>
+        <Button onClick={openAdd}>Add expense</Button>
       </div>
     );
   }
 
+  const groups = new Map<string, Expense[]>();
+  for (const e of items) {
+    const k = byDay ? e.date.slice(0, 10) : '';
+    groups.set(k, [...(groups.get(k) ?? []), e]);
+  }
+
   return (
-    <ul className="divide-y divide-line">
-      {items.map((e) => {
-        const { icon: Icon, color } = categoryMeta(e.category);
-        return (
-          <li key={e.id ?? `${e.date}-${e.title}-${e.amount}`} className="group flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-surface-2/60">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
-              style={{ background: `color-mix(in srgb, ${color} 15%, transparent)`, color }}>
-              <Icon className="h-5 w-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{e.title?.trim() || 'Untitled'}</p>
-              <p className="mt-0.5 text-xs text-muted">{formatDate(e.date)}</p>
-            </div>
-            <div className="hidden sm:block"><Badge color={color}>{e.category}</Badge></div>
-            <p className="w-24 text-right text-sm font-semibold tabular-nums">−{formatMoney(e.amount)}</p>
-            <div className="flex gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-within:opacity-100">
-              <button onClick={() => openEdit(e)} aria-label={`Edit ${e.title}`}
-                className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg cursor-pointer"><Pencil className="h-4 w-4" /></button>
-              <button onClick={() => askDelete(e)} aria-label={`Delete ${e.title}`}
-                className="rounded-lg p-2 text-muted hover:bg-danger-soft hover:text-danger cursor-pointer"><Trash2 className="h-4 w-4" /></button>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+    <div className={byDay ? 'space-y-6' : ''}>
+      {[...groups].map(([day, rows]) => (
+        <section key={day} aria-label={day ? dayLabel(day) : 'Expenses'}>
+          {day && (
+            <h3 className="flex justify-between border-b-2 border-brand pb-1.5 text-sm font-semibold">
+              <span>{dayLabel(day)}</span>
+              {rows.length > 1 && <span className="pr-[92px] font-normal tabular-nums text-muted">{formatMoney(sum(rows))}</span>}
+            </h3>
+          )}
+          <ul>
+            {rows.map((e) => {
+              const { icon: Icon, family } = categoryMeta(e.category);
+              const marked = e.id !== undefined && marks?.ids.includes(e.id);
+              return (
+                <li key={e.id ?? `${e.date}-${e.title}-${e.amount}`}
+                  className={cn('flex min-h-14 items-center gap-3 border-b border-line', marked ? 'row-mark' : 'hover:bg-surface-2')}>
+                  <span className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-white" style={{ background: familyColor(family) }}><Icon className="h-[18px] w-[18px]" aria-hidden /></span>
+                  <div className="min-w-0 flex-1 py-2 sm:flex sm:items-baseline sm:gap-3">
+                    <p className="truncate font-medium sm:flex-1">{e.title?.trim() || 'Untitled'}</p>
+                    <p className={cn('truncate text-sm sm:w-40', marked ? 'text-fg' : 'text-muted')}>{e.category}{!byDay && <span className="sm:block">, {formatDate(e.date)}</span>}</p>
+                  </div>
+                  <p className="min-w-20 text-right font-semibold sm:min-w-24 tabular-nums">{formatMoney(e.amount)}</p>
+                  <div className="flex shrink-0">
+                    <button onClick={() => openEdit(e)} aria-label={`Edit ${e.title}`} className="grid h-11 w-10 place-items-center rounded-md opacity-65 hover:opacity-100 cursor-pointer"><Pencil className="h-4 w-4" /></button>
+                    <button onClick={() => askDelete(e)} aria-label={`Delete ${e.title}`} className="grid h-11 w-10 place-items-center rounded-md opacity-65 hover:opacity-100 cursor-pointer"><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 }
