@@ -7,7 +7,12 @@ import { useProfile } from './profile';
 import { getSessionUser } from './session';
 import { getApiMessage } from './errors';
 
+/** Rows the assistant is pointing at, and why. */
+export type Marks = { label: string; ids: number[] };
+
 type Ctx = {
+  marks: Marks | null;
+  setMarks: (m: Marks | null) => void;
   expenses: Expense[];
   loading: boolean;
   error: string;
@@ -35,6 +40,7 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState('');
   const [sheet, setSheet] = useState<{ open: boolean; editing: Expense | null }>({ open: false, editing: null });
   const [toDelete, setToDelete] = useState<Expense | null>(null);
+  const [marks, setMarks] = useState<Marks | null>(null);
   const [deleting, setDeleting] = useState(false);
   const { profile, saveTakeHome } = useProfile();
   // Local copy keyed per user: shows instantly, and keeps working if the server can't store it yet.
@@ -111,12 +117,12 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
   };
 
   const value = useMemo<Ctx>(() => ({
-    expenses, loading, error, takeHome, setTakeHome,
+    expenses, loading, error, takeHome, setTakeHome, marks, setMarks,
     reload: () => load(),
     openAdd: () => setSheet({ open: true, editing: null }),
     openEdit: (e) => setSheet({ open: true, editing: e }),
     askDelete: setToDelete,
-  }), [expenses, loading, error, takeHome, setTakeHome, load]);
+  }), [expenses, loading, error, takeHome, setTakeHome, marks, load]);
 
   return (
     <ExpensesContext.Provider value={value}>

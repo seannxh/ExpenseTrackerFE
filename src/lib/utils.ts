@@ -21,7 +21,14 @@ export const toISODate = (d: Date) =>
 export const formatDate = (s: string) =>
   parseDate(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
-export type CategoryMeta = { icon: LucideIcon; color: string };
+/** Six kinds of spending. Colour belongs to the kind, so it means the same thing on every screen. */
+export const FAMILIES = {
+  home: 'Home', food: 'Food', travel: 'Getting around', fun: 'Fun', care: 'Health and family', money: 'Money',
+} as const;
+export type Family = keyof typeof FAMILIES;
+export const familyColor = (f: Family) => `var(--fam-${f})`;
+
+export type CategoryMeta = { icon: LucideIcon; family: Family };
 
 /**
  * Categories the backend accepts (ExpenseServiceImplement.ALLOWED_CATEGORIES). Anything else is rejected with a 400,
@@ -35,39 +42,39 @@ export const CATEGORIES = [
 ];
 
 const META: Record<string, CategoryMeta> = {
-  Food: { icon: Utensils, color: '#f97316' },
-  Groceries: { icon: ShoppingCart, color: '#22c55e' },
-  'Dining Out': { icon: Utensils, color: '#fb923c' },
-  Rent: { icon: Home, color: '#6366f1' },
-  Mortgage: { icon: Home, color: '#4f46e5' },
-  Utilities: { icon: Zap, color: '#eab308' },
-  Internet: { icon: Wifi, color: '#06b6d4' },
-  Phone: { icon: Smartphone, color: '#14b8a6' },
-  Transport: { icon: Car, color: '#0ea5e9' },
-  Gas: { icon: Fuel, color: '#f59e0b' },
-  'Public Transit': { icon: Bus, color: '#38bdf8' },
-  'Car Maintenance': { icon: Wrench, color: '#64748b' },
-  'Home Maintenance': { icon: Hammer, color: '#78716c' },
-  Healthcare: { icon: HeartPulse, color: '#ef4444' },
-  Insurance: { icon: ShieldCheck, color: '#10b981' },
-  Entertainment: { icon: Film, color: '#a855f7' },
-  Subscriptions: { icon: Repeat, color: '#8b5cf6' },
-  Travel: { icon: Plane, color: '#3b82f6' },
-  Gym: { icon: Dumbbell, color: '#f43f5e' },
-  Clothing: { icon: Shirt, color: '#ec4899' },
-  'Personal Care': { icon: Sparkles, color: '#d946ef' },
-  Pets: { icon: PawPrint, color: '#a16207' },
-  Gifts: { icon: Gift, color: '#e11d48' },
-  Charity: { icon: Heart, color: '#fb7185' },
-  Education: { icon: GraduationCap, color: '#0284c7' },
-  'Student Loan': { icon: GraduationCap, color: '#0369a1' },
-  'Credit Card Payment': { icon: CreditCard, color: '#7c3aed' },
-  Childcare: { icon: Baby, color: '#f472b6' },
-  Taxes: { icon: Landmark, color: '#475569' },
-  Savings: { icon: PiggyBank, color: '#16a34a' },
-  Investments: { icon: TrendingUp, color: '#059669' },
-  'Emergency Fund': { icon: LifeBuoy, color: '#dc2626' },
-  Other: { icon: Sparkles, color: '#64748b' },
+  Food: { icon: Utensils, family: 'food' },
+  Groceries: { icon: ShoppingCart, family: 'food' },
+  'Dining Out': { icon: Utensils, family: 'food' },
+  Rent: { icon: Home, family: 'home' },
+  Mortgage: { icon: Home, family: 'home' },
+  Utilities: { icon: Zap, family: 'home' },
+  Internet: { icon: Wifi, family: 'home' },
+  Phone: { icon: Smartphone, family: 'home' },
+  Transport: { icon: Car, family: 'travel' },
+  Gas: { icon: Fuel, family: 'travel' },
+  'Public Transit': { icon: Bus, family: 'travel' },
+  'Car Maintenance': { icon: Wrench, family: 'travel' },
+  'Home Maintenance': { icon: Hammer, family: 'home' },
+  Healthcare: { icon: HeartPulse, family: 'care' },
+  Insurance: { icon: ShieldCheck, family: 'money' },
+  Entertainment: { icon: Film, family: 'fun' },
+  Subscriptions: { icon: Repeat, family: 'fun' },
+  Travel: { icon: Plane, family: 'travel' },
+  Gym: { icon: Dumbbell, family: 'care' },
+  Clothing: { icon: Shirt, family: 'fun' },
+  'Personal Care': { icon: Sparkles, family: 'care' },
+  Pets: { icon: PawPrint, family: 'care' },
+  Gifts: { icon: Gift, family: 'fun' },
+  Charity: { icon: Heart, family: 'money' },
+  Education: { icon: GraduationCap, family: 'care' },
+  'Student Loan': { icon: GraduationCap, family: 'money' },
+  'Credit Card Payment': { icon: CreditCard, family: 'money' },
+  Childcare: { icon: Baby, family: 'care' },
+  Taxes: { icon: Landmark, family: 'money' },
+  Savings: { icon: PiggyBank, family: 'money' },
+  Investments: { icon: TrendingUp, family: 'money' },
+  'Emergency Fund': { icon: LifeBuoy, family: 'money' },
+  Other: { icon: Sparkles, family: 'money' },
 };
 
 export const categoryMeta = (name: string): CategoryMeta => META[name] ?? META.Other;

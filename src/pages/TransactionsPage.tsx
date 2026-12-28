@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Download, Search } from 'lucide-react';
-import { Button, Card } from '../components/ui';
+import { Button } from '../components/ui';
 import TransactionList from '../components/TransactionList';
 import { useExpenses } from '../lib/expenses-context';
 import { CATEGORIES, formatMoney } from '../lib/utils';
 import { sum } from '../lib/analytics';
+import { isDemo } from '../demo/flag';
+import { toast } from 'sonner';
 
 const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
 
@@ -41,33 +43,38 @@ export default function TransactionsPage() {
     return list.sort(cmp);
   }, [expenses, q, category, sort, from, to]);
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
     const rows = [['Date', 'Description', 'Category', 'Amount'], ...items.map((e) => [e.date.slice(0, 10), e.title, e.category, e.amount.toFixed(2)])];
-    const blob = new Blob([rows.map((r) => r.map(csvCell).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
+    const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n');
+    if (isDemo) { // the demo's frame blocks downloads
+      await navigator.clipboard.writeText(csv).then(() => toast.success('CSV copied'), () => toast.error('Your browser blocked copying.'));
+      return;
+    }
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = Object.assign(document.createElement('a'), { href: url, download: 'expenses.csv' });
     a.click();
     URL.revokeObjectURL(url);
   };
 
-  const field = 'h-10 rounded-lg border border-line bg-surface px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand';
+  const field = 'h-11 min-w-0 rounded-md border border-line bg-surface px-3 text-base sm:text-sm';
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Transactions</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">Transactions</h1>
           <p className="mt-1 text-sm text-muted">
             {loading ? 'Loading…' : `${items.length} expense${items.length === 1 ? '' : 's'} · ${formatMoney(sum(items))} total`}
           </p>
         </div>
         <Button variant="secondary" onClick={exportCsv} disabled={items.length === 0}>
-          <Download className="h-4 w-4" /> Export CSV
+          <Download className="h-4 w-4" /> {isDemo ? 'Copy CSV' : 'Export CSV'}
         </Button>
       </div>
 
-      <Card>
-        <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
+      <div>
+        <div className="flex flex-wrap items-center gap-3 pb-6">
           <div className="relative min-w-52 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search description or category"
@@ -97,9 +104,10 @@ export default function TransactionsPage() {
         <TransactionList
           items={invalidRange ? [] : items}
           loading={loading}
+          byDay={sort === 'newest' || sort === 'oldest'}
           emptyHint={expenses.length ? 'Nothing matches those filters. Try widening them.' : undefined}
         />
-      </Card>
+      </div>
     </div>
   );
 }

@@ -58,7 +58,7 @@ export default function SignupPage() {
     >
       <GoogleButton label="Sign up with Google" />
 
-      <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
+      <div className="my-6 flex items-center gap-3 text-sm text-muted">
         <span className="h-px flex-1 bg-line" /> or use your email <span className="h-px flex-1 bg-line" />
       </div>
 

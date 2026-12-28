@@ -1,121 +1,110 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Bot, Check, MessageCircle, SendHorizontal, Sparkles, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowUp, Highlighter, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { sendChatMessage, type ChatTurn, type DraftExpense } from '../services/chatAiService';
 import { createExpense } from '../services/expenseService';
-import { useExpenses } from '../lib/expenses-context';
+import { useExpenses, type Marks } from '../lib/expenses-context';
 import { getApiMessage } from '../lib/errors';
-import { cn } from '../lib/utils';
+import { findInsights } from '../lib/insights';
+import { monthKey } from '../lib/analytics';
+import { cn, formatDate, formatMoney } from '../lib/utils';
+import { Button, Skeleton } from './ui';
+import { isDemo } from '../demo/flag';
 
 type DraftStatus = 'pending' | 'saving' | 'saved' | 'cancelled';
-type Msg = { role: 'user' | 'assistant'; content: string; draft?: { expense: DraftExpense; status: DraftStatus } };
+type Msg = { role: 'user' | 'assistant'; content: string; cited?: Marks; drafts?: { expense: DraftExpense; status: DraftStatus }[] };
+type Draft = NonNullable<Msg['drafts']>[number];
 
-const GREETING: Msg[] = [{
-  role: 'assistant',
-  content: 'Hi! I can look up your spending, summarize it, and log new expenses for you. Try "How much did I spend on food this month?" or "I spent $12 on lunch."',
-}];
-const SUGGESTIONS = ['How much did I spend this month?', 'What are my biggest categories?', 'I spent $12 on lunch today'];
+const SUGGESTIONS = ['How much did I spend on dining out?', 'What are my biggest categories?', 'I spent $12 on lunch'];
 const MAX_HISTORY = 10;
 
-const money = (n: number) => n.toLocaleString(undefined, { style: 'currency', currency: 'USD' });
-const prettyDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-
-/** Confirm card for an expense the assistant drafted. Nothing is saved until Confirm is tapped. */
-function DraftCard({ draft, onConfirm, onCancel }: {
-  draft: NonNullable<Msg['draft']>;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
+/** An expense the assistant drafted. Nothing is saved until the user saves it here. */
+function DraftSlip({ draft, onConfirm, onCancel }: { draft: Draft; onConfirm: () => void; onCancel: () => void }) {
   const { expense, status } = draft;
+  const open = status === 'pending' || status === 'saving';
   return (
-    <div className="mt-2 rounded-xl border border-line bg-surface p-3 text-sm" aria-label="Drafted expense">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-semibold">{expense.title}</p>
-          <p className="text-xs text-muted">{expense.category} · {prettyDate(expense.date)}</p>
-        </div>
-        <p className="font-semibold tabular-nums">{money(Number(expense.amount))}</p>
+    <div className="mt-3 rounded-lg bg-bg p-4" aria-label="Drafted expense">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 break-words font-semibold">{expense.title}</p>
+        <p className="text-lg font-bold tabular-nums">{formatMoney(Number(expense.amount))}</p>
       </div>
-      {status === 'pending' || status === 'saving' ? (
-        <div className="mt-3 flex gap-2">
-          <button type="button" onClick={onConfirm} disabled={status === 'saving'}
-            className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand text-xs font-semibold text-brand-fg hover:bg-brand-hover disabled:opacity-60 cursor-pointer">
-            <Check className="h-3.5 w-3.5" /> {status === 'saving' ? 'Saving…' : 'Confirm'}
-          </button>
-          <button type="button" onClick={onCancel} disabled={status === 'saving'}
-            className="h-9 flex-1 rounded-lg border border-line text-xs font-semibold text-muted hover:text-fg disabled:opacity-60 cursor-pointer">
-            Cancel
-          </button>
+      <p className="text-sm text-muted">{expense.category}, {formatDate(expense.date)}</p>
+      {open ? (
+        <div className="mt-4 flex gap-2">
+          <Button onClick={onConfirm} loading={status === 'saving'} className="flex-1">Save expense</Button>
+          <Button variant="secondary" onClick={onCancel} disabled={status === 'saving'}>Discard</Button>
         </div>
       ) : (
-        <p className={cn('mt-2 text-xs font-medium', status === 'saved' ? 'text-brand' : 'text-muted')}>
-          {status === 'saved' ? 'Saved to your expenses' : 'Cancelled, nothing was saved'}
-        </p>
+        <p className="mt-3 text-sm font-semibold">{status === 'saved' ? 'Saved to your expenses' : 'Discarded. Nothing was saved.'}</p>
       )}
     </div>
   );
 }
 
-export default function ChatWidget() {
-  const [open, setOpen] = useState(false);
+/** Docked beside the ledger on wide screens, a full-height sheet elsewhere. */
+export default function Assistant({ open, onOpen, onClose }: { open: boolean; onOpen: () => void; onClose: () => void }) {
   const [input, setInput] = useState('');
-  const [messages, setMessages] = useState<Msg[]>(GREETING);
+  const [messages, setMessages] = useState<Msg[]>([]);
   const [sending, setSending] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
-  const { reload } = useExpenses();
+  const { expenses, loading, reload, marks, setMarks } = useExpenses();
+  const navigate = useNavigate();
+  const insights = useMemo(() => findInsights(expenses, monthKey(new Date())), [expenses]);
 
   useEffect(() => {
-    scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
-  }, [open, messages, sending]);
+    if (messages.length) scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+  }, [messages, sending]);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+  }, [open, onClose]);
+
+  const point = (m: Marks) => { setMarks(m); navigate('/dashboard'); onClose(); };
 
   const send = async (text: string) => {
     const message = text.trim();
     if (!message || sending) return;
-    // Recent turns (without the greeting) so follow-ups like "yes, add it" make sense.
-    const history: ChatTurn[] = messages.slice(1).slice(-MAX_HISTORY).map(({ role, content }) => ({ role, content }));
+    // Recent turns, so follow-ups like "yes, add it" make sense.
+    const history: ChatTurn[] = messages.slice(-MAX_HISTORY).map(({ role, content }) => ({ role, content }));
     setMessages((m) => [...m, { role: 'user', content: message }]);
     setInput('');
     setSending(true);
     try {
-      const { reply, pendingExpense } = await sendChatMessage(message, history);
+      const { reply, drafts, cited } = await sendChatMessage(message, history);
       setMessages((m) => [...m, {
         role: 'assistant',
         content: reply || 'I don’t have an answer for that yet.',
-        ...(pendingExpense ? { draft: { expense: pendingExpense, status: 'pending' as const } } : {}),
+        ...(cited.length ? { cited: { label: message, ids: cited } } : {}),
+        ...(drafts.length ? { drafts: drafts.map((expense) => ({ expense, status: 'pending' as const })) } : {}),
       }]);
     } catch (err) {
       console.error('[chat] error', err);
-      // e.g. the 429 "sending messages too fast" body from the rate limiter
-      const serverMsg = (err as { response?: { data?: { response?: string } } })?.response?.data?.response;
-      setMessages((m) => [...m, { role: 'assistant', content: serverMsg || 'Sorry, something went wrong. Please try again in a moment.' }]);
+      setMessages((m) => [...m, { role: 'assistant', content: getApiMessage(err, 'That didn’t go through. Try sending it again.') }]);
     } finally {
       setSending(false);
     }
   };
 
-  const setDraftStatus = (index: number, status: DraftStatus) =>
-    setMessages((m) => m.map((msg, i) => (i === index && msg.draft ? { ...msg, draft: { ...msg.draft, status } } : msg)));
+  const setDraftStatus = (index: number, n: number, status: DraftStatus) =>
+    setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, drafts: msg.drafts?.map((d, k) => (k === n ? { ...d, status } : d)) } : msg)));
 
-  /** The only place a chat-drafted expense gets saved: the normal create endpoint, after the user taps Confirm. */
-  const confirmDraft = async (index: number) => {
-    const draft = messages[index]?.draft;
+  /** The only place a chat-drafted expense gets saved: the normal create endpoint, after the user agrees. */
+  const confirmDraft = async (index: number, n: number) => {
+    const draft = messages[index]?.drafts?.[n];
     if (!draft || draft.status !== 'pending') return;
-    setDraftStatus(index, 'saving');
+    setDraftStatus(index, n, 'saving');
     try {
-      await createExpense(draft.expense);
-      setDraftStatus(index, 'saved');
-      toast.success('Expense added');
+      const saved = await createExpense(draft.expense);
+      setDraftStatus(index, n, 'saved');
       await reload();
+      if (saved?.id !== undefined) setMarks({ label: 'Just added', ids: [saved.id] });
     } catch (err) {
       console.error('[chat] save draft failed', err);
-      setDraftStatus(index, 'pending');
+      setDraftStatus(index, n, 'pending');
       toast.error(getApiMessage(err, 'Couldn’t save that expense. Please try again.'));
     }
   };
@@ -125,78 +114,63 @@ export default function ChatWidget() {
   return (
     <>
       {!open && (
-        <button
-          aria-label="Open assistant" onClick={() => setOpen(true)}
-          className="fixed bottom-6 right-6 z-40 grid h-14 w-14 place-items-center rounded-full bg-brand text-brand-fg shadow-lg shadow-brand/30 transition-transform hover:scale-105 cursor-pointer"
-        >
-          <MessageCircle className="h-6 w-6" />
+        <button onClick={onOpen} className="fixed bottom-5 right-4 z-30 flex h-13 items-center gap-2 rounded-lg bg-mark px-5 font-semibold text-fg shadow-lg shadow-black/15 ring-1 ring-fg/15 active:scale-[0.97] xl:hidden cursor-pointer">
+          <Highlighter className="h-5 w-5" aria-hidden /> Ask Ledgerly
         </button>
       )}
+      <aside aria-label="Assistant" className={cn('fixed inset-y-0 right-0 z-40 w-full flex-col bg-surface-2 sm:w-[400px] xl:flex', open ? 'flex' : 'hidden')}>
+        <header className="flex h-18 shrink-0 items-center justify-between px-6">
+          <h2 className="text-xl font-bold">Worth a look</h2>
+          <button onClick={onClose} aria-label="Close assistant" className="grid h-11 w-11 place-items-center rounded-md hover:bg-brand-soft xl:hidden cursor-pointer"><X className="h-5 w-5" /></button>
+        </header>
 
-      {open && (
-        <section
-          role="dialog" aria-label="Assistant"
-          className="anim-pop fixed bottom-4 right-4 z-40 flex h-[min(560px,calc(100vh-2rem))] w-[min(calc(100vw-2rem),380px)] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
-        >
-          <header className="flex items-center justify-between border-b border-line px-4 py-3">
-            <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-soft text-brand"><Sparkles className="h-4 w-4" /></span>
-              <div>
-                <p className="text-sm font-semibold leading-tight">Ledgerly Assistant</p>
-                <p className="text-xs text-muted">Look up, summarize & log expenses</p>
-              </div>
-            </div>
-            <button onClick={() => setOpen(false)} aria-label="Close assistant"
-              className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg cursor-pointer"><X className="h-5 w-5" /></button>
-          </header>
+        <div ref={scroller} className="flex-1 overflow-y-auto overscroll-contain px-6 pb-6">
+          {loading ? <Skeleton className="h-40" /> : insights.length ? (
+            <ul className="space-y-6">
+              {insights.map((s) => {
+                const on = marks?.label === s.title;
+                return (
+                  <li key={s.key}>
+                    <p className="font-semibold leading-snug"><span className="mark">{s.title}</span></p>
+                    <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{s.detail}</p>
+                    <button onClick={() => (on ? setMarks(null) : point({ label: s.title, ids: s.ids }))} aria-pressed={on}
+                      className="min-h-11 text-[15px] font-semibold underline decoration-muted underline-offset-4 hover:decoration-fg cursor-pointer">
+                      {on ? 'Clear highlights' : `Highlight ${s.ids.length === 1 ? 'it' : `all ${s.ids.length}`} for me`}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <p className="text-muted">Nothing stands out yet. Once you’ve recorded a month or two, anything unusual will show up here.</p>}
 
-          <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
-            {messages.map((m, i) => (
-              <div key={i} className={cn('flex gap-2', m.role === 'user' && 'justify-end')}>
-                {m.role === 'assistant' && (
-                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-2 text-muted"><Bot className="h-4 w-4" /></span>
-                )}
-                <div className={cn('max-w-[82%] whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm leading-relaxed',
-                  m.role === 'user' ? 'rounded-br-md bg-brand text-brand-fg' : 'rounded-bl-md bg-surface-2')}>
-                  {m.content}
-                  {m.draft && (
-                    <DraftCard draft={m.draft} onConfirm={() => confirmDraft(i)} onCancel={() => setDraftStatus(i, 'cancelled')} />
-                  )}
+          <div className="mt-8 space-y-5" role="log" aria-live="polite">
+            {messages.map((m, i) => (m.role === 'user'
+              ? <p key={i} className="ml-10 w-fit max-w-full justify-self-end break-words rounded-lg bg-brand px-4 py-2.5 text-[15px] text-brand-fg">{m.content}</p>
+              : (
+                <div key={i} className="text-[15px] leading-relaxed">
+                  <p className="whitespace-pre-wrap break-words">{m.content}</p>
+                  {m.cited && <button onClick={() => point(m.cited!)} className="min-h-11 font-semibold underline decoration-muted underline-offset-4 hover:decoration-fg cursor-pointer">Show me {m.cited.ids.length === 1 ? 'the expense' : `the ${m.cited.ids.length} expenses`}</button>}
+                  {m.drafts?.map((draft, n) => <DraftSlip key={n} draft={draft} onConfirm={() => confirmDraft(i, n)} onCancel={() => setDraftStatus(i, n, 'cancelled')} />)}
                 </div>
-              </div>
-            ))}
-            {sending && (
-              <div className="flex items-center gap-2" aria-live="polite" aria-label="Assistant is typing">
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-surface-2 text-muted"><Bot className="h-4 w-4" /></span>
-                <div className="flex gap-1 rounded-2xl rounded-bl-md bg-surface-2 px-3.5 py-3">
-                  {[0, 150, 300].map((d) => (
-                    <span key={d} className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${d}ms` }} />
-                  ))}
-                </div>
-              </div>
-            )}
-            {messages.length === 1 && !sending && (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {SUGGESTIONS.map((s) => (
-                  <button key={s} onClick={() => send(s)}
-                    className="rounded-full border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-brand hover:text-brand cursor-pointer">{s}</button>
-                ))}
-              </div>
-            )}
+              )))}
+            {sending && <p className="text-[15px] text-muted">Looking through your expenses…</p>}
           </div>
+        </div>
 
-          <form onSubmit={onSubmit} className="flex items-center gap-2 border-t border-line p-3">
-            <input
-              value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask or log an expense…" aria-label="Message"
-              className="h-10 flex-1 rounded-lg border border-line bg-surface px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/40"
-            />
-            <button type="submit" disabled={!input.trim() || sending} aria-label="Send"
-              className="grid h-10 w-10 place-items-center rounded-lg bg-brand text-brand-fg transition-colors hover:bg-brand-hover disabled:opacity-50 cursor-pointer">
-              <SendHorizontal className="h-4 w-4" />
-            </button>
+        <div className="shrink-0 border-t border-line px-6 pb-5 pt-4">
+          {messages.length === 0 && (
+            <div className="mb-3 flex flex-col items-start">
+              {SUGGESTIONS.map((s) => <button key={s} onClick={() => send(s)} className="min-h-10 text-left text-[15px] text-muted hover:text-fg cursor-pointer">{s}</button>)}
+            </div>
+          )}
+          <form onSubmit={onSubmit} className="flex gap-2">
+            <input id="ask" name="message" autoComplete="off" value={input} onChange={(e) => setInput(e.target.value)} maxLength={2000} placeholder="Ask, or log an expense…" aria-label="Message"
+              className="h-12 min-w-0 flex-1 rounded-md border border-line bg-bg px-4 text-base" />
+            <Button type="submit" aria-label="Send" disabled={!input.trim() || sending} className="h-12 w-12 px-0"><ArrowUp className="h-5 w-5" /></Button>
           </form>
-        </section>
-      )}
+          {isDemo && <p className="mt-3 text-[13px] text-muted">This is a demo with sample data, so replies are scripted rather than written by a live model.</p>}
+        </div>
+      </aside>
     </>
   );
 }

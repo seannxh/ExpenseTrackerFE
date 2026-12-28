@@ -6,6 +6,8 @@ type Ctx = { theme: Theme; toggle: () => void };
 const ThemeContext = createContext<Ctx>({ theme: 'light', toggle: () => {} });
 
 const initial = (): Theme => {
+  const host = document.documentElement.dataset.theme; // set by the page hosting the demo
+  if (host === 'light' || host === 'dark') return host;
   try {
     const saved = localStorage.getItem('theme');
     if (saved === 'light' || saved === 'dark') return saved;

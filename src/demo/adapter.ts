@@ -1,0 +1,104 @@
+import { AxiosError, type AxiosAdapter, type AxiosResponse } from 'axios';
+import type { Expense } from '../services/expenseService';
+import { byCategory, inMonth, monthKey, monthName, shiftMonth, sum } from '../lib/analytics';
+import { CATEGORIES, formatMoney, toISODate } from '../lib/utils';
+
+/* In-browser stand-in for the backend. Same routes and shapes; the "assistant" is a few pattern matches. */
+
+type Row = Expense & { id: number };
+let nextId = 1;
+
+const MONTHLY: [number, string, number, string][] = [
+  [1, 'Rent', 1450, 'Rent'], [3, 'Water and power', 96.4, 'Utilities'], [5, 'Home internet', 55, 'Internet'], [6, 'Phone plan', 35, 'Phone'],
+  [8, 'Film streaming', 15.99, 'Subscriptions'], [12, 'Music streaming', 10.99, 'Subscriptions'], [14, 'Climbing gym', 62, 'Gym'], [19, 'Cloud storage', 2.99, 'Subscriptions'],
+];
+const VARIED: [string, string, number, number, number][] = [ // title, category, low, high, every n days
+  ['Corner Market', 'Groceries', 38, 82, 6], ['Farmers market', 'Groceries', 16, 34, 7], ['Noodle bar', 'Dining Out', 14, 29, 5],
+  ['Coffee and a bagel', 'Dining Out', 6, 11, 4], ['Transit card top-up', 'Public Transit', 20, 25, 9], ['Gas station', 'Gas', 32, 47, 13], ['Pharmacy', 'Healthcare', 8, 26, 17],
+];
+
+function seed(now = new Date()): Row[] {
+  let s = 7;
+  const rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const today = toISODate(now);
+  const rows: Row[] = [];
+  const add = (date: string, title: string, amount: number, category: string) => { if (date <= today) rows.push({ id: nextId++, date, title, amount: Math.round(amount * 100) / 100, category }); };
+  for (let back = 5; back >= 0; back--) {
+    const key = shiftMonth(monthKey(now), -back);
+    const at = (d: number) => `${key}-${String(d).padStart(2, '0')}`;
+    for (const [d, t, a, c] of MONTHLY) add(at(d), t, a, c);
+    VARIED.forEach(([t, c, lo, hi, every], i) => { for (let d = 1 + ((i * 2) % every); d <= 28; d += every) add(at(d), t, lo + rand() * (hi - lo), c); });
+    if (back === 3) add(at(16), 'Winter coat', 148, 'Clothing');
+    if (back === 1) add(at(21), 'Concert tickets', 84, 'Entertainment');
+    if (back === 0) { add(at(9), 'Birthday dinner for Mei', 118.5, 'Dining Out'); add(at(2), 'Tapas with the team', 46.2, 'Dining Out'); }
+  }
+  return rows;
+}
+
+const db = { rows: seed(), profile: { id: 1, name: 'Sam Rivera', email: 'sam@example.com', oauthUser: false, createdAt: '2026-02-11T00:00:00Z', monthlyTakeHome: 3400 } };
+
+const GUESS: [RegExp, string][] = [
+  [/coffee|lunch|dinner|breakfast|restaurant|pizza|noodle|taco|burger/, 'Dining Out'], [/grocer|market|supermarket/, 'Groceries'], [/\bgas\b|fuel/, 'Gas'],
+  [/bus|train|metro|transit/, 'Public Transit'], [/taxi|ride|parking/, 'Transport'], [/movie|concert|game/, 'Entertainment'], [/shirt|shoes|coat|clothes/, 'Clothing'], [/doctor|pharmacy|medicine/, 'Healthcare'],
+];
+const list = (rows: Row[]) => rows.map((r) => r.id);
+
+function reply(text: string) {
+  const q = text.toLowerCase();
+  const now = new Date();
+  const several = [...text.matchAll(/([a-z][a-z ]*?)\s+\$?(\d+(?:\.\d{1,2})?)/gi)];
+  if (several.length > 1 && !/how much/.test(q)) {
+    const pendingExpenses = several.map(([, raw, n]) => {
+      const what = raw.trim().replace(/^(and|i spent|spent|i bought|bought)\s+/i, '');
+      return { title: what[0].toUpperCase() + what.slice(1), amount: Number(n), category: GUESS.find(([re]) => re.test(what.toLowerCase()))?.[1] ?? 'Other', date: toISODate(now) };
+    });
+    return { response: `I’ve got ${pendingExpenses.length} expenses there. Save the ones that look right.`, pendingExpenses };
+  }
+  const amount = /\$?(\d+(?:\.\d{1,2})?)/.exec(q);
+  if (amount && /spent|bought|paid|log|add/.test(q) && !/how much/.test(q)) {
+    const what = /(?:on|for|at)\s+(?:a |an |the |my )?(.+?)(?:\s+(?:today|yesterday))?[.!]?$/i.exec(text)?.[1] ?? 'Expense';
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (/yesterday/.test(q) ? 1 : 0));
+    const category = GUESS.find(([re]) => re.test(q))?.[1] ?? 'Other';
+    return { response: 'Here’s what I have. Save it if it looks right.', pendingExpense: { title: what[0].toUpperCase() + what.slice(1), amount: Number(amount[1]), category, date: toISODate(date) } };
+  }
+  const key = /last month/.test(q) ? shiftMonth(monthKey(now), -1) : monthKey(now);
+  const when = `in ${monthName(key)}`;
+  const rows = inMonth(db.rows, key) as Row[];
+  if (/subscription|repeat|recurring/.test(q)) {
+    const subs = rows.filter((r) => r.category === 'Subscriptions');
+    return { response: `You have ${subs.length} subscriptions ${when}, ${formatMoney(sum(subs))} in total: ${subs.map((r) => `${r.title.toLowerCase()} ${formatMoney(r.amount)}`).join(', ')}.`, citedExpenseIds: list(subs) };
+  }
+  if (/biggest|top|most|categor/.test(q)) {
+    const top = byCategory(rows).slice(0, 3);
+    return { response: `Your three biggest categories ${when} are ${top.map((c) => `${c.name.toLowerCase()} (${formatMoney(c.value)})`).join(', ')}.`, citedExpenseIds: list(rows.filter((r) => top.some((c) => c.name === r.category))) };
+  }
+  if (/how much|spend|spent|total/.test(q)) {
+    const cat = [...CATEGORIES].sort((a, b) => b.length - a.length).find((c) => q.includes(c.toLowerCase()));
+    const hit = cat ? rows.filter((r) => r.category === cat || (cat === 'Food' && ['Groceries', 'Dining Out'].includes(r.category))) : rows;
+    return { response: hit.length ? `You spent ${formatMoney(sum(hit))}${cat ? ` on ${cat.toLowerCase()}` : ''} ${when}, across ${hit.length} expense${hit.length === 1 ? '' : 's'}.` : `I don’t see any ${cat?.toLowerCase()} expenses ${when}.`, citedExpenseIds: list(hit) };
+  }
+  return { response: 'In this demo I can total a category, list subscriptions, find your biggest categories, or log something like “I spent $12 on lunch”.' };
+}
+
+const b64 = (o: object) => btoa(JSON.stringify(o));
+export const demoToken = () => `${b64({ alg: 'none' })}.${b64({ sub: db.profile.email, exp: 4102444800 })}.demo`;
+
+export const demoAdapter: AxiosAdapter = async (config) => {
+  const path = String(config.url).replace(/^\//, '');
+  const method = (config.method ?? 'get').toLowerCase();
+  const body = config.data ? JSON.parse(config.data) : {};
+  const ok = async (data: unknown, wait = 120): Promise<AxiosResponse> => { await new Promise((r) => setTimeout(r, wait)); return { data, status: 200, statusText: 'OK', headers: {}, config }; };
+  const id = Number(/^expenses\/(\d+)$/.exec(path)?.[1]);
+
+  if (path === 'expenses/myexpense') return ok([...db.rows].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id));
+  if (path === 'expenses/create') { const row = { ...body, id: nextId++ }; db.rows.push(row); return ok(row); }
+  if (id && method === 'put') { db.rows = db.rows.map((r) => (r.id === id ? { ...body, id } : r)); return ok({ ...body, id }); }
+  if (id && method === 'delete') { db.rows = db.rows.filter((r) => r.id !== id); return ok('Expense deleted'); }
+  if (path === 'chat') return ok(reply(body.message), 500);
+  if (path === 'auth/me') return ok(db.profile);
+  if (path === 'auth/update') { Object.assign(db.profile, body); return ok(db.profile); }
+  if (/^auth\/(login|signup|refresh)$/.test(path)) return ok({ token: demoToken(), refreshToken: 'demo' });
+  if (path === 'auth/logout') return ok({ message: 'Signed out' });
+  const response = { data: { message: 'This isn’t available in the demo.' }, status: 400, statusText: 'Bad Request', headers: {}, config } as AxiosResponse;
+  throw new AxiosError('Not in demo', 'ERR_BAD_REQUEST', config, null, response);
+};

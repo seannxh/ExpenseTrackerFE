@@ -61,7 +61,7 @@ function ProfileSection() {
           )}
         </div>
       </div>
-      <form onSubmit={onSubmit} className="flex flex-col gap-4 sm:flex-row sm:items-end">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4 sm:flex-row sm:items-start sm:[&>button]:mt-[26px]">
         <div className="flex-1"><Input label="Full name" value={draft} onChange={(e) => setDraft(e.target.value)} error={error} /></div>
         <Button type="submit" loading={saving} disabled={!dirty}>Save name</Button>
       </form>
@@ -78,7 +78,7 @@ function TakeHomeSection() {
 
   return (
     <Section title="Monthly take-home" description="Used to show how much you have left each month. Saved to your account.">
-      <form onSubmit={(e) => { e.preventDefault(); if (valid) setTakeHome(draft === '' ? 0 : n); }} className="flex flex-col gap-4 sm:flex-row sm:items-end">
+      <form onSubmit={(e) => { e.preventDefault(); if (valid) setTakeHome(draft === '' ? 0 : n); }} className="flex flex-col gap-4 sm:flex-row sm:items-start sm:[&>button]:mt-[26px]">
         <div className="flex-1">
           <Input label="Amount per month" inputMode="decimal" placeholder="e.g. 4000" value={draft} onChange={(e) => setDraft(e.target.value)}
             left={<DollarSign className="h-4 w-4" />} error={valid ? '' : 'Enter an amount between 0 and 10,000,000'}
@@ -201,7 +201,7 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">Settings</h1>
         <p className="mt-1 text-sm text-muted">Manage your profile, budget and security.</p>
       </div>
       <ProfileSection />
