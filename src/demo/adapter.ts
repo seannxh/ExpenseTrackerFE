@@ -37,7 +37,7 @@ function seed(now = new Date()): Row[] {
   return rows;
 }
 
-const db = { rows: seed(), profile: { id: 1, name: 'Sam Rivera', email: 'sam@example.com', oauthUser: false, createdAt: '2026-02-11T00:00:00Z', monthlyTakeHome: 3400 },
+const db = { rows: seed(), profile: { id: 1, name: 'Sam Rivera', email: 'sam@example.com', oauthUser: false, createdAt: '2026-02-11T00:00:00Z', monthlyTakeHome: 3400, subscriptionAlerts: true, emailVerified: true },
   budgets: [{ category: 'Dining Out', amount: 400 }, { category: 'Groceries', amount: 450 }] };
 
 const GUESS: [RegExp, string][] = [
@@ -112,6 +112,14 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   }
   if (path === 'chat') return ok(reply(body.message), 500);
   if (path === 'auth/me') return ok(db.profile);
+  if (path === 'alerts/subscriptions') {
+    const soon = (days: number) => toISODate(new Date(Date.now() + days * 86_400_000));
+    return ok([
+      { title: 'Netflix', amount: 15.49, category: 'Subscriptions', nextCharge: soon(2) },
+      { title: 'Spotify', amount: 11.99, category: 'Subscriptions', nextCharge: soon(9) },
+      { title: 'Planet Fitness', amount: 24.99, category: 'Gym', nextCharge: soon(17) },
+    ]);
+  }
   if (path === 'auth/update') { Object.assign(db.profile, body); return ok(db.profile); }
   if (/^auth\/(login|signup|refresh)$/.test(path)) return ok({ token: demoToken(), refreshToken: 'demo' });
   if (path === 'auth/logout') return ok({ message: 'Signed out' });
