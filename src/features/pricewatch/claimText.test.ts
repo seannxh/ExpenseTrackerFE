@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { claimLine, daysUntil, type WatchedItem } from './watchService';
+import { claimLine, daysUntil } from './claimText';
+import type { WatchedItem } from './watchService';
 
 const today = new Date(2026, 11, 28); // Mon, Dec 28
 const item = (over: Partial<WatchedItem>): WatchedItem => ({

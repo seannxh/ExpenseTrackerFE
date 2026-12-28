@@ -5,7 +5,8 @@ import { Button, ConfirmDialog, Skeleton } from '@/shared/ui';
 import { useExpenses } from '@/features/expenses/expenses-context';
 import { getApiMessage } from '@/shared/errors';
 import { cn, formatDate, formatMoney, toISODate } from '@/shared/utils';
-import { claimLine, getWatchedItems, recordPrice, stopWatching, watchItem, type NewWatch, type WatchedItem } from './watchService';
+import { claimLine } from './claimText';
+import { getWatchedItems, recordPrice, stopWatching, watchItem, type NewWatch, type WatchedItem } from './watchService';
 
 const field = 'mt-1 block h-11 w-full rounded-md border border-line bg-surface px-3 text-base';
 const isRefund = (e: object) => (e as { kind?: string }).kind === 'REFUND';
