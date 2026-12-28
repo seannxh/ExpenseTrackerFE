@@ -1,127 +1,106 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { clearSession, markSignedIn } from './session';
+import { isDemo } from '@/demo/flag';
 
-/** Base URL MUST include /api at the end. */
+/**
+ * How sign-in works: the backend keeps a random session ID and refresh ID in HttpOnly cookies that page scripts
+ * can't read, and the browser sends them by itself (withCredentials). Because of that, every change request also carries a CSRF
+ * token: axios copies the readable XSRF-TOKEN cookie into the X-XSRF-TOKEN header (withXSRFToken).
+ * This file never sees either ID.
+ */
+
+/** Base URL MUST end in /api. In production it's just "/api": Vercel forwards it to the backend (see vercel.json). */
 const rawBase = import.meta.env.VITE_API_URL;
-if (!rawBase) throw new Error('VITE_API_URL is not defined. Example: https://<env>.elasticbeanstalk.com/api');
+if (!rawBase) throw new Error('VITE_API_URL is not defined. Example: /api or http://localhost:5000/api');
 
 export const API = axios.create({
   baseURL: rawBase.replace(/\/+$/, ''), // trim trailing slash
+  withCredentials: true,
+  withXSRFToken: true,
+  xsrfCookieName: 'XSRF-TOKEN',
+  xsrfHeaderName: 'X-XSRF-TOKEN',
 });
 
 /** -------- Types -------- */
-export type AuthResponse = {
-  token?: string;
-  accessToken?: string;
-  refreshToken?: string;
-  refresh_token?: string;
-};
+/** Sign-in endpoints answer with who signed in; the IDs themselves stay in cookies. */
+export type AuthResponse = { email?: string };
 export type LoginCredentials = { email: string; password: string };
 export type SignupCredentials = { name: string; email: string; password: string };
 export type UpdateUserData = { name?: string; email?: string; password?: string; currentPassword?: string; monthlyTakeHome?: number | null };
 
-/** -------- Helpers -------- */
-const pickToken   = (d: AuthResponse) => d.token ?? d.accessToken ?? '';
-const pickRefresh = (d: AuthResponse) => d.refreshToken ?? d.refresh_token ?? '';
+/** -------- CSRF -------- */
+const READ_ONLY = ['get', 'head', 'options'];
+const hasCsrfCookie = () => document.cookie.split('; ').some((c) => c.startsWith('XSRF-TOKEN='));
 
-export const setAuthToken = (jwt: string | null) => {
-  if (jwt && jwt.trim()) {
-    localStorage.setItem('token', jwt);
-    API.defaults.headers.Authorization = `Bearer ${jwt}`;
-  } else {
-    localStorage.removeItem('token');
-    delete API.defaults.headers.Authorization;
+/** Before the first change request, ask the backend for a CSRF cookie so axios has something to copy. */
+API.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  const changesData = !READ_ONLY.includes((config.method ?? 'get').toLowerCase());
+  if (changesData && !isDemo && !hasCsrfCookie()) {
+    await API.get('/auth/csrf');
   }
-};
-
-export const setRefreshToken = (rt: string | null) => {
-  if (rt && rt.trim()) localStorage.setItem('refreshToken', rt);
-  else localStorage.removeItem('refreshToken');
-};
-
-/** Initialize default header from storage (call once on app boot) */
-export const initAuthFromStorage = () => {
-  const t = localStorage.getItem('token');
-  if (t) API.defaults.headers.Authorization = `Bearer ${t}`;
-};
-
-/** Always attach JWT */
-API.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const t = localStorage.getItem('token');
-  if (t) config.headers.Authorization = `Bearer ${t}`;
   return config;
 });
 
-/** Optional: auto-refresh on 401 with single-flight */
-let isRefreshing: boolean = false;
-let waiters: Array<(t: string) => void> = [];
+/** -------- Refresh on 401 --------
+ * The session ID lasts 2 hours. When it runs out, the backend answers 401, we trade the refresh ID (30 days)
+ * for a new pair, and repeat the request. */
+type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+
+// One refresh at a time: requests that fail together all wait for the same refresh.
+let refreshing: Promise<unknown> | null = null;
+const refreshSession = () => (refreshing ??= API.post('/auth/refresh').finally(() => { refreshing = null; }));
 
 API.interceptors.response.use(
   (r) => r,
   async (err: AxiosError) => {
-    const status = err.response?.status;
-    const original: any = err.config || {};
+    const original = err.config as RetryConfig | undefined;
     // Credential/recovery calls report their own 401s; only refresh-and-retry for everything else.
-    const isAuthCall = /\/auth\/(login|signup|refresh|forgot-password|reset-password)/.test(String(original.url ?? ''));
-    if (status === 401 && !original._retry && !isAuthCall) {
-      const rt = localStorage.getItem('refreshToken');
-      if (!rt) return Promise.reject(err);
-
-      if (isRefreshing) {
-        return new Promise((resolve) => {
-          waiters.push((newT) => {
-            original._retry = true;
-            original.headers = { ...(original.headers || {}), Authorization: `Bearer ${newT}` };
-            resolve(API(original));
-          });
-        });
-      }
-
+    const isAuthCall = /\/auth\/(login|signup|refresh|oauth\/exchange|forgot-password|reset-password)/.test(String(original?.url ?? ''));
+    if (err.response?.status !== 401 || !original || original._retry || isAuthCall) {
+      return Promise.reject(err);
+    }
+    original._retry = true;
+    try {
+      await refreshSession(); // the backend swaps both cookies for new ones
+    } catch (e) {
+      // Another tab may have refreshed a moment earlier and already set new cookies, so try once with those.
       try {
-        isRefreshing = true;
-        original._retry = true;
-        const res = await API.post<AuthResponse>('/auth/refresh', { refreshToken: rt }, {
-          headers: { 'Content-Type': 'application/json' }
-        });
-        const newT = pickToken(res.data);
-        if (!newT) throw new Error('No token in refresh response');
-        setAuthToken(newT);
-
-        waiters.forEach(fn => fn(newT));
-        waiters = [];
-
-        original.headers = { ...(original.headers || {}), Authorization: `Bearer ${newT}` };
-        return API(original);
-      } catch (e) {
-        setAuthToken(null);
-        setRefreshToken(null);
-        waiters = [];
+        return await API(original);
+      } catch {
+        signedOut();
         return Promise.reject(e);
-      } finally {
-        isRefreshing = false;
       }
     }
-    return Promise.reject(err);
-  }
+    return API(original);
+  },
 );
+
+/** The session is gone for good (expired, signed out elsewhere, or a password change): go to the login page. */
+const signedOut = () => {
+  clearSession();
+  if (!isDemo && !/^\/(login|signup|forgot-password|reset-password|oauth2)/.test(window.location.pathname)) {
+    window.location.assign('/login');
+  }
+};
 
 /** -------- Auth endpoints aligned to Swagger -------- */
 
-/** Login and signup answer the same way: save both tokens so later requests are signed in. */
-const signIn = async (path: '/auth/login' | '/auth/signup', body: object, action: 'Login' | 'Signup') => {
+/** Login, signup and Google sign-in all end the same way: remember who signed in (not the IDs). */
+const signIn = async (path: '/auth/login' | '/auth/signup' | '/auth/oauth/exchange', body: object, fallbackEmail = '') => {
   const res = await API.post<AuthResponse>(path, body, {
     headers: { 'Content-Type': 'application/json' },
   });
-  const token = pickToken(res.data);
-  const refresh = pickRefresh(res.data);
-  if (!token) throw new Error(`${action} succeeded but no token in response`);
-  setAuthToken(token);
-  setRefreshToken(refresh);
-  return { token, refreshToken: refresh };
+  const email = res.data?.email || fallbackEmail;
+  markSignedIn(email);
+  return { email };
 };
 
-export const login = (credentials: LoginCredentials) => signIn('/auth/login', credentials, 'Login');
+export const login = (credentials: LoginCredentials) => signIn('/auth/login', credentials, credentials.email);
 
-export const signup = (credentials: SignupCredentials) => signIn('/auth/signup', credentials, 'Signup');
+export const signup = (credentials: SignupCredentials) => signIn('/auth/signup', credentials, credentials.email);
+
+/** Trades the one-time code from the Google sign-in redirect for session cookies. */
+export const exchangeOAuthCode = (code: string) => signIn('/auth/oauth/exchange', { code });
 
 export const updateUser = async (data: UpdateUserData): Promise<void> => {
   await API.put('/auth/update', data, { headers: { 'Content-Type': 'application/json' } });
@@ -129,8 +108,7 @@ export const updateUser = async (data: UpdateUserData): Promise<void> => {
 
 export const deleteUser = async (): Promise<void> => {
   await API.delete('/auth/delete');
-  setAuthToken(null);
-  setRefreshToken(null);
+  clearSession();
 };
 
 /** -------- Account & recovery endpoints -------- */
@@ -156,11 +134,10 @@ export const resetPassword = async (token: string, newPassword: string) =>
 export const changePassword = async (currentPassword: string, newPassword: string) =>
   (await API.post<{ message: string }>('/auth/change-password', { currentPassword, newPassword })).data;
 
-/** Revokes the refresh token server-side (best effort: local sign-out must never be blocked by this). */
+/** Revokes the session server-side and deletes the cookies (best effort: local sign-out must never be blocked by this). */
 export const logoutRemote = async (allDevices = false) => {
-  const refreshToken = localStorage.getItem('refreshToken');
   try {
-    await API.post('/auth/logout', { refreshToken, allDevices });
+    await API.post('/auth/logout', { allDevices });
   } catch {
     /* ignore: the local session is cleared regardless */
   }
@@ -168,10 +145,6 @@ export const logoutRemote = async (allDevices = false) => {
 
 export const signout = () => {
   // Clear only session data: preferences such as the theme should survive signing out.
-  ['token', 'refreshToken', 'displayName'].forEach((k) => localStorage.removeItem(k));
-
-  // Remove axios default header
-  delete API.defaults.headers.Authorization;
-
+  clearSession();
   sessionStorage.clear();
 };

@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import RequireAuth from './RequireAuth';
+import { isSignedIn } from '@/features/auth/session';
 import AppShell from './AppShell';
 import LoginPage from '@/features/auth/LoginPage';
 import SignupPage from '@/features/auth/SignupPage';
@@ -11,7 +12,7 @@ import TransactionsPage from '@/features/expenses/TransactionsPage';
 import SettingsPage from '@/features/settings/SettingsPage';
 
 export default function App() {
-  const signedIn = !!localStorage.getItem('token');
+  const signedIn = isSignedIn();
 
   return (
     <Routes>
