@@ -5,12 +5,12 @@ import { Button, Input, Select, Sheet } from './ui';
 import { createExpense, updateExpense, type Expense } from '../services/expenseService';
 import { CATEGORIES, toISODate } from '../lib/utils';
 
-type Props = { open: boolean; editing: Expense | null; onClose: () => void; onSaved: () => void };
+type Props = { open: boolean; editing: Expense | null; note?: string; onClose: () => void; onSaved: () => void };
 
 const today = () => toISODate(new Date());
 
 /** Slide-over form used for both adding and editing an expense. */
-export default function ExpenseSheet({ open, editing, onClose, onSaved }: Props) {
+export default function ExpenseSheet({ open, editing, note, onClose, onSaved }: Props) {
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('Food');
@@ -48,7 +48,7 @@ export default function ExpenseSheet({ open, editing, onClose, onSaved }: Props)
     try {
       if (editing?.id !== undefined) await updateExpense(editing.id, payload);
       else await createExpense(payload);
-      toast.success(editing ? 'Expense updated' : 'Expense added');
+      toast.success(editing?.id !== undefined ? 'Expense updated' : 'Expense added');
       onSaved();
     } catch (err: any) {
       console.error('Save expense failed:', err);
@@ -61,8 +61,8 @@ export default function ExpenseSheet({ open, editing, onClose, onSaved }: Props)
     <Sheet
       open={open}
       onClose={onClose}
-      title={editing ? 'Edit expense' : 'Add expense'}
-      description={editing ? 'Change anything that isn’t right.' : 'What did you spend, and on what?'}
+      title={editing?.id !== undefined ? 'Edit expense' : 'Add expense'}
+      description={note ?? (editing ? 'Change anything that isn’t right.' : 'What did you spend, and on what?')}
     >
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
         <Input label="Description" placeholder="e.g. Groceries at Trader Joe’s" value={title} autoFocus
@@ -77,7 +77,7 @@ export default function ExpenseSheet({ open, editing, onClose, onSaved }: Props)
 
         <div className="flex gap-3 pt-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={saving} className="flex-1">{editing ? 'Save changes' : 'Add expense'}</Button>
+          <Button type="submit" loading={saving} className="flex-1">{editing?.id !== undefined ? 'Save changes' : 'Add expense'}</Button>
         </div>
       </form>
     </Sheet>

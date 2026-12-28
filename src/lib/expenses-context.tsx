@@ -1,11 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { deleteExpense, getExpenses, type Expense } from '../services/expenseService';
+import { createExpense, deleteExpense, getExpenses, type Expense } from '../services/expenseService';
 import { ConfirmDialog } from '../components/ui';
 import ExpenseSheet from '../components/ExpenseSheet';
 import { useProfile } from './profile';
 import { getSessionUser } from './session';
-import { getApiMessage } from './errors';
+import { getApiMessage, getStatus } from './errors';
+import { getBudgets, importExpenses, saveBudget, scanReceipt, type Budget, type NewExpense } from '../services/moneyService';
+import { budgetStatus } from './insights';
+import { monthKey } from './analytics';
+import { formatMoney } from './utils';
+import ImportSheet from '../components/ImportSheet';
+import { isDemo } from '../demo/flag';
 
 /** Rows the assistant is pointing at, and why. */
 export type Marks = { label: string; ids: number[] };
@@ -17,6 +23,12 @@ type Ctx = {
   loading: boolean;
   error: string;
   reload: () => Promise<void>;
+  budgets: Budget[];
+  /** Resolves to false when it couldn't be saved (the user has already been told). */
+  setBudget: (category: string, amount: number) => Promise<boolean>;
+  scan: (file: File) => Promise<void>;
+  scanning: boolean;
+  openImport: () => void;
   openAdd: () => void;
   openEdit: (e: Expense) => void;
   askDelete: (e: Expense) => void;
@@ -38,10 +50,13 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [sheet, setSheet] = useState<{ open: boolean; editing: Expense | null }>({ open: false, editing: null });
+  const [sheet, setSheet] = useState<{ open: boolean; editing: Expense | null; note?: string }>({ open: false, editing: null });
   const [toDelete, setToDelete] = useState<Expense | null>(null);
   const [marks, setMarks] = useState<Marks | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [scanning, setScanning] = useState(false);
+  const [importing, setImporting] = useState(false);
   const { profile, saveTakeHome } = useProfile();
   // Local copy keyed per user: shows instantly, and keeps working if the server can't store it yet.
   const cacheKey = `takeHome:${getSessionUser()?.email ?? ''}`;
@@ -68,6 +83,88 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     load(c.signal);
     return () => c.abort();
   }, [load]);
+
+  useEffect(() => {
+    let live = true;
+    // An older backend has no budgets; the rest of the app works without them.
+    getBudgets().then((b) => live && Array.isArray(b) && setBudgets(b), (err) => console.warn('[budgets] load failed', getStatus(err)));
+    return () => { live = false; };
+  }, []);
+
+  // Say it once per threshold per month, on whichever device notices first.
+  useEffect(() => {
+    if (loading) return;
+    const month = monthKey(new Date());
+    for (const s of budgetStatus(expenses, budgets, month)) {
+      const key = `budgetAlert:${getSessionUser()?.email ?? ''}:${s.category}`;
+      let told = 0;
+      try { const [m, l] = (localStorage.getItem(key) ?? '').split('|'); told = m === month ? Number(l) || 0 : 0; } catch { /* ignore */ }
+      if (s.level > told) toast.warning(s.text, { id: key, duration: 8000 });
+      if (s.level !== told) try { localStorage.setItem(key, `${month}|${s.level}`); } catch { /* ignore */ }
+    }
+  }, [expenses, budgets, loading]);
+
+  const setBudget = useCallback(async (category: string, amount: number) => {
+    try {
+      setBudgets(await saveBudget({ category, amount }));
+      return true;
+    } catch (err) {
+      toast.error(getApiMessage(err, 'Couldn’t save that budget. Please try again.'));
+      return false;
+    }
+  }, []);
+
+  const undo = useCallback(async (ids: number[]) => {
+    try {
+      for (let i = 0; i < ids.length; i += 8) await Promise.all(ids.slice(i, i + 8).map((id) => deleteExpense(id)));
+      toast.success(ids.length === 1 ? 'Removed' : `Removed ${ids.length} expenses`);
+    } catch (err) {
+      toast.error(getApiMessage(err, 'Couldn’t undo all of that. Check your transactions.'));
+    }
+    setMarks(null);
+    await load();
+  }, [load]);
+
+  /** A clear receipt saves itself. Anything uncertain opens the form, already filled in. */
+  const scan = useCallback(async (file: File) => {
+    setScanning(true);
+    try {
+      const { expense, needsReview } = await scanReceipt(file);
+      if (needsReview) {
+        setSheet({ open: true, editing: expense, note: 'The date on the receipt wasn’t clear, so check it before saving.' });
+        return;
+      }
+      const saved = normalize(await createExpense(expense));
+      await load();
+      setMarks({ label: 'From your receipt', ids: [saved.id!] });
+      toast.success(`Saved ${saved.title}, ${formatMoney(saved.amount)}`, {
+        duration: 10000,
+        action: { label: 'Undo', onClick: () => undo([saved.id!]) },
+        cancel: { label: 'Edit', onClick: () => setSheet({ open: true, editing: saved }) },
+      });
+    } catch (err) {
+      const plain = err instanceof Error && !('isAxiosError' in err) ? err.message : '';
+      toast.error(plain || getApiMessage(err, 'Couldn’t read that receipt. Try again, or add it by hand.'));
+    } finally {
+      setScanning(false);
+    }
+  }, [load, undo]);
+
+  const runImport = async (rows: NewExpense[]) => {
+    try {
+      const { added, skipped } = await importExpenses(rows);
+      await load();
+      const ids = added.flatMap((e) => (e.id === undefined ? [] : [e.id]));
+      const already = skipped ? ` ${skipped} ${skipped === 1 ? 'was' : 'were'} already there.` : '';
+      if (!ids.length) { toast.info('Everything in that file is already in your expenses.'); return true; }
+      setMarks({ label: 'From your statement', ids });
+      toast.success(`Added ${ids.length} expense${ids.length === 1 ? '' : 's'}.${already}`, { duration: 15000, action: { label: 'Undo', onClick: () => undo(ids) } });
+      return true;
+    } catch (err) {
+      toast.error(getApiMessage(err, 'Couldn’t import that file. Nothing was added.'));
+      return false;
+    }
+  };
 
   const cache = useCallback((v: number) => {
     try { localStorage.setItem(cacheKey, String(v)); } catch { /* ignore */ }
@@ -117,12 +214,13 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
   };
 
   const value = useMemo<Ctx>(() => ({
-    expenses, loading, error, takeHome, setTakeHome, marks, setMarks,
+    expenses, loading, error, takeHome, setTakeHome, marks, setMarks, budgets, setBudget, scan, scanning,
+    openImport: () => setImporting(true),
     reload: () => load(),
     openAdd: () => setSheet({ open: true, editing: null }),
     openEdit: (e) => setSheet({ open: true, editing: e }),
     askDelete: setToDelete,
-  }), [expenses, loading, error, takeHome, setTakeHome, marks, load]);
+  }), [expenses, loading, error, takeHome, setTakeHome, marks, load, budgets, setBudget, scan, scanning]);
 
   return (
     <ExpensesContext.Provider value={value}>
@@ -130,9 +228,11 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
       <ExpenseSheet
         open={sheet.open}
         editing={sheet.editing}
+        note={sheet.note}
         onClose={() => setSheet((s) => ({ ...s, open: false }))}
         onSaved={() => { setSheet((s) => ({ ...s, open: false })); load(); }}
       />
+      <ImportSheet open={importing} demo={isDemo} expenses={expenses} onClose={() => setImporting(false)} onImport={runImport} />
       <ConfirmDialog
         open={!!toDelete}
         title="Delete this expense?"

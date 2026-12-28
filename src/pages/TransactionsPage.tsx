@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, Search } from 'lucide-react';
+import { Download, FileUp, Search } from 'lucide-react';
 import { Button } from '../components/ui';
 import TransactionList from '../components/TransactionList';
 import { useExpenses } from '../lib/expenses-context';
@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
 
 export default function TransactionsPage() {
-  const { expenses, loading, error } = useExpenses();
+  const { expenses, loading, error, openImport } = useExpenses();
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState<'newest' | 'oldest' | 'high' | 'low'>('newest');
@@ -68,9 +68,12 @@ export default function TransactionsPage() {
             {loading ? 'Loading…' : `${items.length} expense${items.length === 1 ? '' : 's'} · ${formatMoney(sum(items))} total`}
           </p>
         </div>
+        <div className="flex flex-wrap gap-3">
+        <Button variant="secondary" onClick={openImport}><FileUp className="h-4 w-4" /> Import statement</Button>
         <Button variant="secondary" onClick={exportCsv} disabled={items.length === 0}>
           <Download className="h-4 w-4" /> {isDemo ? 'Copy CSV' : 'Export CSV'}
         </Button>
+        </div>
       </div>
 
       <div>
