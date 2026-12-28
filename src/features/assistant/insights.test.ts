@@ -19,3 +19,9 @@ it('raises a budget level at 80% and only when over the limit', () => {
   const level = (amount: number) => budgetStatus([row(1, '2026-12-05', amount)], [{ category: 'Groceries', amount: 100 }], '2026-12', now)[0].level;
   expect([79, 80, 100, 100.01].map(level)).toEqual([0, 80, 80, 100]);
 });
+
+it('takes a refund off the budget it was bought under', () => {
+  const refund = { ...row(2, '2026-12-09', 60), kind: 'REFUND' as const };
+  const [status] = budgetStatus([row(1, '2026-12-05', 110), refund], [{ category: 'Groceries', amount: 100 }], '2026-12', now);
+  expect(status.level).toBe(0);
+});

@@ -28,14 +28,16 @@ function seed(now = new Date()): Row[] {
     const at = (d: number) => `${key}-${String(d).padStart(2, '0')}`;
     for (const [d, t, a, c] of MONTHLY) add(at(d), t, a, c);
     VARIED.forEach(([t, c, lo, hi, every], i) => { for (let d = 1 + ((i * 2) % every); d <= 28; d += every) add(at(d), t, lo + rand() * (hi - lo), c); });
+    for (const d of [1, 15]) if (at(d) <= today) rows.push({ id: nextId++, date: at(d), title: 'Paycheck from Northwind', amount: 1700, category: 'Paycheck', kind: 'INCOME' });
     if (back === 3) add(at(16), 'Winter coat', 148, 'Clothing');
+    if (back === 3) rows.push(...(at(23) <= today ? [{ id: nextId++, date: at(23), title: 'Winter coat returned', amount: 148, category: 'Clothing', kind: 'REFUND' as const }] : []));
     if (back === 1) add(at(21), 'Concert tickets', 84, 'Entertainment');
     if (back === 0) { add(at(9), 'Birthday dinner for Mei', 118.5, 'Dining Out'); add(at(2), 'Tapas with the team', 46.2, 'Dining Out'); }
   }
   return rows;
 }
 
-const db = { rows: seed(), profile: { id: 1, name: 'Sam Rivera', email: 'sam@example.com', oauthUser: false, createdAt: '2026-02-11T00:00:00Z', monthlyTakeHome: 3400 },
+const db = { rows: seed(), profile: { id: 1, name: 'Sam Rivera', email: 'sam@example.com', oauthUser: false, createdAt: '2026-02-11T00:00:00Z', monthlyTakeHome: 3400, subscriptionAlerts: true, emailVerified: true },
   budgets: [{ category: 'Dining Out', amount: 400 }, { category: 'Groceries', amount: 450 }] };
 
 const GUESS: [RegExp, string][] = [
@@ -81,8 +83,7 @@ function reply(text: string) {
   return { response: 'In this demo I can total a category, list subscriptions, find your biggest categories, or log something like “I spent $12 on lunch”.' };
 }
 
-const b64 = (o: object) => btoa(JSON.stringify(o));
-export const demoToken = () => `${b64({ alg: 'none' })}.${b64({ sub: db.profile.email, exp: 4102444800 })}.demo`;
+export const demoEmail = () => db.profile.email;
 
 export const demoAdapter: AxiosAdapter = async (config) => {
   const path = String(config.url).replace(/^\//, '');
@@ -113,10 +114,19 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (path === 'deals/blocked') return ok([]);
   if (path === 'deals/saved') return ok({ content: [], page: 0, totalPages: 0, last: true });
   if (path === 'deals/review/access') return ok({ reviewer: false });
+  if (path === 'watched-items' && method === 'get') return ok([]); // watching needs the real backend
   if (path === 'chat') return ok(reply(body.message), 500);
   if (path === 'auth/me') return ok(db.profile);
+  if (path === 'alerts/subscriptions') {
+    const soon = (days: number) => toISODate(new Date(Date.now() + days * 86_400_000));
+    return ok([
+      { title: 'Netflix', amount: 15.49, category: 'Subscriptions', nextCharge: soon(2) },
+      { title: 'Spotify', amount: 11.99, category: 'Subscriptions', nextCharge: soon(9) },
+      { title: 'Planet Fitness', amount: 24.99, category: 'Gym', nextCharge: soon(17) },
+    ]);
+  }
   if (path === 'auth/update') { Object.assign(db.profile, body); return ok(db.profile); }
-  if (/^auth\/(login|signup|refresh)$/.test(path)) return ok({ token: demoToken(), refreshToken: 'demo' });
+  if (/^auth\/(login|signup|refresh)$/.test(path)) return ok({ email: db.profile.email });
   if (path === 'auth/logout') return ok({ message: 'Signed out' });
   const response = { data: { message: 'This isn’t available in the demo.' }, status: 400, statusText: 'Bad Request', headers: {}, config } as AxiosResponse;
   throw new AxiosError('Not in demo', 'ERR_BAD_REQUEST', config, null, response);

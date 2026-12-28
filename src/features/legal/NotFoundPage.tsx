@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
+import { isSignedIn } from '@/features/auth/session';
 import PublicLayout, { PageHeading } from './PublicLayout';
 
 export default function NotFoundPage() {
-  const signedIn = !!localStorage.getItem('token');
+  const signedIn = isSignedIn();
   return (
     <PublicLayout>
       <PageHeading title="Page not found" subtitle="That link doesn’t go anywhere in Ledgerly." />
