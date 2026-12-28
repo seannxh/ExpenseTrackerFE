@@ -110,6 +110,7 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     db.rows.push(...added);
     return ok({ added, skipped: body.expenses.length - added.length });
   }
+  if (path === 'watched-items' && method === 'get') return ok([]); // watching needs the real backend
   if (path === 'chat') return ok(reply(body.message), 500);
   if (path === 'auth/me') return ok(db.profile);
   if (path === 'alerts/subscriptions') {
