@@ -1,0 +1,239 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { ArrowLeft, Ban, Flag, Send } from 'lucide-react';
+import { Button, Card, ConfirmDialog, Select, Sheet, Skeleton } from '@/shared/ui';
+import { getApiMessage, getStatus } from '@/shared/errors';
+import { cn } from '@/shared/utils';
+import {
+  blockPerson, CHAT_POLL_MS, getChat, getConversations, markChatRead, REPORT_REASONS, reportMessage, sendMessage,
+  type ConversationRow, type Message, type ReportReason,
+} from './socialService';
+import { handle, messageTime } from './usernames';
+import { UserAvatar } from './Avatar';
+import { SharedPostCard } from './SharedPostCard';
+import { useUnread } from './useUnread';
+
+const MAX_LENGTH = 1000;
+
+function ConversationList({ active }: { active?: string }) {
+  const [rows, setRows] = useState<ConversationRow[] | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    const load = () => getConversations().then((r) => live && setRows(r)).catch(() => live && setRows((x) => x ?? []));
+    load();
+    const t = window.setInterval(() => { if (document.visibilityState === 'visible') load(); }, CHAT_POLL_MS * 4);
+    return () => { live = false; window.clearInterval(t); };
+  }, [active]);
+
+  if (rows === null) return <div className="space-y-3 p-4"><Skeleton className="h-12" /><Skeleton className="h-12" /></div>;
+  if (rows.length === 0) {
+    return <p className="p-6 text-sm text-muted">No messages yet. Open the <Link to="/friends" className="font-semibold text-brand hover:underline">Friends</Link> page to start a chat.</p>;
+  }
+  return (
+    <ul className="divide-y divide-line">
+      {rows.map((r) => (
+        <li key={r.username}>
+          <Link to={`/messages/${r.username}`} className={cn('flex items-center gap-3 px-4 py-3 hover:bg-surface-2', active === r.username && 'bg-surface-2')}>
+            <UserAvatar username={r.username} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className={cn('truncate', r.unread > 0 ? 'font-bold' : 'font-semibold')}>{handle(r.username)}</p>
+                <span className="shrink-0 text-xs text-muted">{messageTime(r.lastMessageAt)}</span>
+              </div>
+              <p className={cn('truncate text-sm', r.unread > 0 ? 'font-semibold text-fg' : 'text-muted')}>{r.lastFromMe ? 'You: ' : ''}{r.preview}</p>
+            </div>
+            {r.unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-brand-fg">{r.unread}<span className="sr-only"> unread</span></span>}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ReportSheet({ message, onClose }: { message: Message | null; onClose: () => void }) {
+  const [reason, setReason] = useState<ReportReason>('SPAM');
+  const [sending, setSending] = useState(false);
+  useEffect(() => setReason('SPAM'), [message]);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!message) return;
+    setSending(true);
+    try {
+      await reportMessage(message.id, reason);
+      toast.success('Thanks, we’ll take a look.');
+      onClose();
+    } catch (err) {
+      toast.error(getApiMessage(err, 'Couldn’t send that report.'));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <Sheet open={!!message} onClose={onClose} title="Report this message" description={message?.body ?? 'A shared deal'}>
+      <form onSubmit={submit} className="space-y-4">
+        <Select label="What’s wrong with it?" value={reason} onChange={(e) => setReason(e.target.value as ReportReason)}>
+          {REPORT_REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+        </Select>
+        <p className="text-sm text-muted">The sender isn’t told who reported it. To stop hearing from them, block them too.</p>
+        <Button type="submit" className="w-full" loading={sending}>Send report</Button>
+      </form>
+    </Sheet>
+  );
+}
+
+function ChatView({ username }: { username: string }) {
+  const navigate = useNavigate();
+  const { refresh: refreshBadge } = useUnread();
+  const [messages, setMessages] = useState<Message[] | null>(null);
+  const [canMessage, setCanMessage] = useState(true);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const [reporting, setReporting] = useState<Message | null>(null);
+  const [blockOpen, setBlockOpen] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const bottom = useRef<HTMLDivElement>(null);
+  const lastId = useRef(0);
+
+  const addNewer = useCallback((incoming: Message[]) => {
+    if (incoming.length === 0) return;
+    setMessages((m) => {
+      const known = new Set((m ?? []).map((x) => x.id));
+      return [...(m ?? []), ...incoming.filter((x) => !known.has(x.id))];
+    });
+    lastId.current = Math.max(lastId.current, ...incoming.map((x) => x.id));
+    markChatRead(username, lastId.current).then(refreshBadge).catch(() => {});
+    window.setTimeout(() => bottom.current?.scrollIntoView({ block: 'end' }), 0);
+  }, [username, refreshBadge]);
+
+  // First load, then ask for anything newer every few seconds while the tab is visible.
+  useEffect(() => {
+    lastId.current = 0;
+    setMessages(null);
+    setMissing(false);
+    const c = new AbortController();
+    getChat(username, {}, c.signal).then((chat) => {
+      setMessages([]);
+      setCanMessage(chat.canMessage);
+      setHasOlder(chat.hasOlder);
+      addNewer(chat.messages);
+    }).catch((err) => { if (getStatus(err) === 404) setMissing(true); });
+    const t = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      getChat(username, { after: lastId.current }, c.signal).then((chat) => { setCanMessage(chat.canMessage); addNewer(chat.messages); }).catch(() => {});
+    }, CHAT_POLL_MS);
+    return () => { c.abort(); window.clearInterval(t); };
+  }, [username, addNewer]);
+
+  const loadOlder = async () => {
+    const first = messages?.[0]?.id;
+    if (!first) return;
+    try {
+      const chat = await getChat(username, { before: first });
+      setMessages((m) => [...chat.messages, ...(m ?? [])]);
+      setHasOlder(chat.hasOlder);
+    } catch (err) {
+      toast.error(getApiMessage(err));
+    }
+  };
+
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    const text = draft.trim();
+    if (!text) return;
+    setSending(true);
+    try {
+      addNewer([await sendMessage(username, text)]);
+      setDraft('');
+    } catch (err) {
+      toast.error(getApiMessage(err, 'Couldn’t send that message.'));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const block = async () => {
+    setBlockOpen(false);
+    try {
+      await blockPerson(username);
+      toast.success(`Blocked ${handle(username)}`);
+      navigate('/messages', { replace: true });
+    } catch (err) {
+      toast.error(getApiMessage(err));
+    }
+  };
+
+  if (missing) return <p className="p-6 text-sm text-muted">This chat isn’t available.</p>;
+
+  return (
+    <div className="flex h-full min-h-[60vh] flex-col">
+      <header className="flex items-center gap-3 border-b border-line px-4 py-3">
+        <Link to="/messages" aria-label="Back to messages" className="grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-surface-2 md:hidden"><ArrowLeft className="h-5 w-5" /></Link>
+        <UserAvatar username={username} className="h-9 w-9" />
+        <p className="flex-1 truncate font-semibold">{handle(username)}</p>
+        <Button size="sm" variant="ghost" onClick={() => setBlockOpen(true)} aria-label={`Block ${handle(username)}`} title="Block"><Ban className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Block</span></Button>
+      </header>
+
+      <div className="flex-1 space-y-2 overflow-y-auto px-4 py-4" aria-live="polite">
+        {messages === null && <Skeleton className="h-10 w-2/3" />}
+        {hasOlder && <div className="text-center"><Button size="sm" variant="secondary" onClick={loadOlder}>Load earlier messages</Button></div>}
+        {messages?.length === 0 && <p className="text-center text-sm text-muted">Say hi to {handle(username)}.</p>}
+        {messages?.map((m) => (
+          <div key={m.id} className={cn('group flex items-end gap-1', m.mine ? 'justify-end' : 'justify-start')}>
+            <div className={cn('max-w-[80%] space-y-2 rounded-2xl px-3.5 py-2', m.mine ? 'bg-brand text-brand-fg' : 'bg-surface-2 text-fg')}>
+              {m.sharedPost && <SharedPostCard post={m.sharedPost} />}
+              {m.body && <p className="whitespace-pre-wrap break-words text-[15px]">{m.body}</p>}
+              <p className={cn('text-[11px]', m.mine ? 'text-brand-fg/80' : 'text-muted')}>{messageTime(m.createdAt)}</p>
+            </div>
+            {!m.mine && (
+              <button onClick={() => setReporting(m)} aria-label="Report this message" title="Report"
+                className="grid h-8 w-8 place-items-center rounded-md text-muted opacity-60 hover:bg-surface-2 hover:text-fg group-hover:opacity-100 focus:opacity-100 cursor-pointer">
+                <Flag className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        ))}
+        <div ref={bottom} />
+      </div>
+
+      {canMessage ? (
+        <form onSubmit={send} className="flex items-end gap-2 border-t border-line p-3">
+          <label className="sr-only" htmlFor="chat-input">Message {handle(username)}</label>
+          <textarea id="chat-input" rows={1} maxLength={MAX_LENGTH} value={draft} placeholder={`Message ${handle(username)}`}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
+            className="max-h-40 min-h-11 flex-1 resize-none rounded-md border border-line bg-surface px-3 py-2.5 text-base text-fg focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/40 sm:text-sm" />
+          <Button type="submit" loading={sending} disabled={!draft.trim()} aria-label="Send"><Send className="h-4 w-4" aria-hidden /></Button>
+        </form>
+      ) : (
+        <p className="border-t border-line p-4 text-center text-sm text-muted">You’re not friends with {handle(username)} anymore, so you can’t send messages.</p>
+      )}
+
+      <ReportSheet message={reporting} onClose={() => setReporting(null)} />
+      <ConfirmDialog open={blockOpen} title={`Block ${handle(username)}?`} confirmLabel="Block" onConfirm={block} onCancel={() => setBlockOpen(false)}
+        message="They won’t be able to find you, add you or message you, and you’ll stop being friends. They aren’t told." />
+    </div>
+  );
+}
+
+export default function MessagesPage() {
+  const { username } = useParams();
+  return (
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div className={cn(username && 'hidden md:block')}>
+        <h1 className="text-3xl font-extrabold tracking-tight">Messages</h1>
+        <p className="mt-1 text-sm text-muted">Chat with friends and share deals. Only friends can message you.</p>
+      </div>
+      <Card className="grid overflow-hidden md:grid-cols-[300px_1fr]">
+        <div className={cn('border-line md:border-r', username && 'hidden md:block')}><ConversationList active={username} /></div>
+        <div className={cn(!username && 'hidden md:block')}>
+          {username ? <ChatView key={username} username={username} /> : <p className="p-6 text-sm text-muted">Pick a chat.</p>}
+        </div>
+      </Card>
+    </div>
+  );
+}

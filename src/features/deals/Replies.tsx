@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Ban, Flag, Loader2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/ui';
-import { initials } from '@/shared/utils';
 import { getApiMessage } from '@/shared/errors';
 import { addReply, deleteReply, getReplies, type Reply } from './dealService';
 import { timeAgo } from './time';
@@ -64,10 +63,10 @@ export default function Replies({ postId, canReply, onCount, onReport, onBlock, 
   const row = (r: Reply, nested: boolean) => (
     <li key={r.id} className={nested ? 'ml-10' : ''}>
       <div className="flex gap-2.5 py-2">
-        <div aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-bold text-muted">{initials(r.authorName)}</div>
+        <div aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-bold text-muted">{r.authorUsername.slice(0, 1).toUpperCase()}</div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 text-sm">
-            <span className="font-semibold">{r.authorName}</span>
+            <span className="font-semibold">@{r.authorUsername}</span>
             <span className="text-muted">· {timeAgo(r.createdAt)}</span>
           </div>
           {r.status !== 'VISIBLE' && <p className="text-xs font-medium text-warn">Being checked. Only you can see this.</p>}
@@ -102,7 +101,7 @@ export default function Replies({ postId, canReply, onCount, onReport, onBlock, 
       {canReply && (
         <form onSubmit={send} className="mt-2">
           {answering && (
-            <p className="mb-1 text-xs text-muted">Replying to {answering.authorName} · <button type="button" onClick={() => setAnswering(null)} className="underline cursor-pointer">cancel</button></p>
+            <p className="mb-1 text-xs text-muted">Replying to @{answering.authorUsername} · <button type="button" onClick={() => setAnswering(null)} className="underline cursor-pointer">cancel</button></p>
           )}
           <div className="flex gap-2">
             <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder="Add a reply"

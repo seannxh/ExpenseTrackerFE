@@ -20,7 +20,8 @@ export type Deal = {
   status: DealStatus;
   score: number;
   commentCount: number;
-  authorName: string;
+  /** The poster's @username, without the @. Posts never carry a real name or email. */
+  authorUsername: string;
   saved: boolean;
   mine: boolean;
   myVote: -1 | 0 | 1;
@@ -55,7 +56,7 @@ export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
   { value: 'OTHER', label: 'Something else' },
 ];
 
-export type BlockedUser = { id: number; name: string; blockedAt: string };
+export type BlockedUser = { id: number; username: string; blockedAt: string };
 
 export const getDeals = async (sort: DealSort, category: string, page = 0, video = false) =>
   (await API.get<DealPage>('deals', { params: { sort, page, size: video ? 10 : 20, ...(category ? { category } : {}), ...(video ? { video: true } : {}) } })).data;
@@ -74,7 +75,7 @@ export const uploadDealImage = async (id: number, photo: Blob) => {
 /** Photos need the same sign-in as the feed, so they're fetched with the token and shown from a blob URL. */
 export const fetchDealImage = async (id: number) => (await API.get<Blob>(`deals/${id}/image`, { responseType: 'blob' })).data;
 
-export type Reply = { id: number; postId: number; parentId: number | null; body: string; status: DealStatus; authorName: string; mine: boolean; createdAt: string };
+export type Reply = { id: number; postId: number; parentId: number | null; body: string; status: DealStatus; authorUsername: string; mine: boolean; createdAt: string };
 
 export const getReplies = async (postId: number) => (await API.get<Reply[]>(`deals/${postId}/comments`)).data;
 

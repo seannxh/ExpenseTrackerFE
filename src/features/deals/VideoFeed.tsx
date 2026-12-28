@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Ban, Bookmark, Flag, Heart, Loader2, MessageCircle, Share2, Store, X } from 'lucide-react';
+import { Ban, Bookmark, Flag, Heart, Loader2, MessageCircle, Send, Share2, Store, X } from 'lucide-react';
+import ShareSheet from '@/features/social/ShareSheet';
 import { toast } from 'sonner';
 import { Sheet } from '@/shared/ui';
 import { cn, formatMoney } from '@/shared/utils';
@@ -82,8 +83,8 @@ export default function VideoFeed({ onClose, onReport, onBlock, reloadKey }: Pro
         {replyingTo && (
           <Replies postId={replyingTo.id} canReply reloadKey={reloadKey}
             onCount={(n) => replace({ ...replyingTo, commentCount: Math.max(0, replyingTo.commentCount + n) })}
-            onReport={(r) => onReport({ kind: 'reply', id: r.id, authorName: r.authorName })}
-            onBlock={(r) => onBlock({ kind: 'reply', id: r.id, authorName: r.authorName })} />
+            onReport={(r) => onReport({ kind: 'reply', id: r.id, authorName: `@${r.authorUsername}` })}
+            onBlock={(r) => onBlock({ kind: 'reply', id: r.id, authorName: `@${r.authorUsername}` })} />
         )}
       </Sheet>
     </div>
@@ -94,6 +95,7 @@ function Slide({ deal, onChange, onReplies, onReport, onBlock }: {
   deal: Deal; onChange: (d: Deal) => void; onReplies: () => void; onReport: (t: Target) => void; onBlock: (t: Target) => void;
 }) {
   const [more, setMore] = useState(false);
+  const [sending, setSending] = useState(false);
   const liked = deal.myVote === 1;
   const link = safeLink(deal.url);
 
@@ -122,6 +124,7 @@ function Slide({ deal, onChange, onReplies, onReport, onBlock }: {
 
   return (
     <section className="relative flex h-full snap-start snap-always items-center justify-center" aria-label={deal.title}>
+      <div className="text-fg"><ShareSheet postId={deal.id} postTitle={deal.title} open={sending} onClose={() => setSending(false)} /></div>
       <div className="h-full w-full max-w-[460px] py-14">
         <DealVideo url={deal.videoUrl!} title={deal.title} fill />
       </div>
@@ -136,14 +139,15 @@ function Slide({ deal, onChange, onReplies, onReport, onBlock }: {
         <button onClick={save} aria-pressed={deal.saved} aria-label={deal.saved ? 'Unsave' : 'Save'} className={side}>
           <span className={bubble}><Bookmark className={cn('h-6 w-6', deal.saved && 'fill-[var(--brand)] text-[var(--brand)]')} /></span>{deal.saved ? 'Saved' : 'Save'}
         </button>
+        <button onClick={() => setSending(true)} aria-label="Send to a friend" className={side}><span className={bubble}><Send className="h-6 w-6" /></span>Send</button>
         <button onClick={share} aria-label="Share" className={side}><span className={bubble}><Share2 className="h-6 w-6" /></span>Share</button>
         {!deal.mine && (
           <div className="relative">
             <button onClick={() => setMore((m) => !m)} aria-expanded={more} aria-label="Report or block" className={side}><span className={bubble}><Flag className="h-5 w-5" /></span>More</button>
             {more && (
               <div role="menu" className="absolute bottom-0 right-14 w-48 overflow-hidden rounded-lg bg-white py-1 text-sm text-[#2b1d13] shadow-xl">
-                <button role="menuitem" onClick={() => { setMore(false); onReport({ kind: 'post', id: deal.id, authorName: deal.authorName }); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left hover:bg-black/5 cursor-pointer"><Flag className="h-4 w-4" />Report deal</button>
-                <button role="menuitem" onClick={() => { setMore(false); onBlock({ kind: 'post', id: deal.id, authorName: deal.authorName }); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[#b8321c] hover:bg-black/5 cursor-pointer"><Ban className="h-4 w-4" />Block {deal.authorName}</button>
+                <button role="menuitem" onClick={() => { setMore(false); onReport({ kind: 'post', id: deal.id, authorName: `@${deal.authorUsername}` }); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left hover:bg-black/5 cursor-pointer"><Flag className="h-4 w-4" />Report deal</button>
+                <button role="menuitem" onClick={() => { setMore(false); onBlock({ kind: 'post', id: deal.id, authorName: `@${deal.authorUsername}` }); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[#b8321c] hover:bg-black/5 cursor-pointer"><Ban className="h-4 w-4" />Block @{deal.authorUsername}</button>
               </div>
             )}
           </div>
@@ -151,7 +155,7 @@ function Slide({ deal, onChange, onReplies, onReport, onBlock }: {
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 to-transparent px-4 pb-5 pt-16 sm:mx-auto sm:max-w-[460px]">
-        <p className="text-sm font-semibold">{deal.authorName}</p>
+        <p className="text-sm font-semibold">@{deal.authorUsername}</p>
         <p className="mt-0.5 text-[15px] font-semibold">{deal.title}</p>
         <p className="pointer-events-auto mt-1 flex flex-wrap items-center gap-x-3 text-sm text-white/80">
           {deal.price != null && <span className="font-bold text-white">{formatMoney(deal.price)}</span>}

@@ -14,6 +14,8 @@ const ResetPasswordPage = lazy(() => import('@/features/auth/ResetPasswordPage')
 const OverviewPage = lazy(() => import('@/features/overview/OverviewPage'));
 const TransactionsPage = lazy(() => import('@/features/expenses/TransactionsPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
+const FriendsPage = lazy(() => import('@/features/social/FriendsPage'));
+const MessagesPage = lazy(() => import('@/features/social/MessagesPage'));
 const DealsPage = lazy(() => import('@/features/deals/DealsPage'));
 const ReviewPage = lazy(() => import('@/features/deals/ReviewPage'));
 const PriceWatchPage = lazy(() => import('@/features/pricewatch/PriceWatchPage'));
@@ -43,6 +45,9 @@ export default function App() {
         <Route path="/transactions" element={<TransactionsPage />} />
         <Route path="/deals" element={<DealsPage />} />
         <Route path="/deals/review" element={<ReviewPage />} />
+        <Route path="/friends" element={<FriendsPage />} />
+        <Route path="/messages" element={<MessagesPage />} />
+        <Route path="/messages/:username" element={<MessagesPage />} />
         <Route path="/price-watch" element={<PriceWatchPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>

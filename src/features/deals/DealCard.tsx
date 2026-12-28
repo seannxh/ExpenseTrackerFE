@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowBigDown, ArrowBigUp, Ban, Bookmark, ExternalLink, Flag, MapPin, MessageCircle, MoreHorizontal, Share2, Store, Trash2 } from 'lucide-react';
+import { ArrowBigDown, ArrowBigUp, Ban, Bookmark, ExternalLink, Flag, MapPin, MessageCircle, MoreHorizontal, Send, Share2, Store, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { categoryMeta, cn, familyColor, formatMoney, initials } from '@/shared/utils';
+import { categoryMeta, cn, familyColor, formatMoney } from '@/shared/utils';
+import ShareSheet from '@/features/social/ShareSheet';
 import { getApiMessage } from '@/shared/errors';
 import { saveDeal, voteDeal, type Deal, type Target } from './dealService';
 import { DealPhoto, DealVideo } from './DealMedia';
@@ -24,6 +25,7 @@ export default function DealCard({ deal, onChange, onReport, onBlock, onDelete, 
   const [menu, setMenu] = useState(false);
   const [showReplies, setShowReplies] = useState(false);
   const [voting, setVoting] = useState(false);
+  const [sending, setSending] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const meta = categoryMeta(deal.category);
   const Icon = meta.icon;
@@ -81,14 +83,14 @@ export default function DealCard({ deal, onChange, onReport, onBlock, onDelete, 
   };
 
   return (
-    <article className="flex gap-3 border-b border-line px-1 py-4 sm:px-2" aria-label={`${deal.title} by ${deal.authorName}`}>
+    <article className="flex gap-3 border-b border-line px-1 py-4 sm:px-2" aria-label={`${deal.title} by @${deal.authorUsername}`}>
       <div aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand">
-        {initials(deal.authorName)}
+        {deal.authorUsername.slice(0, 1).toUpperCase()}
       </div>
 
       <div className="min-w-0 flex-1">
         <header className="flex items-center gap-1.5 text-[15px]">
-          <span className="truncate font-semibold">{deal.authorName}</span>
+          <span className="truncate font-semibold">@{deal.authorUsername}</span>
           <span className="text-muted" aria-hidden>·</span>
           <time dateTime={deal.createdAt} title={new Date(deal.createdAt).toLocaleString()} className="shrink-0 text-muted">{timeAgo(deal.createdAt)}</time>
           <span className="ml-1 inline-flex min-w-0 items-center gap-1 truncate rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium">
@@ -104,8 +106,8 @@ export default function DealCard({ deal, onChange, onReport, onBlock, onDelete, 
                   <MenuItem icon={Trash2} danger onClick={() => { setMenu(false); onDelete(deal); }}>Delete deal</MenuItem>
                 ) : (
                   <>
-                    <MenuItem icon={Flag} onClick={() => { setMenu(false); onReport({ kind: 'post', id: deal.id, authorName: deal.authorName }); }}>Report deal</MenuItem>
-                    <MenuItem icon={Ban} danger onClick={() => { setMenu(false); onBlock({ kind: 'post', id: deal.id, authorName: deal.authorName }); }}>Block {deal.authorName}</MenuItem>
+                    <MenuItem icon={Flag} onClick={() => { setMenu(false); onReport({ kind: 'post', id: deal.id, authorName: `@${deal.authorUsername}` }); }}>Report deal</MenuItem>
+                    <MenuItem icon={Ban} danger onClick={() => { setMenu(false); onBlock({ kind: 'post', id: deal.id, authorName: `@${deal.authorUsername}` }); }}>Block @{deal.authorUsername}</MenuItem>
                   </>
                 )}
               </div>
@@ -152,13 +154,15 @@ export default function DealCard({ deal, onChange, onReport, onBlock, onDelete, 
           <button onClick={toggleSave} disabled={reviewing} aria-pressed={deal.saved} className={cn(action, 'ml-auto', deal.saved && 'text-brand')} aria-label={deal.saved ? 'Unsave deal' : 'Save deal'} title={deal.saved ? 'Saved' : 'Save'}>
             <Bookmark className={cn('h-[18px] w-[18px]', deal.saved && 'fill-current')} />
           </button>
+          <button onClick={() => setSending(true)} disabled={reviewing} className={action} aria-label="Send to a friend" title="Send to a friend"><Send className="h-[18px] w-[18px]" /><span className="hidden sm:inline">Send</span></button>
           <button onClick={share} className={action} aria-label="Share deal"><Share2 className="h-[18px] w-[18px]" /><span className="hidden sm:inline">Share</span></button>
         </footer>
+        <ShareSheet postId={deal.id} postTitle={deal.title} open={sending} onClose={() => setSending(false)} />
         {showReplies && (
           <Replies postId={deal.id} canReply={!reviewing} reloadKey={replyReloadKey}
             onCount={(d) => onChange({ ...deal, commentCount: Math.max(0, deal.commentCount + d) })}
-            onReport={(r) => onReport({ kind: 'reply', id: r.id, authorName: r.authorName })}
-            onBlock={(r) => onBlock({ kind: 'reply', id: r.id, authorName: r.authorName })} />
+            onReport={(r) => onReport({ kind: 'reply', id: r.id, authorName: `@${r.authorUsername}` })}
+            onBlock={(r) => onBlock({ kind: 'reply', id: r.id, authorName: `@${r.authorUsername}` })} />
         )}
       </div>
     </article>

@@ -12,20 +12,24 @@ import { usePageTitle } from './pageTitle';
 import { ProfileProvider } from '@/features/settings/profile';
 import { logoutRemote, signout } from '@/features/auth/authService';
 import { cn } from '@/shared/utils';
+import { Badge, UnreadProvider, useUnread } from '@/features/social/useUnread';
 
 const NAV = [
   { to: '/dashboard', label: 'Overview' },
   { to: '/transactions', label: 'Transactions' },
   { to: '/deals', label: 'Deals' },
+  { to: '/friends', label: 'Friends' },
+  { to: '/messages', label: 'Messages' },
   { to: '/price-watch', label: 'Price watch' },
   { to: '/settings', label: 'Settings' },
-];
+] as const;
 
 function Frame() {
   const [assistantOpen, setAssistantOpen] = useState(false);
   const { theme, toggle } = useTheme();
   const { openAdd, scan, scanning } = useExpenses();
   const navigate = useNavigate();
+  const unread = useUnread();
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   usePageTitle(pathname);
@@ -43,9 +47,13 @@ function Frame() {
       <header className="sticky top-0 z-20 border-b border-line bg-bg">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-8 px-4 sm:h-18 sm:flex-nowrap sm:px-8">
           <div className="flex h-14 items-center"><Logo /></div>
-          <nav aria-label="Main" className="order-last flex w-full gap-6 sm:order-none sm:w-auto">
+          <nav aria-label="Main" className="order-last flex w-full gap-6 overflow-x-auto sm:order-none sm:w-auto">
             {NAV.map(({ to, label }) => (
-              <NavLink key={to} to={to} className={({ isActive }) => cn('flex h-11 items-center border-b-[3px] text-[15px] sm:h-18', isActive ? 'border-brand font-semibold text-brand' : 'border-transparent text-muted hover:text-fg')}>{label}</NavLink>
+              <NavLink key={to} to={to} className={({ isActive }) => cn('flex h-11 shrink-0 items-center border-b-[3px] text-[15px] sm:h-18', isActive ? 'border-brand font-semibold text-brand' : 'border-transparent text-muted hover:text-fg')}>
+                {label}
+                {to === '/friends' && <Badge count={unread.friendRequests} label="friend requests" />}
+                {to === '/messages' && <Badge count={unread.messages} label="unread messages" />}
+              </NavLink>
             ))}
           </nav>
           <div className="ml-auto flex items-center">
@@ -72,7 +80,9 @@ export default function AppShell() {
   return (
     <ProfileProvider>
       <ExpensesProvider>
-        <Frame />
+        <UnreadProvider>
+          <Frame />
+        </UnreadProvider>
       </ExpensesProvider>
     </ProfileProvider>
   );

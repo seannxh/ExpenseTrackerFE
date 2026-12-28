@@ -381,7 +381,7 @@ function BlockedSheet({ open, onClose, onChanged }: { open: boolean; onClose: ()
         <ul className="divide-y divide-line">
           {people.map((b) => (
             <li key={b.id} className="flex items-center justify-between py-3">
-              <span className="font-medium">{b.name}</span>
+              <span className="font-medium">@{b.username}</span>
               <Button variant="secondary" size="sm" onClick={() => remove(b)}>Unblock</Button>
             </li>
           ))}

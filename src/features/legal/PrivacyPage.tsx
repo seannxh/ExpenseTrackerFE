@@ -37,6 +37,7 @@ export default function PrivacyPage() {
         <ul>
           <li>We collect what you give us to track your money, and only what the app needs to work.</li>
           <li>We don’t sell your data, show ads or use tracking tools.</li>
+          <li>Other people see you only by your @username. They never see your name, email or spending.</li>
           <li>Some features send data to the companies that power them, like OpenAI for the assistant and Plaid for bank connections. Those are listed below.</li>
           <li>You can delete your account and everything in it from Settings at any time.</li>
         </ul>
@@ -53,7 +54,10 @@ export default function PrivacyPage() {
         <p><strong>Receipt photos.</strong> When you scan a receipt, the photo is sent to OpenAI to read the store, amount and date. We don’t keep the photo after it’s read.</p>
         <p><strong>Bank statement files.</strong> When you import a statement, the file is read on your own device. Only the rows you choose to import are sent to us and saved as entries.</p>
         <p><strong>Assistant chats.</strong> When you ask the assistant something, your message and the recent conversation are sent to OpenAI, along with the spending details the assistant looks up to answer (like titles, amounts, dates and categories). We don’t save your chat history on our servers.</p>
-        <p><strong>Deals you share.</strong> Deals, photos and replies you post on the Deals board can be seen by everyone signed in to Ledgerly, with your first name. Your spending, email and other details are never shown. To keep the board safe, the text of each deal and reply is sent to OpenAI to check it against the board’s rules. Photos are stored with the deal. Saves and blocks are private to you.</p>
+        <p><strong>Deals you share.</strong> Deals, photos and replies you post on the Deals board can be seen by everyone signed in to Ledgerly, with your @username. Your spending, email and other details are never shown. To keep the board safe, the text of each deal and reply is sent to OpenAI to check it against the board’s rules. Photos are stored with the deal. Saves and blocks are private to you.</p>
+        <p><strong>Your username.</strong> Every account gets an @username, made from your name or email when you join. You can change it, once every 30 days. It’s public to other Ledgerly users: they see it on your posts and comments, in search and in chats, in place of your name. Nobody else sees your name or email.</p>
+        <p><strong>Friends.</strong> We keep the friend requests you send and get, the people you’re friends with, and anyone you block. Blocking someone ends the friendship and stops them from finding you, adding you or messaging you. They aren’t told.</p>
+        <p><strong>Messages.</strong> Only friends can message each other. We store each message (its text, any deal you shared in it, and when it was sent) and how far each of you has read, so the chat shows on both your devices. Messages aren’t end-to-end encrypted, and they aren’t sent to OpenAI or any other AI service. If you report a message, we keep the report and the reason, and someone reviewing it may read that message.</p>
         <p><strong>Security records.</strong> To protect your account we keep sign-in sessions, password reset requests, and a count of failed sign-ins so we can lock an account after too many tries. We use your IP address for a short time to limit how fast requests come in, and we don’t save it with your account.</p>
       </Section>
 
@@ -65,6 +69,7 @@ export default function PrivacyPage() {
         <ul>
           <li>To show your spending, budgets and charts.</li>
           <li>To answer your questions in the assistant and read your receipts.</li>
+          <li>To show your @username, deliver your messages and handle reports and blocks.</li>
           <li>To bring in transactions from a bank you connected.</li>
           <li>To send emails you need, like password reset links.</li>
           <li>To keep your account secure and the service running.</li>
@@ -95,12 +100,14 @@ export default function PrivacyPage() {
       </Section>
 
       <Section title="How long we keep it">
-        <p>We keep your data while you have an account. When you delete your account, we delete your entries, budgets, bank connections and sessions, and we tell Plaid to end our access to your bank.</p>
+        <p>We keep your data while you have an account. When you delete your account, we delete your entries, budgets, bank connections and sessions, and we tell Plaid to end our access to your bank. We also delete your @username, friends, friend requests, blocks and every chat you were in, including the other person’s copy of those chats and any reports on them. Your old username becomes free for someone else to pick.</p>
+        <p>If you remove a friend, your chat history with them stays, but neither of you can send new messages.</p>
       </Section>
 
       <Section title="Your choices">
         <ul>
-          <li>Edit your name and entries any time in the app.</li>
+          <li>Edit your name, @username and entries any time in the app.</li>
+          <li>Remove a friend, block someone or report a message from the Friends and Messages pages.</li>
           <li>Disconnect a bank in <Link to="/settings" className="font-medium text-brand hover:underline">Settings</Link>.</li>
           <li>Delete your account in Settings. This can’t be undone.</li>
           <li>Ask us for a copy of your data, or ask any other question, at {email}.</li>
