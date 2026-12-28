@@ -4,6 +4,7 @@ import { useExpenses } from './expenses-context';
 import { categoryMeta, cn, familyColor, formatDate, formatMoney, parseDate, toISODate } from '@/shared/utils';
 import { sum } from '@/shared/analytics';
 import { isIncome, isMoneyIn, type Expense } from './expenseService';
+import { EmptyLedgerArt } from '@/shared/Illustrations';
 
 const dayLabel = (iso: string) => {
   const today = new Date();
@@ -29,10 +30,13 @@ export default function TransactionList({ items, loading, emptyHint, byDay = tru
 
   if (items.length === 0) {
     return (
-      <div className="rounded-lg bg-surface-2 px-6 py-10">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-lg bg-surface-2 px-6 py-10">
+        <EmptyLedgerArt className="h-24 w-auto shrink-0" />
+        <div>
         <p className="text-lg font-semibold">No expenses here</p>
         <p className="mb-5 mt-1 max-w-sm text-muted">{emptyHint ?? 'Add one yourself, or tell the assistant what you spent.'}</p>
         <Button onClick={openAdd}>Add expense</Button>
+        </div>
       </div>
     );
   }
