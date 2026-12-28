@@ -1,35 +1,41 @@
-/** Lightweight client-side view of the signed-in user (derived from the JWT + a stored display name). */
+/**
+ * Lightweight client-side view of the signed-in user. The session lives in HttpOnly cookies this code can't read,
+ * so the app remembers only who signed in (an email, not a secret) to decide which pages to show. The backend
+ * still checks the cookie on every request.
+ */
 export type SessionUser = { name: string; email: string };
 
-const decode = (token: string): Record<string, unknown> => {
-  try {
-    const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(decodeURIComponent(escape(atob(b64))));
-  } catch {
-    return {};
-  }
-};
+const SESSION_KEY = 'sessionEmail';
 
 export const saveDisplayName = (name: string) => {
   try { if (name.trim()) localStorage.setItem('displayName', name.trim()); } catch { /* ignore */ }
 };
 
+export const markSignedIn = (email: string) => {
+  // Older versions kept JWTs here; make sure none are left behind.
+  ['token', 'refreshToken'].forEach((k) => localStorage.removeItem(k));
+  localStorage.setItem(SESSION_KEY, email.trim().toLowerCase());
+};
+
+export const clearSession = () => {
+  ['token', 'refreshToken', 'displayName', SESSION_KEY].forEach((k) => localStorage.removeItem(k));
+};
+
+export const isSignedIn = () => !!localStorage.getItem(SESSION_KEY);
+
 export const getSessionUser = (): SessionUser | null => {
-  const token = localStorage.getItem('token');
-  if (!token) return null;
-  const claims = decode(token);
-  const email = String(claims.sub ?? claims.email ?? '');
-  const stored = localStorage.getItem('displayName');
-  const name = stored || (email ? email.split('@')[0] : 'there');
+  const email = localStorage.getItem(SESSION_KEY);
+  if (!email) return null;
+  const name = localStorage.getItem('displayName') || email.split('@')[0] || 'there';
   return { name, email };
 };
 
-/** True when the JWT has an exp claim in the past. */
-export const isTokenExpired = (token: string) => {
-  const exp = Number(decode(token).exp);
-  return Number.isFinite(exp) && exp * 1000 < Date.now();
+/**
+ * Backend origin without the /api suffix, for the Google sign-in link. Google sign-in goes straight to the
+ * backend, so this needs a full URL: VITE_BACKEND_URL, or VITE_API_URL when that is a full URL.
+ */
+export const backendOrigin = () => {
+  const explicit = String(import.meta.env.VITE_BACKEND_URL ?? '').replace(/\/+$/, '');
+  if (explicit) return explicit;
+  return String(import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '').replace(/\/api$/, '');
 };
-
-/** Backend origin without the /api suffix (used for the Google OAuth redirect). */
-export const backendOrigin = () =>
-  String(import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '').replace(/\/api$/, '');

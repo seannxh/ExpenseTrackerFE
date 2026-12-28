@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { PageLoader } from '@/shared/PageLoader';
 import RequireAuth from './RequireAuth';
+import { isSignedIn } from '@/features/auth/session';
 import AppShell from './AppShell';
 import LoginPage from '@/features/auth/LoginPage';
 import SignupPage from '@/features/auth/SignupPage';
@@ -17,13 +18,14 @@ const FriendsPage = lazy(() => import('@/features/social/FriendsPage'));
 const MessagesPage = lazy(() => import('@/features/social/MessagesPage'));
 const DealsPage = lazy(() => import('@/features/deals/DealsPage'));
 const ReviewPage = lazy(() => import('@/features/deals/ReviewPage'));
+const PriceWatchPage = lazy(() => import('@/features/pricewatch/PriceWatchPage'));
 const PrivacyPage = lazy(() => import('@/features/legal/PrivacyPage'));
 const TermsPage = lazy(() => import('@/features/legal/TermsPage'));
 const AboutPage = lazy(() => import('@/features/legal/AboutPage'));
 const NotFoundPage = lazy(() => import('@/features/legal/NotFoundPage'));
 
 export default function App() {
-  const signedIn = !!localStorage.getItem('token');
+  const signedIn = isSignedIn();
 
   return (
     <Suspense fallback={<PageLoader fullScreen />}>
@@ -46,6 +48,7 @@ export default function App() {
         <Route path="/friends" element={<FriendsPage />} />
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/messages/:username" element={<MessagesPage />} />
+        <Route path="/price-watch" element={<PriceWatchPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
 

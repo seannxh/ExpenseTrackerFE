@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { isSignedIn } from '@/features/auth/session';
 import { Link, useLocation } from 'react-router-dom';
 import { Moon, Sun } from 'lucide-react';
 import { Logo } from '@/shared/Logo';
@@ -16,7 +17,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
     if (target) target.scrollIntoView();
     else window.scrollTo(0, 0);
   }, [pathname, hash]);
-  const signedIn = !!localStorage.getItem('token');
+  const signedIn = isSignedIn();
 
   return (
     <div className="flex min-h-full flex-col">

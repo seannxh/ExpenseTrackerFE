@@ -3,6 +3,7 @@ import { Pencil } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import { useExpenses } from '@/features/expenses/expenses-context';
 import { CATEGORIES, categoryMeta, familyColor, formatMoney } from '@/shared/utils';
+import { addMoney } from '@/shared/money';
 
 /** Monthly limits, measured against the month being viewed. */
 export default function Budgets({ spent }: { spent: Map<string, number> }) {
@@ -50,7 +51,7 @@ export default function Budgets({ spent }: { spent: Map<string, number> }) {
         <ul className="mt-5 grid gap-x-14 gap-y-6 md:grid-cols-2">
           {budgets.map((b) => {
             const used = spent.get(b.category) ?? 0;
-            const left = b.amount - used;
+            const left = addMoney(b.amount, -used);
             return (
               <li key={b.category}>
                 <div className="flex items-center justify-between gap-3">

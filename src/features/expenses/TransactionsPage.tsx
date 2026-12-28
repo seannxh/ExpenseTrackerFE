@@ -1,17 +1,24 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Download, FileUp, Search } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import TransactionList from './TransactionList';
 import { useExpenses } from './expenses-context';
+import { isMoneyIn } from './expenseService';
 import { CATEGORIES, formatMoney } from '@/shared/utils';
-import { sum } from '@/shared/analytics';
+import { shiftMonth, sum } from '@/shared/analytics';
+import { FIRST_LOAD_MONTHS } from './expenseWindow';
 import { isDemo } from '@/demo/flag';
 import { toast } from 'sonner';
+
+const monthYear = (key: string) => {
+  const [y, m] = key.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+};
 
 const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
 
 export default function TransactionsPage() {
-  const { expenses, loading, error, openImport } = useExpenses();
+  const { expenses, loading, error, openImport, loadedFrom, hasEarlier, loadingEarlier, showFrom } = useExpenses();
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState<'newest' | 'oldest' | 'high' | 'low'>('newest');
@@ -23,6 +30,11 @@ export default function TransactionsPage() {
     [expenses],
   );
   const invalidRange = !!from && !!to && to < from;
+
+  // A "from" date before what's loaded brings in those months, so the filter never hides real expenses.
+  useEffect(() => {
+    if (from && from.slice(0, 7) < loadedFrom) showFrom(from.slice(0, 7));
+  }, [from, loadedFrom, showFrom]);
 
   const items = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -44,7 +56,7 @@ export default function TransactionsPage() {
   }, [expenses, q, category, sort, from, to]);
 
   const exportCsv = async () => {
-    const rows = [['Date', 'Description', 'Category', 'Amount'], ...items.map((e) => [e.date.slice(0, 10), e.title, e.category, e.amount.toFixed(2)])];
+    const rows = [['Date', 'Description', 'Category', 'Amount'], ...items.map((e) => [e.date.slice(0, 10), e.title, e.category, (isMoneyIn(e) ? -e.amount : e.amount).toFixed(2)])]; // money in is negative, like a bank statement
     const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n');
     if (isDemo) { // the demo's frame blocks downloads
       await navigator.clipboard.writeText(csv).then(() => toast.success('CSV copied'), () => toast.error('Your browser blocked copying.'));
@@ -65,7 +77,7 @@ export default function TransactionsPage() {
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">Transactions</h1>
           <p className="mt-1 text-sm text-muted">
-            {loading ? 'Loading…' : `${items.length} expense${items.length === 1 ? '' : 's'} · ${formatMoney(sum(items))} total`}
+            {loading ? 'Loading…' : `${items.length} transaction${items.length === 1 ? '' : 's'} · ${formatMoney(sum(items))} spent`}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -110,6 +122,16 @@ export default function TransactionsPage() {
           byDay={sort === 'newest' || sort === 'oldest'}
           emptyHint={expenses.length ? 'Nothing matches those filters. Try widening them.' : undefined}
         />
+        {!loading && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm text-muted">
+            <span>Showing {monthYear(loadedFrom)} onward.</span>
+            {hasEarlier && (
+              <Button variant="secondary" size="sm" disabled={loadingEarlier} onClick={() => showFrom(shiftMonth(loadedFrom, -FIRST_LOAD_MONTHS))}>
+                {loadingEarlier ? 'Loading…' : 'Load earlier months'}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

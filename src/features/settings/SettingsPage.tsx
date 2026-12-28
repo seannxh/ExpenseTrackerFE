@@ -7,6 +7,7 @@ import PasswordRules, { isStrongPassword } from '@/features/auth/PasswordRules';
 import { useExpenses } from '@/features/expenses/expenses-context';
 import BankSection from '@/features/bank/BankSection';
 import UsernameSection from '@/features/social/UsernameSection';
+import AlertsSection from '@/features/alerts/AlertsSection';
 import { useProfile } from './profile';
 import { getApiMessage, getFieldErrors } from '@/shared/errors';
 import { changePassword, deleteUser, logoutRemote, signout, updateUser } from '@/features/auth/authService';
@@ -207,12 +208,13 @@ export default function SettingsPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <h1 className="text-3xl font-extrabold tracking-tight">Settings</h1>
-        <p className="mt-1 text-sm text-muted">Manage your profile, budget and security.</p>
+        <p className="mt-1 text-sm text-muted">Manage your profile, budget, alerts and security.</p>
       </div>
       <ProfileSection />
       <UsernameSection />
       <TakeHomeSection />
       <BankSection />
+      <AlertsSection />
       <PasswordSection />
       <SessionSection />
       <Section title="Privacy" description="What Ledgerly collects, who it’s shared with, and your choices.">
