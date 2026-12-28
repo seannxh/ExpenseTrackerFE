@@ -1,4 +1,5 @@
 import type { Expense } from '@/features/expenses/expenseService';
+import { isRefund } from '@/features/expenses/entryKind';
 import type { Budget } from '@/features/expenses/moneyService';
 import { byCategory, daysIn, inMonth, lastCountedDay, monthName, shiftMonth, sum } from '@/shared/analytics';
 import { formatMoney, formatMoneyShort, toISODate } from '@/shared/utils';
@@ -76,10 +77,12 @@ export function findInsights(all: Expense[], month: string, now = new Date()): I
     });
   }
 
-  // 2. A purchase far above what this category normally costs.
+  // 2. A purchase far above what this category normally costs. Refunds are not purchases.
+  const purchases = all.filter((e) => !isRefund(e));
   const odd = cur
+    .filter((e) => !isRefund(e))
     .map((e) => {
-      const usual = all.filter((x) => x.category === e.category && x.id !== e.id && x.date < e.date);
+      const usual = purchases.filter((x) => x.category === e.category && x.id !== e.id && x.date < e.date);
       return { e, n: usual.length, avg: usual.length ? sum(usual) / usual.length : 0 };
     })
     .filter(({ e, n, avg }) => n >= 3 && e.amount >= 50 && e.amount > avg * 2.5)
@@ -94,8 +97,8 @@ export function findInsights(all: Expense[], month: string, now = new Date()): I
   }
 
   // 3. The same charge, at about the same price, in each of the last three months.
-  const monthsBack = [inMonth(all, prevMonth), inMonth(all, shiftMonth(month, -2))];
-  const repeats = cur.filter((e) => !['Rent', 'Mortgage'].includes(e.category) && monthsBack.every((m) => {
+  const monthsBack = [inMonth(purchases, prevMonth), inMonth(purchases, shiftMonth(month, -2))];
+  const repeats = cur.filter((e) => !isRefund(e) && !['Rent', 'Mortgage'].includes(e.category) && monthsBack.every((m) => {
     const same = m.filter((x) => norm(x.title) === norm(e.title));
     return same.length === 1 && Math.abs(same[0].amount - e.amount) <= e.amount * 0.05;
   }));

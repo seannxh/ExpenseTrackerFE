@@ -1,9 +1,9 @@
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, Undo2 } from 'lucide-react';
 import { Button, Skeleton } from '@/shared/ui';
 import { useExpenses } from './expenses-context';
 import { categoryMeta, cn, familyColor, formatDate, formatMoney, parseDate, toISODate } from '@/shared/utils';
 import { sum } from '@/shared/analytics';
-import type { Expense } from './expenseService';
+import { isRefund, type Expense } from './expenseService';
 
 const dayLabel = (iso: string) => {
   const today = new Date();
@@ -56,15 +56,20 @@ export default function TransactionList({ items, loading, emptyHint, byDay = tru
           <ul>
             {rows.map((e) => {
               const { icon: Icon, family } = categoryMeta(e.category);
+              const refund = isRefund(e);
               return (
                 <li key={e.id ?? `${e.date}-${e.title}-${e.amount}`}
                   className={cn('flex min-h-14 items-center gap-3 border-b border-line', evidence ? 'row-mark pl-1' : 'hover:bg-surface-2')}>
-                  <span className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-white" style={{ background: familyColor(family) }}><Icon className="h-[18px] w-[18px]" aria-hidden /></span>
+                  {refund
+                    ? <span className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-md bg-success-soft text-success"><Undo2 className="h-[18px] w-[18px]" aria-hidden /></span>
+                    : <span className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-white" style={{ background: familyColor(family) }}><Icon className="h-[18px] w-[18px]" aria-hidden /></span>}
                   <div className="min-w-0 flex-1 py-2 sm:flex sm:items-baseline sm:gap-3">
                     <p className="truncate font-medium sm:flex-1">{e.title?.trim() || 'Untitled'}</p>
-                    <p className={cn('truncate text-sm sm:w-40', evidence ? 'text-fg' : 'text-muted')}>{e.category}{!byDay && <span className="sm:block">, {formatDate(e.date)}</span>}</p>
+                    <p className={cn('truncate text-sm sm:w-40', evidence ? 'text-fg' : 'text-muted')}>{refund ? `Refund, ${e.category}` : e.category}{!byDay && <span className="sm:block">, {formatDate(e.date)}</span>}</p>
                   </div>
-                  <p className="min-w-20 text-right font-semibold sm:min-w-24 tabular-nums">{formatMoney(e.amount)}</p>
+                  <p className={cn('min-w-20 text-right font-semibold sm:min-w-24 tabular-nums', refund && 'text-success')}>
+                    {refund ? <><span aria-hidden>+</span><span className="sr-only">Refund of </span>{formatMoney(e.amount)}</> : formatMoney(e.amount)}
+                  </p>
                   <div className="flex shrink-0">
                     <button onClick={() => openEdit(e)} aria-label={`Edit ${e.title}`} className="grid h-11 w-10 place-items-center rounded-md opacity-65 hover:opacity-100 cursor-pointer"><Pencil className="h-4 w-4" /></button>
                     <button onClick={() => askDelete(e)} aria-label={`Delete ${e.title}`} className="grid h-11 w-10 place-items-center rounded-md opacity-65 hover:opacity-100 cursor-pointer"><Trash2 className="h-4 w-4" /></button>
