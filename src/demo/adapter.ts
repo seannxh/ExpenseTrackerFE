@@ -29,6 +29,7 @@ function seed(now = new Date()): Row[] {
     for (const [d, t, a, c] of MONTHLY) add(at(d), t, a, c);
     VARIED.forEach(([t, c, lo, hi, every], i) => { for (let d = 1 + ((i * 2) % every); d <= 28; d += every) add(at(d), t, lo + rand() * (hi - lo), c); });
     if (back === 3) add(at(16), 'Winter coat', 148, 'Clothing');
+    if (back === 3) rows.push(...(at(23) <= today ? [{ id: nextId++, date: at(23), title: 'Winter coat returned', amount: 148, category: 'Clothing', kind: 'REFUND' as const }] : []));
     if (back === 1) add(at(21), 'Concert tickets', 84, 'Entertainment');
     if (back === 0) { add(at(9), 'Birthday dinner for Mei', 118.5, 'Dining Out'); add(at(2), 'Tapas with the team', 46.2, 'Dining Out'); }
   }

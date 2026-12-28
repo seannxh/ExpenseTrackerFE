@@ -1,12 +1,18 @@
 // src/services/expenseService.ts
 import { API } from '@/features/auth/authService';
 
+import type { EntryKind } from './entryKind';
+
+export type { EntryKind };
+export { isRefund, signedAmount } from './entryKind';
+
 export interface Expense {
   id?: number;
   title: string;   // must match ExpenseModel field names
-  amount: number;
+  amount: number;        // always positive; kind says which way the money went
   category: string;
   date: string;          // yyyy-MM-dd
+  kind?: EntryKind;      // missing on rows saved before refunds existed, which are all expenses
 }
 
 type ExpenseFilters = {

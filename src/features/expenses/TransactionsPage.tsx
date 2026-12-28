@@ -3,6 +3,7 @@ import { Download, FileUp, Search } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import TransactionList from './TransactionList';
 import { useExpenses } from './expenses-context';
+import { signedAmount } from './expenseService';
 import { CATEGORIES, formatMoney } from '@/shared/utils';
 import { sum } from '@/shared/analytics';
 import { isDemo } from '@/demo/flag';
@@ -44,7 +45,7 @@ export default function TransactionsPage() {
   }, [expenses, q, category, sort, from, to]);
 
   const exportCsv = async () => {
-    const rows = [['Date', 'Description', 'Category', 'Amount'], ...items.map((e) => [e.date.slice(0, 10), e.title, e.category, e.amount.toFixed(2)])];
+    const rows = [['Date', 'Description', 'Category', 'Amount'], ...items.map((e) => [e.date.slice(0, 10), e.title, e.category, signedAmount(e).toFixed(2)])]; // refunds are negative, like a bank statement
     const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n');
     if (isDemo) { // the demo's frame blocks downloads
       await navigator.clipboard.writeText(csv).then(() => toast.success('CSV copied'), () => toast.error('Your browser blocked copying.'));
