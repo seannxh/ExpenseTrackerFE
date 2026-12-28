@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { AtSign } from 'lucide-react';
 import { Button, Card, Input } from '@/shared/ui';
@@ -61,7 +62,10 @@ export default function UsernameSection() {
   return (
     <Card className="p-6">
       <h2 className="text-base font-semibold">Username</h2>
-      <p className="mb-5 mt-0.5 text-sm text-muted">Other people see your @username, never your name or email.</p>
+      <p className="mb-5 mt-0.5 text-sm text-muted">
+        Other people see your @username, never your name or email.
+        {profile && <> <Link to={`/u/${profile.username}`} className="font-semibold text-brand hover:underline">{profile.followers} {profile.followers === 1 ? 'follower' : 'followers'} · {profile.following} following</Link></>}
+      </p>
       <form onSubmit={onSubmit} className="flex flex-col gap-4 sm:flex-row sm:items-start sm:[&>button]:mt-[26px]">
       <div className="flex-1">
         <Input label="Username" value={draft} maxLength={21} autoCapitalize="none" autoCorrect="off" spellCheck={false}

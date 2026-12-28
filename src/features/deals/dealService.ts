@@ -61,6 +61,9 @@ export type BlockedUser = { id: number; username: string; blockedAt: string };
 export const getDeals = async (sort: DealSort, category: string, page = 0, video = false) =>
   (await API.get<DealPage>('deals', { params: { sort, page, size: video ? 10 : 20, ...(category ? { category } : {}), ...(video ? { video: true } : {}) } })).data;
 
+/** Live deals from people you follow, newest first. */
+export const getFollowingDeals = async (page = 0) => (await API.get<DealPage>('deals/following', { params: { page, size: 20 } })).data;
+
 export const getSaved = async (page = 0) => (await API.get<DealPage>('deals/saved', { params: { page, size: 20 } })).data;
 
 export const saveDeal = async (id: number, saved: boolean) => (await API.put<Deal>(`deals/${id}/save`, { saved })).data;

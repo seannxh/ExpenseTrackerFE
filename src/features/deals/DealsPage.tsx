@@ -9,12 +9,12 @@ import DealCard from './DealCard';
 import VideoFeed from './VideoFeed';
 import { shrinkPhoto } from './media';
 import {
-  REPORT_REASONS, blockAuthor, blockReplyAuthor, createDeal, deleteDeal, getBlocked, getDeals, getReviewAccess, getSaved,
+  REPORT_REASONS, blockAuthor, blockReplyAuthor, createDeal, deleteDeal, getBlocked, getDeals, getFollowingDeals, getReviewAccess, getSaved,
   reportDeal, reportReply, unblock, uploadDealImage,
   type BlockedUser, type Deal, type DealChannel, type DealSort, type ReportReason, type Target,
 } from './dealService';
 
-type Tab = DealSort | 'saved';
+type Tab = DealSort | 'following' | 'saved';
 
 /** The deals board: a feed of posts people share, like a timeline on X. */
 export default function DealsPage() {
@@ -40,7 +40,7 @@ export default function DealsPage() {
     setLoading(true);
     setError('');
     try {
-      const res = sort === 'saved' ? await getSaved() : await getDeals(sort, category);
+      const res = sort === 'saved' ? await getSaved() : sort === 'following' ? await getFollowingDeals() : await getDeals(sort, category);
       setDeals(res.content);
       setPage(0);
       setLast(res.last);
@@ -57,7 +57,7 @@ export default function DealsPage() {
   const loadMore = async () => {
     setMore(true);
     try {
-      const res = sort === 'saved' ? await getSaved(page + 1) : await getDeals(sort, category, page + 1);
+      const res = sort === 'saved' ? await getSaved(page + 1) : sort === 'following' ? await getFollowingDeals(page + 1) : await getDeals(sort, category, page + 1);
       setDeals((d) => [...d, ...res.content.filter((n) => !d.some((o) => o.id === n.id))]);
       setPage(res.page);
       setLast(res.last);
@@ -117,13 +117,13 @@ export default function DealsPage() {
       </div>
 
       <div className="sticky top-[104px] z-10 mt-6 flex items-center gap-2 border-b border-line bg-bg sm:top-18">
-        {(['new', 'top', 'saved'] as const).map((s) => (
+        {(['new', 'top', 'following', 'saved'] as const).map((s) => (
           <button key={s} onClick={() => setSort(s)} aria-pressed={sort === s}
             className={cn('h-12 border-b-[3px] px-3 text-[15px] cursor-pointer', sort === s ? 'border-brand font-semibold text-brand' : 'border-transparent text-muted hover:text-fg')}>
-            {s === 'new' ? 'New' : s === 'top' ? 'Top' : 'Saved'}
+            {s === 'new' ? 'New' : s === 'top' ? 'Top' : s === 'following' ? 'Following' : 'Saved'}
           </button>
         ))}
-        <label className={cn('ml-auto flex items-center gap-2 text-sm text-muted', sort === 'saved' && 'invisible')}>
+        <label className={cn('ml-auto flex items-center gap-2 text-sm text-muted', (sort === 'saved' || sort === 'following') && 'invisible')}>
           <span className="sr-only sm:not-sr-only">Category</span>
           <select value={category} onChange={(e) => setCategory(e.target.value)} className="h-9 rounded-md border border-line bg-surface px-2 text-sm text-fg cursor-pointer">
             <option value="">All</option>
@@ -141,7 +141,12 @@ export default function DealsPage() {
         </div>
       ) : deals.length === 0 ? (
         <div className="py-16 text-center">
-          {sort === 'saved' ? (
+          {sort === 'following' ? (
+            <>
+              <p className="text-lg font-semibold">No deals from people you follow</p>
+              <p className="mt-1 text-muted">Tap someone’s @username on a deal and follow them to see their deals here.</p>
+            </>
+          ) : sort === 'saved' ? (
             <>
               <p className="text-lg font-semibold">Nothing saved yet</p>
               <p className="mt-1 text-muted">Tap the bookmark on any deal to keep it here. Only you can see this list.</p>

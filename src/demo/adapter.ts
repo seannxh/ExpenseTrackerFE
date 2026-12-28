@@ -119,7 +119,8 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (/^auth\/(login|signup|refresh)$/.test(path)) return ok({ token: demoToken(), refreshToken: 'demo' });
   if (path === 'auth/logout') return ok({ message: 'Signed out' });
   // Friends and messages need other people, so the demo shows an empty social side.
-  if (path === 'profile') return ok({ username: 'sam_rivera', canChangeUsernameAt: null, usernameChangeDays: 30 });
+  if (path === 'profile') return ok({ username: 'sam_rivera', canChangeUsernameAt: null, usernameChangeDays: 30, followers: 0, following: 0 });
+  if (path === 'deals/following') return ok({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, first: true, last: true });
   if (path === 'profile/username-check') return ok({ username: config.params?.username, available: true, message: null });
   if (path === 'people' || path === 'friends' || path === 'messages') return ok([]);
   if (path === 'friends/requests') return ok({ incoming: [], outgoing: [] });
