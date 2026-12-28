@@ -83,8 +83,7 @@ function reply(text: string) {
   return { response: 'In this demo I can total a category, list subscriptions, find your biggest categories, or log something like “I spent $12 on lunch”.' };
 }
 
-const b64 = (o: object) => btoa(JSON.stringify(o));
-export const demoToken = () => `${b64({ alg: 'none' })}.${b64({ sub: db.profile.email, exp: 4102444800 })}.demo`;
+export const demoEmail = () => db.profile.email;
 
 export const demoAdapter: AxiosAdapter = async (config) => {
   const path = String(config.url).replace(/^\//, '');
@@ -122,7 +121,7 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     ]);
   }
   if (path === 'auth/update') { Object.assign(db.profile, body); return ok(db.profile); }
-  if (/^auth\/(login|signup|refresh)$/.test(path)) return ok({ token: demoToken(), refreshToken: 'demo' });
+  if (/^auth\/(login|signup|refresh)$/.test(path)) return ok({ email: db.profile.email });
   if (path === 'auth/logout') return ok({ message: 'Signed out' });
   const response = { data: { message: 'This isn’t available in the demo.' }, status: 400, statusText: 'Bad Request', headers: {}, config } as AxiosResponse;
   throw new AxiosError('Not in demo', 'ERR_BAD_REQUEST', config, null, response);

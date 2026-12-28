@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { PageLoader } from '@/shared/PageLoader';
 import RequireAuth from './RequireAuth';
+import { isSignedIn } from '@/features/auth/session';
 import AppShell from './AppShell';
 import LoginPage from '@/features/auth/LoginPage';
 import SignupPage from '@/features/auth/SignupPage';
@@ -20,7 +21,7 @@ const AboutPage = lazy(() => import('@/features/legal/AboutPage'));
 const NotFoundPage = lazy(() => import('@/features/legal/NotFoundPage'));
 
 export default function App() {
-  const signedIn = !!localStorage.getItem('token');
+  const signedIn = isSignedIn();
 
   return (
     <Suspense fallback={<PageLoader fullScreen />}>
