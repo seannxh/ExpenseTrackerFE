@@ -1,24 +1,29 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { PageLoader } from '@/shared/PageLoader';
 import RequireAuth from './RequireAuth';
 import AppShell from './AppShell';
 import LoginPage from '@/features/auth/LoginPage';
 import SignupPage from '@/features/auth/SignupPage';
-import OAuthSuccess from '@/features/auth/OAuthSuccessPage';
-import ForgotPasswordPage from '@/features/auth/ForgotPasswordPage';
-import ResetPasswordPage from '@/features/auth/ResetPasswordPage';
-import OverviewPage from '@/features/overview/OverviewPage';
-import TransactionsPage from '@/features/expenses/TransactionsPage';
-import SettingsPage from '@/features/settings/SettingsPage';
-import PriceWatchPage from '@/features/pricewatch/PriceWatchPage';
-import PrivacyPage from '@/features/legal/PrivacyPage';
-import TermsPage from '@/features/legal/TermsPage';
-import AboutPage from '@/features/legal/AboutPage';
-import NotFoundPage from '@/features/legal/NotFoundPage';
+
+// Each page loads its own code the first time it is opened, so the first screen loads faster.
+const OAuthSuccess = lazy(() => import('@/features/auth/OAuthSuccessPage'));
+const ForgotPasswordPage = lazy(() => import('@/features/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('@/features/auth/ResetPasswordPage'));
+const OverviewPage = lazy(() => import('@/features/overview/OverviewPage'));
+const TransactionsPage = lazy(() => import('@/features/expenses/TransactionsPage'));
+const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
+const PriceWatchPage = lazy(() => import('@/features/pricewatch/PriceWatchPage'));
+const PrivacyPage = lazy(() => import('@/features/legal/PrivacyPage'));
+const TermsPage = lazy(() => import('@/features/legal/TermsPage'));
+const AboutPage = lazy(() => import('@/features/legal/AboutPage'));
+const NotFoundPage = lazy(() => import('@/features/legal/NotFoundPage'));
 
 export default function App() {
   const signedIn = !!localStorage.getItem('token');
 
   return (
+    <Suspense fallback={<PageLoader fullScreen />}>
     <Routes>
       <Route path="/" element={<Navigate to={signedIn ? '/dashboard' : '/login'} replace />} />
       <Route path="/login" element={<LoginPage />} />
@@ -39,5 +44,6 @@ export default function App() {
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </Suspense>
   );
 }

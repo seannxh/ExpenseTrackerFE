@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Camera, Loader2, LogOut, Moon, Plus, Sun } from 'lucide-react';
 import { Logo } from '@/shared/Logo';
+import { PageLoader } from '@/shared/PageLoader';
 import { Footer } from '@/shared/Footer';
 import { Button } from '@/shared/ui';
 import Assistant from '@/features/assistant/Assistant';
@@ -59,7 +60,7 @@ function Frame() {
         </div>
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-8"><Outlet /></main>
+      <main id="main" className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-8"><Suspense fallback={<PageLoader />}><Outlet /></Suspense></main>
       <Footer className="pb-20 xl:pb-0" />
       <Assistant open={assistantOpen} onOpen={() => setAssistantOpen(true)} onClose={() => setAssistantOpen(false)} />
     </div>
