@@ -9,6 +9,8 @@ import ResetPasswordPage from '@/features/auth/ResetPasswordPage';
 import OverviewPage from '@/features/overview/OverviewPage';
 import TransactionsPage from '@/features/expenses/TransactionsPage';
 import SettingsPage from '@/features/settings/SettingsPage';
+import FriendsPage from '@/features/social/FriendsPage';
+import MessagesPage from '@/features/social/MessagesPage';
 import PrivacyPage from '@/features/legal/PrivacyPage';
 import TermsPage from '@/features/legal/TermsPage';
 import AboutPage from '@/features/legal/AboutPage';
@@ -32,6 +34,9 @@ export default function App() {
       <Route element={<RequireAuth><AppShell /></RequireAuth>}>
         <Route path="/dashboard" element={<OverviewPage />} />
         <Route path="/transactions" element={<TransactionsPage />} />
+        <Route path="/friends" element={<FriendsPage />} />
+        <Route path="/messages" element={<MessagesPage />} />
+        <Route path="/messages/:username" element={<MessagesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
 

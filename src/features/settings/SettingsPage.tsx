@@ -6,6 +6,7 @@ import { Button, Card, ConfirmDialog, Input, PasswordInput } from '@/shared/ui';
 import PasswordRules, { isStrongPassword } from '@/features/auth/PasswordRules';
 import { useExpenses } from '@/features/expenses/expenses-context';
 import BankSection from '@/features/bank/BankSection';
+import UsernameSection from '@/features/social/UsernameSection';
 import { useProfile } from './profile';
 import { getApiMessage, getFieldErrors } from '@/shared/errors';
 import { changePassword, deleteUser, logoutRemote, signout, updateUser } from '@/features/auth/authService';
@@ -48,7 +49,7 @@ function ProfileSection() {
   };
 
   return (
-    <Section title="Profile" description="Your name is shown across the app.">
+    <Section title="Profile" description="Only you see your name and email. Other people see your @username.">
       <div className="mb-5 flex items-center gap-4">
         {profile?.avatarUrl ? (
           <img src={profile.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-14 w-14 rounded-full object-cover" />
@@ -193,10 +194,10 @@ function DangerSection() {
   return (
     <Card className="border-danger/30 p-6">
       <h2 className="text-base font-semibold text-danger">Delete account</h2>
-      <p className="mb-5 mt-0.5 text-sm text-muted">Permanently removes your account and every expense. This can’t be undone.</p>
+      <p className="mb-5 mt-0.5 text-sm text-muted">Permanently removes your account, every expense, your @username, friends and messages. This can’t be undone.</p>
       <Button variant="danger" onClick={() => setOpen(true)}>Delete my account</Button>
       <ConfirmDialog open={open} title="Delete your account?" confirmLabel="Delete account" loading={busy}
-        message="Your profile and all of your expenses will be permanently deleted." onConfirm={remove} onCancel={() => setOpen(false)} />
+        message="Your profile, expenses, friends and messages will be permanently deleted. Chats you were in are deleted for the other person too." onConfirm={remove} onCancel={() => setOpen(false)} />
     </Card>
   );
 }
@@ -209,6 +210,7 @@ export default function SettingsPage() {
         <p className="mt-1 text-sm text-muted">Manage your profile, budget and security.</p>
       </div>
       <ProfileSection />
+      <UsernameSection />
       <TakeHomeSection />
       <BankSection />
       <PasswordSection />
