@@ -9,6 +9,7 @@ import ResetPasswordPage from '@/features/auth/ResetPasswordPage';
 import OverviewPage from '@/features/overview/OverviewPage';
 import TransactionsPage from '@/features/expenses/TransactionsPage';
 import SettingsPage from '@/features/settings/SettingsPage';
+import PriceWatchPage from '@/features/pricewatch/PriceWatchPage';
 import PrivacyPage from '@/features/legal/PrivacyPage';
 import TermsPage from '@/features/legal/TermsPage';
 import AboutPage from '@/features/legal/AboutPage';
@@ -32,6 +33,7 @@ export default function App() {
       <Route element={<RequireAuth><AppShell /></RequireAuth>}>
         <Route path="/dashboard" element={<OverviewPage />} />
         <Route path="/transactions" element={<TransactionsPage />} />
+        <Route path="/price-watch" element={<PriceWatchPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
 
