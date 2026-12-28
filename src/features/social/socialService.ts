@@ -10,7 +10,7 @@ export type FriendRequests = { incoming: Person[]; outgoing: Person[] };
 
 export type SharedPost = {
   id: number; available: boolean; title: string | null; store: string | null; price: number | null;
-  category: string | null; url: string | null; authorUsername: string | null;
+  category: string | null; url: string | null; videoUrl: string | null; hasImage: boolean; authorUsername: string | null;
 };
 export type Message = { id: number; mine: boolean; body: string | null; sharedPost: SharedPost | null; createdAt: string };
 export type Chat = { username: string; canMessage: boolean; messages: Message[]; hasOlder: boolean };

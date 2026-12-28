@@ -138,6 +138,13 @@ button, a { touch-action: manipulation; }
 @keyframes shimmer { 100% { transform: translateX(100%) } }
 
 .anim-fade { animation: fade-in .18s ease-out both; }
+
+/* Page loader: the wordmark breathes and a short wood bar slides under it. */
+@keyframes breathe { 50% { opacity: .55 } }
+@keyframes slide-bar { from { transform: translateX(-100%) } to { transform: translateX(250%) } }
+.loader-mark { animation: breathe 1.4s ease-in-out infinite; }
+.loader-track { position: relative; display: block; width: 96px; height: 3px; overflow: hidden; border-radius: 3px; background: var(--brand-soft); }
+.loader-track::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: 3px; background: var(--brand); animation: slide-bar 1.1s ease-in-out infinite; }
 .anim-slide { animation: slide-in-right .26s cubic-bezier(.2,.8,.2,1) both; }
 .anim-pop { animation: pop-in .2s ease-out both; }
 

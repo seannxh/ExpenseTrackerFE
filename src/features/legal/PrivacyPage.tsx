@@ -54,6 +54,7 @@ export default function PrivacyPage() {
         <p><strong>Receipt photos.</strong> When you scan a receipt, the photo is sent to OpenAI to read the store, amount and date. We don’t keep the photo after it’s read.</p>
         <p><strong>Bank statement files.</strong> When you import a statement, the file is read on your own device. Only the rows you choose to import are sent to us and saved as entries.</p>
         <p><strong>Assistant chats.</strong> When you ask the assistant something, your message and the recent conversation are sent to OpenAI, along with the spending details the assistant looks up to answer (like titles, amounts, dates and categories). We don’t save your chat history on our servers.</p>
+        <p><strong>Deals you share.</strong> Deals, photos and replies you post on the Deals board can be seen by everyone signed in to Ledgerly, with your @username. Your spending, email and other details are never shown. To keep the board safe, the text of each deal and reply is sent to OpenAI to check it against the board’s rules. Photos are stored with the deal. Saves and blocks are private to you.</p>
         <p><strong>Your username.</strong> Every account gets an @username, made from your name or email when you join. You can change it, once every 30 days. It’s public to other Ledgerly users: they see it on your posts and comments, in search and in chats, in place of your name. Nobody else sees your name or email.</p>
         <p><strong>Friends.</strong> We keep the friend requests you send and get, the people you’re friends with, and anyone you block. Blocking someone ends the friendship and stops them from finding you, adding you or messaging you. They aren’t told.</p>
         <p><strong>Messages.</strong> Only friends can message each other. We store each message (its text, any deal you shared in it, and when it was sent) and how far each of you has read, so the chat shows on both your devices. Messages aren’t end-to-end encrypted, and they aren’t sent to OpenAI or any other AI service. If you report a message, we keep the report and the reason, and someone reviewing it may read that message.</p>
@@ -79,7 +80,7 @@ export default function PrivacyPage() {
       <Section title="Companies that help run Ledgerly">
         <p>We share data only with the services below, only for the job listed, and each has its own privacy policy.</p>
         <ul>
-          <li><strong>OpenAI</strong> reads receipt photos and answers assistant questions.</li>
+          <li><strong>OpenAI</strong> reads receipt photos, answers assistant questions and checks deals and replies posted on the Deals board.</li>
           <li><strong>Plaid</strong> connects your bank and sends us your transactions, only if you connect one.</li>
           <li><strong>Google</strong> handles “Sign in with Google” if you use it, and serves the font this site uses, which means your browser contacts Google when pages load.</li>
           <li><strong><Blank value={SITE.emailProvider} label="EMAIL PROVIDER" /></strong> sends our emails, so it gets your email address and the message.</li>
