@@ -83,7 +83,7 @@ export default function DealCard({ deal, onChange, onReport, onBlock, onDelete, 
   };
 
   return (
-    <article className="flex gap-3 border-b border-line px-1 py-4 sm:px-2" aria-label={`${deal.title} by $@{deal.authorUsername}`}>
+    <article className="flex gap-3 border-b border-line px-1 py-4 sm:px-2" aria-label={`${deal.title} by @${deal.authorUsername}`}>
       <div aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand">
         {deal.authorUsername.slice(0, 1).toUpperCase()}
       </div>
