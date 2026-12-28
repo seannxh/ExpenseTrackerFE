@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { DollarSign } from 'lucide-react';
 import { Button, Card, ConfirmDialog, Input, PasswordInput } from '@/shared/ui';
@@ -210,6 +210,9 @@ export default function SettingsPage() {
       <BankSection />
       <PasswordSection />
       <SessionSection />
+      <Section title="Privacy" description="What Ledgerly collects, who it’s shared with, and your choices.">
+        <Link to="/privacy" className="text-sm font-semibold text-brand hover:underline">Read the Privacy Policy</Link>
+      </Section>
       <DangerSection />
     </div>
   );
