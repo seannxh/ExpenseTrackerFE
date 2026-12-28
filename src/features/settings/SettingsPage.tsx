@@ -5,6 +5,7 @@ import { DollarSign } from 'lucide-react';
 import { Button, Card, ConfirmDialog, Input, PasswordInput } from '@/shared/ui';
 import PasswordRules, { isStrongPassword } from '@/features/auth/PasswordRules';
 import { useExpenses } from '@/features/expenses/expenses-context';
+import BankSection from '@/features/bank/BankSection';
 import { useProfile } from './profile';
 import { getApiMessage, getFieldErrors } from '@/shared/errors';
 import { changePassword, deleteUser, logoutRemote, signout, updateUser } from '@/features/auth/authService';
@@ -206,6 +207,7 @@ export default function SettingsPage() {
       </div>
       <ProfileSection />
       <TakeHomeSection />
+      <BankSection />
       <PasswordSection />
       <SessionSection />
       <DangerSection />

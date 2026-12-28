@@ -95,6 +95,7 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (path === 'expenses/create') { const row = { ...body, id: nextId++ }; db.rows.push(row); return ok(row); }
   if (id && method === 'put') { db.rows = db.rows.map((r) => (r.id === id ? { ...body, id } : r)); return ok({ ...body, id }); }
   if (id && method === 'delete') { db.rows = db.rows.filter((r) => r.id !== id); return ok('Expense deleted'); }
+  if (path === 'bank') return ok({ enabled: false, connections: [] });
   if (path === 'budgets') {
     if (method === 'put') db.budgets = [...db.budgets.filter((b) => b.category !== body.category), ...(body.amount > 0 ? [body] : [])].sort((a, b) => a.category.localeCompare(b.category));
     return ok(db.budgets);
