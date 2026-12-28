@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUp, Highlighter, X } from 'lucide-react';
+import { ArrowUp, MessageCircle, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { sendChatMessage, type ChatTurn, type DraftExpense } from './chatService';
 import { createExpense } from '@/features/expenses/expenseService';
@@ -84,7 +84,7 @@ export default function Assistant({ open, onOpen, onClose }: { open: boolean; on
       setMessages((m) => [...m, {
         role: 'assistant',
         content: reply || 'I don’t have an answer for that yet.',
-        ...(cited.length ? { cited: { label: message, ids: cited } } : {}),
+        ...(cited.length ? { cited: { label: 'Behind that answer', ids: cited, evidence: true } } : {}),
         ...(drafts.length ? { drafts: drafts.map((expense) => ({ expense, status: 'pending' as const })) } : {}),
       }]);
     } catch (err) {
@@ -120,8 +120,8 @@ export default function Assistant({ open, onOpen, onClose }: { open: boolean; on
   return (
     <>
       {!open && (
-        <button onClick={onOpen} className="fixed bottom-5 right-4 z-30 flex h-13 items-center gap-2 rounded-lg bg-mark px-5 font-semibold text-fg shadow-lg shadow-black/15 ring-1 ring-fg/15 active:scale-[0.97] xl:hidden cursor-pointer">
-          <Highlighter className="h-5 w-5" aria-hidden /> Ask Ledgerly
+        <button onClick={onOpen} className="fixed bottom-5 right-4 z-30 flex h-13 items-center gap-2 rounded-lg bg-brand px-5 font-semibold text-brand-fg shadow-lg shadow-black/15 active:scale-[0.97] xl:hidden cursor-pointer">
+          <MessageCircle className="h-5 w-5" aria-hidden /> Ask Ledgerly
         </button>
       )}
       <aside aria-label="Assistant" className={cn('fixed inset-y-0 right-0 z-40 w-full flex-col bg-surface-2 sm:w-[400px] xl:flex', open ? 'flex' : 'hidden')}>
@@ -137,11 +137,11 @@ export default function Assistant({ open, onOpen, onClose }: { open: boolean; on
                 const on = marks?.label === s.title;
                 return (
                   <li key={s.key}>
-                    <p className="font-semibold leading-snug"><span className="mark">{s.title}</span></p>
+                    <p className="font-semibold leading-snug">{s.title}</p>
                     <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{s.detail}</p>
-                    <button onClick={() => (on ? setMarks(null) : point({ label: s.title, ids: s.ids }))} aria-pressed={on}
+                    <button onClick={() => (on ? setMarks(null) : point({ label: s.title, ids: s.ids, evidence: true }))} aria-pressed={on}
                       className="min-h-11 text-[15px] font-semibold underline decoration-muted underline-offset-4 hover:decoration-fg cursor-pointer">
-                      {on ? 'Clear highlights' : `Highlight ${s.ids.length === 1 ? 'it' : `all ${s.ids.length}`} for me`}
+                      {on ? 'Hide these' : s.ids.length === 1 ? 'Show the expense' : `Show the ${s.ids.length} expenses`}
                     </button>
                   </li>
                 );

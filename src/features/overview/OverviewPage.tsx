@@ -122,10 +122,10 @@ export default function OverviewPage() {
           {marks ? (
             <>
               <div>
-                <h2 id="ledger" className="text-2xl font-bold tracking-tight"><span className="mark">{marks.label}</span></h2>
-                <p className="mt-1 text-sm text-muted">{markedRows.length} expense{markedRows.length === 1 ? '' : 's'}, {formatMoney(sum(markedRows))}, highlighted for you below</p>
+                <h2 id="ledger" className="text-2xl font-bold tracking-tight">{marks.label}</h2>
+                <p className="mt-1 text-sm text-muted">{markedRows.length} expense{markedRows.length === 1 ? '' : 's'}, {formatMoney(sum(markedRows))}</p>
               </div>
-              <Button variant="secondary" onClick={() => setMarks(null)}>Clear highlights</Button>
+              <Button variant="secondary" onClick={() => setMarks(null)}>Back to latest</Button>
             </>
           ) : (
             <>
@@ -134,7 +134,7 @@ export default function OverviewPage() {
             </>
           )}
         </div>
-        <TransactionList items={marks ? markedRows : d.recent} loading={loading} />
+        <TransactionList items={marks ? markedRows : d.recent} loading={loading} evidence={marks?.evidence} />
       </section>
     </div>
   );
