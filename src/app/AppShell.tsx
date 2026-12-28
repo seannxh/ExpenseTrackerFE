@@ -13,6 +13,7 @@ import { cn } from '@/shared/utils';
 const NAV = [
   { to: '/dashboard', label: 'Overview' },
   { to: '/transactions', label: 'Transactions' },
+  { to: '/deals', label: 'Deals' },
   { to: '/settings', label: 'Settings' },
 ];
 

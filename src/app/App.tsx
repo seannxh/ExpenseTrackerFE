@@ -9,6 +9,8 @@ import ResetPasswordPage from '@/features/auth/ResetPasswordPage';
 import OverviewPage from '@/features/overview/OverviewPage';
 import TransactionsPage from '@/features/expenses/TransactionsPage';
 import SettingsPage from '@/features/settings/SettingsPage';
+import DealsPage from '@/features/deals/DealsPage';
+import ReviewPage from '@/features/deals/ReviewPage';
 
 export default function App() {
   const signedIn = !!localStorage.getItem('token');
@@ -25,6 +27,8 @@ export default function App() {
       <Route element={<RequireAuth><AppShell /></RequireAuth>}>
         <Route path="/dashboard" element={<OverviewPage />} />
         <Route path="/transactions" element={<TransactionsPage />} />
+        <Route path="/deals" element={<DealsPage />} />
+        <Route path="/deals/review" element={<ReviewPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
 
