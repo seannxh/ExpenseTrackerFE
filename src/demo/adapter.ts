@@ -1,7 +1,7 @@
 import { AxiosError, type AxiosAdapter, type AxiosResponse } from 'axios';
-import type { Expense } from '../services/expenseService';
-import { byCategory, inMonth, monthKey, monthName, shiftMonth, sum } from '../lib/analytics';
-import { CATEGORIES, formatMoney, toISODate } from '../lib/utils';
+import type { Expense } from '@/features/expenses/expenseService';
+import { byCategory, inMonth, monthKey, monthName, shiftMonth, sum } from '@/shared/analytics';
+import { CATEGORIES, formatMoney, toISODate } from '@/shared/utils';
 
 /* In-browser stand-in for the backend. Same routes and shapes; the "assistant" is a few pattern matches. */
 

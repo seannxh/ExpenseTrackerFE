@@ -4,16 +4,16 @@ import { BrowserRouter, MemoryRouter } from 'react-router-dom';
 import { Toaster } from 'sonner';
 
 import './index.css';
-import App from './App.tsx';
-import { ThemeProvider, useTheme } from './lib/theme';
-import { API, initAuthFromStorage, setAuthToken, setRefreshToken } from './services/authService';
-import { isDemo } from './demo/flag';
+import App from '@/app/App';
+import { ThemeProvider, useTheme } from '@/app/theme';
+import { API, initAuthFromStorage, setAuthToken, setRefreshToken } from '@/features/auth/authService';
+import { isDemo } from '@/demo/flag';
 
 // Make sure the Authorization header is set before first render
 initAuthFromStorage();
 
 if (isDemo) {
-  const { demoAdapter, demoToken } = await import('./demo/adapter');
+  const { demoAdapter, demoToken } = await import('@/demo/adapter');
   API.defaults.adapter = demoAdapter;
   setAuthToken(demoToken());
   setRefreshToken('demo');
