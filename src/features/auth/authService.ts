@@ -51,8 +51,6 @@ API.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config;
 });
 
-
-
 /** Optional: auto-refresh on 401 with single-flight */
 let isRefreshing: boolean = false;
 let waiters: Array<(t: string) => void> = [];
@@ -107,39 +105,23 @@ API.interceptors.response.use(
 );
 
 /** -------- Auth endpoints aligned to Swagger -------- */
-export const login = async (credentials: LoginCredentials) => {
-  const res = await API.post<AuthResponse>('/auth/login', credentials, {
+
+/** Login and signup answer the same way: save both tokens so later requests are signed in. */
+const signIn = async (path: '/auth/login' | '/auth/signup', body: object, action: 'Login' | 'Signup') => {
+  const res = await API.post<AuthResponse>(path, body, {
     headers: { 'Content-Type': 'application/json' },
   });
   const token = pickToken(res.data);
   const refresh = pickRefresh(res.data);
-  if (!token) throw new Error('Login succeeded but no token in response');
+  if (!token) throw new Error(`${action} succeeded but no token in response`);
   setAuthToken(token);
   setRefreshToken(refresh);
   return { token, refreshToken: refresh };
 };
 
-export const signup = async (credentials: SignupCredentials) => {
-  const res = await API.post<AuthResponse>('/auth/signup', credentials, {
-    headers: { 'Content-Type': 'application/json' },
-  });
-  const token = pickToken(res.data);
-  const refresh = pickRefresh(res.data);
-  if (!token) throw new Error('Signup succeeded but no token in response');
-  setAuthToken(token);
-  setRefreshToken(refresh);
-  return { token, refreshToken: refresh };
-};
+export const login = (credentials: LoginCredentials) => signIn('/auth/login', credentials, 'Login');
 
-export const refreshToken = async (refreshToken: string) => {
-  const res = await API.post<AuthResponse>('/auth/refresh', { refreshToken }, {
-    headers: { 'Content-Type': 'application/json' },
-  });
-  const newT = pickToken(res.data);
-  if (!newT) throw new Error('No token returned from refresh');
-  setAuthToken(newT);
-  return { token: newT };
-};
+export const signup = (credentials: SignupCredentials) => signIn('/auth/signup', credentials, 'Signup');
 
 export const updateUser = async (data: UpdateUserData): Promise<void> => {
   await API.put('/auth/update', data, { headers: { 'Content-Type': 'application/json' } });

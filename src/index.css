@@ -3,21 +3,30 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---------- Design tokens ----------
-   Teal is the app itself (header block, buttons). The
-   --fam-* colours always mean a kind of spending. --mark is only for expenses the user asked the assistant to show.
-   Keep the three jobs apart and do not use any of them as decoration. */
+   Wood is the app itself: warm white pages, an orange-brown accent for buttons,
+   and a walnut block at the top of the overview. The --fam-* colours always mean
+   a kind of spending. --success stays green (money coming back, like refunds) so
+   it never blends into the brown. --mark is only for expenses the user asked the
+   assistant to show. Keep these jobs apart and do not use any of them as decoration.
+   Every text pair here passes WCAG AA (4.5:1 or better). */
 :root {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-2: #edf4f4;
-  --line: #d8e1e1;
-  --fg: #14201f;
-  --muted: #54636a;
-  --brand: #0d5563;
-  --brand-hover: #0a424d;
-  --brand-soft: #d9e8ea;
+  --bg: #fcf9f5;          /* warm white page */
+  --surface: #fcf9f5;
+  --surface-2: #f4ece1;   /* light oak panels and hover */
+  --line: #e6dacb;
+  --fg: #2b1d13;          /* espresso text */
+  --muted: #6b5747;
+  --brand: #9c4a1a;       /* orange-brown wood, buttons and links */
+  --brand-hover: #813c14;
+  --brand-soft: #f3e2d2;
   --brand-fg: #ffffff;
-  --hero: #0d5563;
+  --hero: #5a341e;        /* walnut block */
+  --hero-text-muted: #ecd3bd;
+  --hero-panel: #4f2d19;
+  /* Faint grain lines that run along the walnut block, like a wood board. */
+  --hero-grain: repeating-linear-gradient(178deg,
+    #5a341e 0 7px, #643b22 7px 9px, #5a341e 9px 17px, #4f2d19 17px 18px,
+    #5a341e 18px 27px, #5f3720 27px 31px, #5a341e 31px 40px);
   --mark: #fff8d9;
   --mark-edge: #e5b700;
   --fam-home: #257de0;
@@ -36,17 +45,22 @@
 }
 
 .dark {
-  --bg: #11191b;
-  --surface: #11191b;
-  --surface-2: #1a2528;
-  --line: #2e3c40;
-  --fg: #eceeec;
-  --muted: #a3aaaf;
-  --brand: #8ad0dc;
-  --brand-hover: #b0e2ea;
-  --brand-soft: #24373c;
-  --brand-fg: #0b1f24;
-  --hero: #0f3d48;
+  --bg: #1c1b1a;          /* dark gray, a touch warm */
+  --surface: #1c1b1a;
+  --surface-2: #272523;
+  --line: #3b3734;
+  --fg: #eeeae6;
+  --muted: #aba49d;
+  --brand: #e3a06b;       /* light wood, so it reads on dark gray */
+  --brand-hover: #ecb78b;
+  --brand-soft: #3b2d22;
+  --brand-fg: #26170c;
+  --hero: #4a2b19;
+  --hero-text-muted: #e6cbb4;
+  --hero-panel: #402514;
+  --hero-grain: repeating-linear-gradient(178deg,
+    #4a2b19 0 7px, #53321e 7px 9px, #4a2b19 9px 17px, #402514 17px 18px,
+    #4a2b19 18px 27px, #4e2e1b 27px 31px, #4a2b19 31px 40px);
   --mark: #2b2a17;
   --mark-edge: #c9a21a;
   --fam-home: #338ced;
@@ -102,14 +116,16 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; }
 h1, h2, h3 { text-wrap: balance; }
 button, a { touch-action: manipulation; }
 
-/* Teal block. It re-points the text tokens, so anything placed inside stays readable. */
+/* Walnut block. It re-points the text tokens, so anything placed inside stays readable. */
 .hero {
-  --fg: #ffffff; --muted: #c3dde2; --line: #ffffff33; --surface: #0a424d; --bg: #0a424d; --danger: #ffb9a8;
-  color: var(--fg); background: var(--hero);
+  --fg: #ffffff; --muted: var(--hero-text-muted); --line: #ffffff33;
+  --surface: var(--hero-panel); --bg: var(--hero-panel); --danger: #ffb9a8;
+  color: var(--fg); background-color: var(--hero); background-image: var(--hero-grain);
 }
-/* Runs the block to both edges of its column's container. */
+/* Runs the block (grain included) to both edges of its column's container. */
 .hero-bleed {
-  box-shadow: 0 0 0 100vmax var(--hero); clip-path: inset(0 -100vmax);
+  border-image: var(--hero-grain) fill 0 / 0 / 0 100vmax;
+  clip-path: inset(0 -100vmax);
 }
 
 /* Expenses the assistant is showing as evidence. The only place this tint is used. */
