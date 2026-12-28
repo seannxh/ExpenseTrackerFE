@@ -39,6 +39,16 @@ export const monthName = (key: string, month: 'long' | 'short' = 'long') => {
 export const inMonth = (list: Expense[], key: string, throughDay = 31) =>
   list.filter((e) => e.date.slice(0, 7) === key && Number(e.date.slice(8, 10)) <= throughDay);
 
+export type MonthNet = { moneyIn: number; spent: number; net: number };
+
+/** What a month did to the user's savings: money received minus net spending. Refunds are already off spending. */
+export const monthNet = (list: Expense[], key: string, throughDay = 31): MonthNet => {
+  const rows = inMonth(list, key, throughDay);
+  const moneyIn = sumIncome(rows);
+  const spent = sum(rows);
+  return { moneyIn, spent, net: moneyIn - spent };
+};
+
 /** Last day to count in a month: today for the current month, the end for past ones. */
 export const lastCountedDay = (key: string, now = new Date()) => (key === monthKey(now) ? now.getDate() : daysIn(key));
 

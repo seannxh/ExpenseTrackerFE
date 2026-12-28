@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { byCategory, sum, sumIncome } from './analytics';
+import { byCategory, monthNet, sum, sumIncome } from './analytics';
 
 const row = (amount: number, category: string, kind?: 'EXPENSE' | 'REFUND' | 'INCOME') => ({ title: 'x', date: '2026-12-01', amount, category, kind });
 
@@ -18,4 +18,10 @@ it('keeps income out of spending and adds it up on its own', () => {
   expect(sum(list)).toBe(40);
   expect(sumIncome(list)).toBe(2015);
   expect(byCategory(list)).toEqual([{ name: 'Groceries', value: 40 }]);
+});
+
+it('works out a month’s net: income minus spending after refunds', () => {
+  const list = [row(100, 'Clothing'), row(30, 'Clothing', 'REFUND'), row(500, 'Paycheck', 'INCOME'),
+    { ...row(999, 'Rent'), date: '2026-11-30' }];
+  expect(monthNet(list, '2026-12')).toEqual({ moneyIn: 500, spent: 70, net: 430 });
 });
