@@ -5,17 +5,17 @@
  */
 export const SITE = {
   /** Legal name of the person or company that runs Ledgerly, e.g. "Jane Doe" or "Ledgerly LLC". */
-  ownerName: null as string | null,
+  ownerName: 'Ledgerly.ai' as string | null,
   /** Where people write with privacy questions or deletion requests. */
-  contactEmail: null as string | null,
+  contactEmail: 'ledgerlyai@ledgerly.com' as string | null,
   /** The day the privacy policy takes effect, written out, e.g. "January 15, 2027". */
-  privacyEffectiveDate: null as string | null,
+  privacyEffectiveDate: 'December 28, 2026' as string | null,
   /** The company that sends Ledgerly's emails (password resets), e.g. "Amazon SES". */
-  emailProvider: null as string | null,
+  emailProvider: 'Gmail' as string | null,
   /** The company that hosts the database, e.g. "Amazon Web Services". */
-  databaseHost: null as string | null,
+  databaseHost: 'Neon' as string | null,
   /** The youngest age allowed to use Ledgerly, e.g. "13" or "18". */
-  minimumAge: null as string | null,
+  minimumAge: '16' as string | null,
 };
 
 export const siteHasBlanks = Object.values(SITE).some((v) => v === null);
