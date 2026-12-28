@@ -1,12 +1,60 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Bot, MessageCircle, SendHorizontal, Sparkles, X } from 'lucide-react';
-import { sendChatMessage } from '../services/chatAiService';
+import { Bot, Check, MessageCircle, SendHorizontal, Sparkles, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { sendChatMessage, type ChatTurn, type DraftExpense } from '../services/chatAiService';
+import { createExpense } from '../services/expenseService';
+import { useExpenses } from '../lib/expenses-context';
+import { getApiMessage } from '../lib/errors';
 import { cn } from '../lib/utils';
 
-type Msg = { role: 'user' | 'assistant'; content: string };
+type DraftStatus = 'pending' | 'saving' | 'saved' | 'cancelled';
+type Msg = { role: 'user' | 'assistant'; content: string; draft?: { expense: DraftExpense; status: DraftStatus } };
 
-const GREETING: Msg[] = [{ role: 'assistant', content: 'Hi! Ask me anything about your spending or how to use the app.' }];
-const SUGGESTIONS = ['How can I spend less on food?', 'Give me a simple budgeting tip', 'What is the 50/30/20 rule?'];
+const GREETING: Msg[] = [{
+  role: 'assistant',
+  content: 'Hi! I can look up your spending, summarize it, and log new expenses for you. Try "How much did I spend on food this month?" or "I spent $12 on lunch."',
+}];
+const SUGGESTIONS = ['How much did I spend this month?', 'What are my biggest categories?', 'I spent $12 on lunch today'];
+const MAX_HISTORY = 10;
+
+const money = (n: number) => n.toLocaleString(undefined, { style: 'currency', currency: 'USD' });
+const prettyDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+
+/** Confirm card for an expense the assistant drafted. Nothing is saved until Confirm is tapped. */
+function DraftCard({ draft, onConfirm, onCancel }: {
+  draft: NonNullable<Msg['draft']>;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const { expense, status } = draft;
+  return (
+    <div className="mt-2 rounded-xl border border-line bg-surface p-3 text-sm" aria-label="Drafted expense">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="font-semibold">{expense.title}</p>
+          <p className="text-xs text-muted">{expense.category} · {prettyDate(expense.date)}</p>
+        </div>
+        <p className="font-semibold tabular-nums">{money(Number(expense.amount))}</p>
+      </div>
+      {status === 'pending' || status === 'saving' ? (
+        <div className="mt-3 flex gap-2">
+          <button type="button" onClick={onConfirm} disabled={status === 'saving'}
+            className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand text-xs font-semibold text-brand-fg hover:bg-brand-hover disabled:opacity-60 cursor-pointer">
+            <Check className="h-3.5 w-3.5" /> {status === 'saving' ? 'Saving…' : 'Confirm'}
+          </button>
+          <button type="button" onClick={onCancel} disabled={status === 'saving'}
+            className="h-9 flex-1 rounded-lg border border-line text-xs font-semibold text-muted hover:text-fg disabled:opacity-60 cursor-pointer">
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <p className={cn('mt-2 text-xs font-medium', status === 'saved' ? 'text-brand' : 'text-muted')}>
+          {status === 'saved' ? 'Saved to your expenses' : 'Cancelled, nothing was saved'}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export default function ChatWidget() {
   const [open, setOpen] = useState(false);
@@ -14,6 +62,7 @@ export default function ChatWidget() {
   const [messages, setMessages] = useState<Msg[]>(GREETING);
   const [sending, setSending] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+  const { reload } = useExpenses();
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
@@ -29,17 +78,45 @@ export default function ChatWidget() {
   const send = async (text: string) => {
     const message = text.trim();
     if (!message || sending) return;
+    // Recent turns (without the greeting) so follow-ups like "yes, add it" make sense.
+    const history: ChatTurn[] = messages.slice(1).slice(-MAX_HISTORY).map(({ role, content }) => ({ role, content }));
     setMessages((m) => [...m, { role: 'user', content: message }]);
     setInput('');
     setSending(true);
     try {
-      const { reply } = await sendChatMessage(message);
-      setMessages((m) => [...m, { role: 'assistant', content: reply || 'I don’t have an answer for that yet.' }]);
+      const { reply, pendingExpense } = await sendChatMessage(message, history);
+      setMessages((m) => [...m, {
+        role: 'assistant',
+        content: reply || 'I don’t have an answer for that yet.',
+        ...(pendingExpense ? { draft: { expense: pendingExpense, status: 'pending' as const } } : {}),
+      }]);
     } catch (err) {
       console.error('[chat] error', err);
-      setMessages((m) => [...m, { role: 'assistant', content: 'Sorry, something went wrong. Please try again in a moment.' }]);
+      // e.g. the 429 "sending messages too fast" body from the rate limiter
+      const serverMsg = (err as { response?: { data?: { response?: string } } })?.response?.data?.response;
+      setMessages((m) => [...m, { role: 'assistant', content: serverMsg || 'Sorry, something went wrong. Please try again in a moment.' }]);
     } finally {
       setSending(false);
+    }
+  };
+
+  const setDraftStatus = (index: number, status: DraftStatus) =>
+    setMessages((m) => m.map((msg, i) => (i === index && msg.draft ? { ...msg, draft: { ...msg.draft, status } } : msg)));
+
+  /** The only place a chat-drafted expense gets saved: the normal create endpoint, after the user taps Confirm. */
+  const confirmDraft = async (index: number) => {
+    const draft = messages[index]?.draft;
+    if (!draft || draft.status !== 'pending') return;
+    setDraftStatus(index, 'saving');
+    try {
+      await createExpense(draft.expense);
+      setDraftStatus(index, 'saved');
+      toast.success('Expense added');
+      await reload();
+    } catch (err) {
+      console.error('[chat] save draft failed', err);
+      setDraftStatus(index, 'pending');
+      toast.error(getApiMessage(err, 'Couldn’t save that expense. Please try again.'));
     }
   };
 
@@ -66,7 +143,7 @@ export default function ChatWidget() {
               <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-soft text-brand"><Sparkles className="h-4 w-4" /></span>
               <div>
                 <p className="text-sm font-semibold leading-tight">Ledgerly Assistant</p>
-                <p className="text-xs text-muted">Ask about budgeting & spending</p>
+                <p className="text-xs text-muted">Look up, summarize & log expenses</p>
               </div>
             </div>
             <button onClick={() => setOpen(false)} aria-label="Close assistant"
@@ -82,6 +159,9 @@ export default function ChatWidget() {
                 <div className={cn('max-w-[82%] whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm leading-relaxed',
                   m.role === 'user' ? 'rounded-br-md bg-brand text-brand-fg' : 'rounded-bl-md bg-surface-2')}>
                   {m.content}
+                  {m.draft && (
+                    <DraftCard draft={m.draft} onConfirm={() => confirmDraft(i)} onCancel={() => setDraftStatus(i, 'cancelled')} />
+                  )}
                 </div>
               </div>
             ))}
@@ -107,7 +187,7 @@ export default function ChatWidget() {
 
           <form onSubmit={onSubmit} className="flex items-center gap-2 border-t border-line p-3">
             <input
-              value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask a question…" aria-label="Message"
+              value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask or log an expense…" aria-label="Message"
               className="h-10 flex-1 rounded-lg border border-line bg-surface px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/40"
             />
             <button type="submit" disabled={!input.trim() || sending} aria-label="Send"
