@@ -10,10 +10,11 @@ import { DealPhoto } from '@/features/deals/DealMedia';
 import { FOLLOW_LABEL, assetType } from './assets';
 import AssetBubble from './AssetBubble';
 import AssetForm from './AssetForm';
+import FollowListSheet from './FollowListSheet';
 import GoalsTab from './GoalsTab';
 import ProfileHighlights from './ProfileHighlights';
 import { cropPhoto } from './photos';
-import { fetchPhoto, follow, getShowcase, unfollow, uploadPhoto, type Asset, type ProfilePost, type Showcase } from './profileService';
+import { fetchPhoto, follow, getShowcase, unfollow, uploadPhoto, type Asset, type FollowListKind, type ProfilePost, type Showcase } from './profileService';
 
 type Tab = 'posts' | 'assets' | 'goals' | 'comments';
 
@@ -27,6 +28,7 @@ export default function ProfilePage() {
   const [open, setOpen] = useState<{ kind: 'post'; post: ProfilePost } | { kind: 'asset'; asset: Asset } | null>(null);
   const [busy, setBusy] = useState(false);
   const [photoKey, setPhotoKey] = useState(0);
+  const [peopleList, setPeopleList] = useState<FollowListKind | null>(null);
 
   const load = async (signal?: AbortSignal) => {
     try {
@@ -40,6 +42,7 @@ export default function ProfilePage() {
     const c = new AbortController();
     setData(null);
     setTab('posts');
+    setPeopleList(null);
     load(c.signal);
     return () => c.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -113,8 +116,8 @@ export default function ProfilePage() {
 
           {data.visible && (
             <dl className="mt-5 grid grid-cols-3 gap-2 text-center sm:grid-cols-5">
-              <Stat label="Followers" value={String(data.followers ?? 0)} />
-              <Stat label="Following" value={String(data.following ?? 0)} />
+              <Stat label="Followers" value={String(data.followers ?? 0)} onClick={() => setPeopleList('followers')} />
+              <Stat label="Following" value={String(data.following ?? 0)} onClick={() => setPeopleList('following')} />
               <Stat label="Posts" value={String(data.posts?.length ?? 0)} />
               {data.percentSaved != null && <Stat label="Saved this month" value={`${data.percentSaved}%`} highlight />}
               {data.netWorth != null && <Stat label="Net worth" value={formatMoneyShort(data.netWorth)} />}
@@ -207,6 +210,7 @@ export default function ProfilePage() {
           </div>
         )}
       </Sheet>
+      <FollowListSheet username={data.username} kind={data.visible ? peopleList : null} onClose={() => setPeopleList(null)} />
     </div>
   );
 }
@@ -276,11 +280,18 @@ function Avatar({ data, self, photoKey, onPick }: { data: Showcase; self: boolea
   );
 }
 
-function Stat({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
-  return (
-    <div className="rounded-2xl bg-surface-2 px-2 py-3">
+function Stat({ label, value, highlight, onClick }: { label: string; value: string; highlight?: boolean; onClick?: () => void }) {
+  const body = (
+    <>
       <dd className={cn('text-xl font-extrabold tabular-nums', highlight && 'text-success')}>{value}</dd>
       <dt className="text-xs text-muted">{label}</dt>
+    </>
+  );
+  if (!onClick) return <div className="rounded-2xl bg-surface-2 px-2 py-3">{body}</div>;
+  return (
+    <div className="rounded-2xl bg-surface-2">
+      <button type="button" onClick={onClick} aria-label={`${value} ${label}, show the list`}
+        className="w-full rounded-2xl px-2 py-3 hover:bg-line/40 cursor-pointer">{body}</button>
     </div>
   );
 }

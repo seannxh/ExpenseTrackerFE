@@ -154,6 +154,14 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (path === 'watched-items' && method === 'get') return ok([]); // watching needs the real backend
   if (path === 'chat') return ok(reply(body.message), 500);
   // A made-up profile with a few assets, so the Profile page has something to show.
+  // Made-up people for the Followers and Following lists on the demo profile.
+  const followList = path.match(/^people\/sam_rivera\/(followers|following)$/)?.[1];
+  if (followList) {
+    const people = followList === 'followers'
+      ? [{ username: 'maya_saves', iFollow: true }, { username: 'devon_budgets', iFollow: false }, { username: 'priya_k', iFollow: true }]
+      : [{ username: 'maya_saves', iFollow: true }, { username: 'priya_k', iFollow: true }];
+    return ok({ people, page: 0, last: true });
+  }
   if (path === 'people/sam_rivera/showcase') {
     return ok({ username: 'sam_rivera', followStatus: 'SELF', visible: true, netWorth: netWorth().netWorth, assets: db.assets,
       posts: DEMO_POSTS, comments: [], privacy: db.privacy, followers: 128, following: 96, percentSaved: 22,
