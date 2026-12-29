@@ -70,9 +70,9 @@ function Frame() {
     <div className="flex min-h-full flex-col overflow-x-clip xl:pr-[400px]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-bg focus:p-3">Skip to content</a>
       <header className="sticky top-0 z-20 border-b border-line bg-bg">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-x-10 px-4 sm:h-18 sm:px-8">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-x-6 px-4 sm:h-18 sm:px-8 2xl:gap-x-10">
           <Logo />
-          <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">
+          <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:max-2xl:gap-4 2xl:gap-9">
             {PRIMARY.map(({ to, label }) => (
               <NavLink key={to} to={to} className={({ isActive }) => cn('flex h-18 shrink-0 items-center whitespace-nowrap border-b-[3px] text-[15px]', isActive ? 'border-brand font-semibold text-brand' : 'border-transparent text-muted hover:text-fg')}>
                 {label}{badge(to)}
@@ -87,19 +87,28 @@ function Frame() {
                   {MORE.map(({ to, label }) => (
                     <NavLink key={to} to={to} role="menuitem" className={({ isActive }) => cn('block px-4 py-2.5 text-[15px] hover:bg-surface-2', isActive ? 'font-semibold text-brand' : 'text-fg')}>{label}</NavLink>
                   ))}
+                  {/* Below 2xl the bar has no room for these two, so they live here. */}
+                  <div className="mt-1 border-t border-line pt-1 2xl:hidden">
+                    <button type="button" role="menuitem" onClick={toggle} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-[15px] hover:bg-surface-2 cursor-pointer">
+                      {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+                    </button>
+                    <button type="button" role="menuitem" onClick={handleSignOut} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-[15px] hover:bg-surface-2 cursor-pointer">
+                      <LogOut className="h-4 w-4" aria-hidden /> Sign out
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
           </nav>
           <div className="ml-auto flex items-center gap-1">
-            <button onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className={cn(icon, 'max-sm:hidden')}>{theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}</button>
-            <button onClick={handleSignOut} aria-label="Sign out" title="Sign out" className={cn(icon, 'max-sm:hidden')}><LogOut className="h-[18px] w-[18px]" /></button>
+            <button onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className={cn(icon, 'max-sm:hidden lg:max-2xl:hidden')}>{theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}</button>
+            <button onClick={handleSignOut} aria-label="Sign out" title="Sign out" className={cn(icon, 'max-sm:hidden lg:max-2xl:hidden')}><LogOut className="h-[18px] w-[18px]" /></button>
             <label title="Scan a receipt" className={cn(icon, 'focus-within:outline-2 focus-within:outline-brand', scanning && 'pointer-events-none')}>
               {scanning ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Camera className="h-5 w-5" aria-hidden />}
               <span className="sr-only">{scanning ? 'Reading your receipt' : 'Scan a receipt'}</span>
               <input type="file" accept="image/*" disabled={scanning} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { navigate('/dashboard'); scan(f); } }} />
             </label>
-            <Button onClick={openAdd} className="ml-2 whitespace-nowrap"><Plus className="h-4 w-4" aria-hidden /> <span>Add<span className="hidden sm:inline"> expense</span></span></Button>
+            <Button onClick={openAdd} className="ml-2 whitespace-nowrap"><Plus className="h-4 w-4" aria-hidden /> <span>Add<span className="hidden sm:inline lg:max-2xl:hidden"> expense</span></span></Button>
             <button type="button" onClick={() => setMenuOpen((o) => !o)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="mobile-nav" className={cn(icon, 'ml-1 lg:hidden')}>
               {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>

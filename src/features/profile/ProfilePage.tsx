@@ -11,6 +11,7 @@ import { FOLLOW_LABEL, assetType } from './assets';
 import AssetBubble from './AssetBubble';
 import AssetForm from './AssetForm';
 import GoalsTab from './GoalsTab';
+import ProfileHighlights from './ProfileHighlights';
 import { cropPhoto } from './photos';
 import { fetchPhoto, follow, getShowcase, unfollow, uploadPhoto, type Asset, type ProfilePost, type Showcase } from './profileService';
 
@@ -141,6 +142,7 @@ export default function ProfilePage() {
         </Card>
       ) : (
         <>
+          {self && <ProfileHighlights goals={data.goals ?? []} onOpenGoals={() => setTab('goals')} />}
           <div role="tablist" className="sticky top-16 z-10 mt-6 flex gap-1 border-b border-line bg-bg sm:top-18">
             {tabs.filter((t) => t.show).map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}

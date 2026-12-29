@@ -5,17 +5,8 @@ import { Button, Card, Input, Sheet } from '@/shared/ui';
 import { getApiMessage, getFieldErrors } from '@/shared/errors';
 import { cn, formatMoney } from '@/shared/utils';
 import GoalArt, { PRESETS } from './GoalArt';
+import { countdownText } from './goalText';
 import { createGoal, deleteGoal, updateGoal, type Goal } from './profileService';
-
-/** When they'll get there, in words that keep them going. */
-export function countdownText(g: Goal) {
-  if (g.achievedAt || g.percent >= 100) return 'You did it. This one’s yours.';
-  if (g.daysToGo == null) return 'Save a little each month and we’ll tell you when you can get it.';
-  if (g.daysToGo <= 31) return `Almost there. At this pace it’s yours in ${g.daysToGo} days.`;
-  if (g.daysToGo <= 365) return `At this pace you can afford it in ${g.daysToGo} days. Keep going.`;
-  const years = (g.daysToGo / 365).toFixed(1);
-  return `At this pace it’s about ${years} years away. Saving a bit more each month brings it closer.`;
-}
 
 /** Your savings goals with progress bars and a countdown. Only you see this tab. */
 export default function GoalsTab({ goals, onChange }: { goals: Goal[]; onChange: () => void }) {
