@@ -24,6 +24,7 @@ const PRIMARY = [
   { to: '/messages', label: 'Messages' },
 ] as const;
 const MORE = [
+  { to: '/profile', label: 'Profile' },
   { to: '/price-watch', label: 'Price watch' },
   { to: '/settings', label: 'Settings' },
 ] as const;

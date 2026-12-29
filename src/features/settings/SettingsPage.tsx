@@ -8,6 +8,7 @@ import { useExpenses } from '@/features/expenses/expenses-context';
 import BankSection from '@/features/bank/BankSection';
 import UsernameSection from '@/features/social/UsernameSection';
 import AlertsSection from '@/features/alerts/AlertsSection';
+import PrivacySection from '@/features/profile/PrivacySection';
 import { useProfile } from './profile';
 import { getApiMessage, getFieldErrors } from '@/shared/errors';
 import { changePassword, deleteUser, logoutRemote, signout, updateUser } from '@/features/auth/authService';
@@ -215,6 +216,7 @@ export default function SettingsPage() {
       <TakeHomeSection />
       <BankSection />
       <AlertsSection />
+      <PrivacySection />
       <PasswordSection />
       <SessionSection />
       <Section title="Privacy" description="What Ledgerly collects, who it’s shared with, and your choices.">
