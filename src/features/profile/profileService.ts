@@ -86,3 +86,12 @@ export const getPrivacy = async () => (await API.get<Privacy>('profile/privacy')
 export const updatePrivacy = async (p: Partial<Privacy>) => (await API.put<Privacy>('profile/privacy', p)).data;
 export const updatePhotos = async (p: { avatarUrl?: string; backgroundUrl?: string }) =>
   (await API.put<Showcase>('profile/photos', p)).data;
+
+/** One person in a followers or following list; iFollow says whether you follow them. */
+export type FollowPerson = { username: string; iFollow: boolean };
+export type FollowList = { people: FollowPerson[]; page: number; last: boolean };
+export type FollowListKind = 'followers' | 'following';
+
+/** 50 people a page. The server only answers for your own profile or someone you follow each other with. */
+export const getFollowList = async (username: string, kind: FollowListKind, page = 0, signal?: AbortSignal) =>
+  (await API.get<FollowList>(`people/${at(username)}/${kind}`, { params: { page }, signal })).data;
