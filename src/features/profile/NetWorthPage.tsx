@@ -10,17 +10,33 @@ import { openPlaid } from '@/features/bank/plaidLink';
 import AssetBubble from './AssetBubble';
 import AssetForm from './AssetForm';
 import EstimateNote from './EstimateNote';
-import { getAssets, syncAssets, type NetWorth } from './profileService';
+import { getAssets, refreshCrypto, syncAssets, type NetWorth } from './profileService';
+import { getSessionUser } from '@/features/auth/session';
+import { readSaved, writeSaved } from '@/shared/savedNumbers';
+import { isDemo } from '@/demo/flag';
 
 /** Everything you own and owe in one place: add by hand, or link a 401k, Roth IRA or brokerage through Plaid. */
 export default function NetWorthPage() {
-  const [worth, setWorth] = useState<NetWorth | null>(null);
+  const email = getSessionUser()?.email;
+  // The last net worth this device loaded shows at once; fresh numbers replace it when they arrive.
+  const [saved] = useState(() => (isDemo ? null : readSaved<NetWorth>('netWorth', email)));
+  const [worth, setWorthState] = useState<NetWorth | null>(saved?.data ?? null);
+  const [savedAt, setSavedAt] = useState<string | null>(saved?.at ?? null);
+  const setWorth = (w: NetWorth) => {
+    setWorthState(w);
+    setSavedAt(null);
+    if (!isDemo) writeSaved('netWorth', email, w);
+  };
   const [plaidOn, setPlaidOn] = useState(false);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState<'link' | 'sync' | null>(null);
   const [synced, setSynced] = useState(false);
 
-  const load = () => getAssets().then(setWorth).catch(() => toast.error('Couldn’t load your net worth.'));
+  // Saved values first (fast), then crypto at today's prices if there's any.
+  const load = () => getAssets().then((w) => {
+    setWorth(w);
+    if (w.assets.some((a) => a.type === 'CRYPTO')) refreshCrypto().then(setWorth).catch(() => {});
+  }).catch(() => toast.error('Couldn’t load your net worth.'));
   useEffect(() => {
     load();
     getBankStatus().then((s) => setPlaidOn(s.enabled)).catch(() => setPlaidOn(false));
@@ -61,6 +77,7 @@ export default function NetWorthPage() {
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">Net worth</h1>
           <p className="mt-1 text-sm text-muted">Your assets minus your loans and cards.</p>
+          {savedAt && <p role="status" className="mt-1 text-xs text-muted">Showing numbers from {new Date(savedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} while the latest load.</p>}
         </div>
         <Button onClick={() => setAdding(true)}><Plus className="h-4 w-4" aria-hidden /> Add</Button>
       </div>

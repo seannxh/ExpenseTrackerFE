@@ -64,6 +64,8 @@ export const updateAsset = async (id: number, a: AssetInput) => (await API.put<A
 export const deleteAsset = async (id: number) => { await API.delete(`assets/${id}`); };
 /** Pulls in balances from linked banks, 401k, Roth IRA and brokerage accounts. */
 export const syncAssets = async () => (await API.post<NetWorth>('assets/sync')).data;
+/** Re-reads crypto wallets and prices; slower, so the page calls it after showing saved values. */
+export const refreshCrypto = async () => (await API.post<NetWorth>('assets/crypto/refresh')).data;
 export const revalueAsset = async (id: number) => (await API.post<Revalue>(`assets/${id}/revalue`)).data;
 /** Uploads a profile picture or cover photo (already shrunk in the browser). */
 export const uploadPhoto = async (kind: 'avatar' | 'cover', image: Blob) => {

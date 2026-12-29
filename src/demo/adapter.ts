@@ -183,7 +183,7 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   }
   if (photoOf && demoPhotos.has(Number(photoOf))) return ok(demoPhotos.get(Number(photoOf)));
   if (path === 'assets' && method === 'get') return ok(netWorth());
-  if (path === 'assets/sync') return ok(netWorth());
+  if (path === 'assets/sync' || path === 'assets/crypto/refresh') return ok(netWorth());
   if (path === 'assets' && method === 'post') { const a = { ...body, id: nextId++ }; db.assets.push(withEquity(a)); return ok(withEquity(a)); }
   const assetId = path.match(/^assets\/(\d+)$/)?.[1];
   if (assetId && method === 'put') { const a = withEquity({ ...body, id: Number(assetId) }); db.assets = db.assets.map((x) => (x.id === a.id ? a : x)); return ok(a); }
