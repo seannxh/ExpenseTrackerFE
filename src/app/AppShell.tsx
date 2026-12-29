@@ -1,6 +1,6 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Camera, Loader2, LogOut, Moon, Plus, Sun } from 'lucide-react';
+import { Camera, ChevronDown, Loader2, LogOut, Menu, Moon, Plus, Sun, X } from 'lucide-react';
 import { Logo } from '@/shared/Logo';
 import { PageLoader } from '@/shared/PageLoader';
 import { Footer } from '@/shared/Footer';
@@ -14,15 +14,20 @@ import { logoutRemote, signout } from '@/features/auth/authService';
 import { cn } from '@/shared/utils';
 import { Badge, UnreadProvider, useUnread } from '@/features/social/useUnread';
 
-const NAV = [
+// The first links sit in the bar; the rest go under "More" so the bar never
+// needs to scroll. On small screens every link lives in the menu button.
+const PRIMARY = [
   { to: '/dashboard', label: 'Overview' },
   { to: '/transactions', label: 'Transactions' },
   { to: '/deals', label: 'Deals' },
   { to: '/friends', label: 'Friends' },
   { to: '/messages', label: 'Messages' },
+] as const;
+const MORE = [
   { to: '/price-watch', label: 'Price watch' },
   { to: '/settings', label: 'Settings' },
 ] as const;
+const NAV = [...PRIMARY, ...MORE];
 
 function Frame() {
   const [assistantOpen, setAssistantOpen] = useState(false);
@@ -31,7 +36,25 @@ function Frame() {
   const navigate = useNavigate();
   const unread = useUnread();
   const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { window.scrollTo(0, 0); setMenuOpen(false); setMoreOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const close = (e: MouseEvent) => { if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMoreOpen(false); };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+  }, [moreOpen]);
+  const badge = (to: string) => (
+    <>
+      {to === '/friends' && <Badge count={unread.friendRequests} label="friend requests" />}
+      {to === '/messages' && <Badge count={unread.messages} label="unread messages" />}
+    </>
+  );
+  const moreActive = MORE.some(({ to }) => pathname.startsWith(to));
   usePageTitle(pathname);
 
   const handleSignOut = async () => {
@@ -45,18 +68,28 @@ function Frame() {
     <div className="min-h-full xl:pr-[400px]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-bg focus:p-3">Skip to content</a>
       <header className="sticky top-0 z-20 border-b border-line bg-bg">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-8 px-4 sm:h-18 sm:flex-nowrap sm:px-8">
-          <div className="flex h-14 items-center"><Logo /></div>
-          <nav aria-label="Main" className="order-last flex w-full gap-6 overflow-x-auto sm:order-none sm:w-auto">
-            {NAV.map(({ to, label }) => (
-              <NavLink key={to} to={to} className={({ isActive }) => cn('flex h-11 shrink-0 items-center border-b-[3px] text-[15px] sm:h-18', isActive ? 'border-brand font-semibold text-brand' : 'border-transparent text-muted hover:text-fg')}>
-                {label}
-                {to === '/friends' && <Badge count={unread.friendRequests} label="friend requests" />}
-                {to === '/messages' && <Badge count={unread.messages} label="unread messages" />}
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-x-10 px-4 sm:h-18 sm:px-8">
+          <Logo />
+          <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">
+            {PRIMARY.map(({ to, label }) => (
+              <NavLink key={to} to={to} className={({ isActive }) => cn('flex h-18 shrink-0 items-center whitespace-nowrap border-b-[3px] text-[15px]', isActive ? 'border-brand font-semibold text-brand' : 'border-transparent text-muted hover:text-fg')}>
+                {label}{badge(to)}
               </NavLink>
             ))}
+            <div ref={moreRef} className="relative">
+              <button type="button" aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)} className={cn('flex h-18 items-center gap-1 border-b-[3px] text-[15px] cursor-pointer', moreActive ? 'border-brand font-semibold text-brand' : 'border-transparent text-muted hover:text-fg')}>
+                More <ChevronDown className={cn('h-4 w-4 transition-transform', moreOpen && 'rotate-180')} aria-hidden />
+              </button>
+              {moreOpen && (
+                <div role="menu" className="absolute left-0 top-full z-30 mt-1 min-w-44 rounded-md border border-line bg-bg py-1 shadow-lg">
+                  {MORE.map(({ to, label }) => (
+                    <NavLink key={to} to={to} role="menuitem" className={({ isActive }) => cn('block px-4 py-2.5 text-[15px] hover:bg-surface-2', isActive ? 'font-semibold text-brand' : 'text-fg')}>{label}</NavLink>
+                  ))}
+                </div>
+              )}
+            </div>
           </nav>
-          <div className="ml-auto flex items-center">
+          <div className="ml-auto flex items-center gap-1">
             <button onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className={icon}>{theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}</button>
             <button onClick={handleSignOut} aria-label="Sign out" title="Sign out" className={icon}><LogOut className="h-[18px] w-[18px]" /></button>
             <label title="Scan a receipt" className={cn(icon, 'focus-within:outline-2 focus-within:outline-brand', scanning && 'pointer-events-none')}>
@@ -65,8 +98,20 @@ function Frame() {
               <input type="file" accept="image/*" disabled={scanning} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { navigate('/dashboard'); scan(f); } }} />
             </label>
             <Button onClick={openAdd} className="ml-2 whitespace-nowrap"><Plus className="h-4 w-4" aria-hidden /> <span>Add<span className="hidden sm:inline"> expense</span></span></Button>
+            <button type="button" onClick={() => setMenuOpen((o) => !o)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="mobile-nav" className={cn(icon, 'ml-1 lg:hidden')}>
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
           </div>
         </div>
+        {menuOpen && (
+          <nav id="mobile-nav" aria-label="Main" className="border-t border-line px-4 py-2 sm:px-8 lg:hidden">
+            {NAV.map(({ to, label }) => (
+              <NavLink key={to} to={to} className={({ isActive }) => cn('flex items-center rounded-md px-3 py-3 text-[15px] hover:bg-surface-2', isActive ? 'font-semibold text-brand' : 'text-fg')}>
+                {label}{badge(to)}
+              </NavLink>
+            ))}
+          </nav>
+        )}
       </header>
 
       <main id="main" className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-8"><Suspense fallback={<PageLoader />}><Outlet /></Suspense></main>
