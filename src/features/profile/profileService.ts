@@ -123,3 +123,9 @@ export const removeAssetPhoto = async (id: number) => (await API.delete<Asset>(`
 /** Without a username it's your own asset; with one, it's someone's profile and follows the asset's sharing rule. */
 export const fetchAssetPhoto = async (id: number, username?: string) =>
   (await API.get<Blob>(username ? `people/${at(username)}/assets/${id}/image` : `assets/${id}/image`, { responseType: 'blob' })).data;
+
+/** One day's net worth, saved on the server for the chart. */
+export type NetWorthPoint = { day: string; owned: number; owed: number; net: number };
+export type HistoryRange = 'month' | 'year' | 'all';
+export const getNetWorthHistory = async (range: HistoryRange, signal?: AbortSignal) =>
+  (await API.get<NetWorthPoint[]>('assets/history', { params: { range }, signal })).data;

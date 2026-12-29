@@ -10,6 +10,7 @@ import { openPlaid } from '@/features/bank/plaidLink';
 import AssetBubble from './AssetBubble';
 import AssetForm from './AssetForm';
 import EstimateNote from './EstimateNote';
+import NetWorthChart from './NetWorthChart';
 import { getAssets, refreshCrypto, syncAssets, type NetWorth } from './profileService';
 import { getSessionUser } from '@/features/auth/session';
 import { readSaved, writeSaved } from '@/shared/savedNumbers';
@@ -91,6 +92,8 @@ export default function NetWorthPage() {
         </div>
         <EstimateNote className="mt-5" text="These figures are estimates, not exact values. Home values are automated estimates, linked balances can lag by a day, and anything you type in is only as current as your last edit." />
       </Card>
+
+      <NetWorthChart refreshKey={savedAt ? null : worth.netWorth} />
 
       {plaidOn && (
         <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
