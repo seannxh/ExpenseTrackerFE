@@ -1,4 +1,5 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { installGetCache } from '@/shared/getCache';
 import { clearSession, markSignedIn } from './session';
 import { isDemo } from '@/demo/flag';
 
@@ -20,6 +21,9 @@ export const API = axios.create({
   xsrfCookieName: 'XSRF-TOKEN',
   xsrfHeaderName: 'X-XSRF-TOKEN',
 });
+
+/** Short GET cache: revisiting a tab is instant. Cleared by any change, a 401 and signing out. */
+export const getCache = installGetCache(API);
 
 /** -------- Types -------- */
 /** Sign-in endpoints answer with who signed in; the IDs themselves stay in cookies. */
@@ -148,6 +152,7 @@ export const logoutRemote = async (allDevices = false) => {
 };
 
 export const signout = () => {
+  getCache.clear();
   // Clear only session data: preferences such as the theme should survive signing out.
   clearSession();
   sessionStorage.clear();
