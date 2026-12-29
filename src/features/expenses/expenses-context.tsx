@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { createExpense, deleteExpense, getExpenses, type Expense } from './expenseService';
+import { createExpense, deleteExpense, getExpensesInRange, hasExpensesBefore, type Expense } from './expenseService';
+import { firstDayOf, firstLoadFrom, lastDayOf, mergeById } from './expenseWindow';
 import { ConfirmDialog } from '@/shared/ui';
 import ExpenseSheet from './ExpenseSheet';
 import { useProfile } from '@/features/settings/profile';
@@ -9,8 +10,9 @@ import { getSessionUser } from '@/features/auth/session';
 import { getApiMessage, getStatus } from '@/shared/errors';
 import { getBudgets, importExpenses, saveBudget, scanReceipt, type Budget, type NewExpense } from './moneyService';
 import { budgetStatus } from '@/features/assistant/insights';
-import { monthKey } from '@/shared/analytics';
+import { monthKey, shiftMonth } from '@/shared/analytics';
 import { formatMoney } from '@/shared/utils';
+import { roundMoney } from '@/shared/money';
 import ImportSheet from '@/features/import/ImportSheet';
 import { useBank, type Bank } from '@/features/bank/useBank';
 import { isDemo } from '@/demo/flag';
@@ -21,10 +23,18 @@ export type Marks = { label: string; ids: number[]; evidence?: boolean };
 type Ctx = {
   marks: Marks | null;
   setMarks: (m: Marks | null) => void;
+  /** Expenses from `loadedFrom` on. Older months load on request. */
   expenses: Expense[];
   loading: boolean;
   error: string;
   reload: () => Promise<void>;
+  /** 'yyyy-MM' of the earliest month in `expenses`. */
+  loadedFrom: string;
+  /** True when there are expenses older than `loadedFrom` that haven't been loaded. */
+  hasEarlier: boolean;
+  loadingEarlier: boolean;
+  /** Loads every month from `month` ('yyyy-MM') up to what is already loaded. */
+  showFrom: (month: string) => Promise<void>;
   bank: Bank;
   budgets: Budget[];
   /** Resolves to false when it couldn't be saved (the user has already been told). */
@@ -47,7 +57,7 @@ export const useExpenses = () => {
   return ctx;
 };
 
-const normalize = (e: Expense): Expense => ({ ...e, amount: Number(e.amount), title: e.title ?? '', category: e.category || 'Other' });
+const normalize = (e: Expense): Expense => ({ ...e, amount: roundMoney(Number(e.amount)), title: e.title ?? '', category: e.category || 'Other' });
 
 export function ExpensesProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
@@ -68,11 +78,22 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     try { return Number(localStorage.getItem(cacheKey) ?? localStorage.getItem('takeHome')) || 0; } catch { return 0; }
   });
 
+  const [loadedFrom, setLoadedFrom] = useState(firstLoadFrom);
+  const fromRef = useRef(loadedFrom); // read by load() without making it change identity
+  const [hasEarlier, setHasEarlier] = useState(false);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
+
+  const checkEarlier = useCallback((month: string, signal?: AbortSignal) => {
+    hasExpensesBefore(firstDayOf(month), signal).then(setHasEarlier, () => setHasEarlier(false));
+  }, []);
+
+  /** (Re)loads every month that is showing: by default this month and the 6 before it. */
   const load = useCallback(async (signal?: AbortSignal) => {
     setError('');
     try {
-      const data = await getExpenses({ sort: 'desc' }, signal);
+      const data = await getExpensesInRange({ startDate: firstDayOf(fromRef.current) }, signal);
       setExpenses((data ?? []).map(normalize));
+      checkEarlier(fromRef.current, signal);
     } catch (err: any) {
       if (err?.name === 'CanceledError' || err?.name === 'AbortError') return;
       console.error('[expenses] load failed', err);
@@ -80,7 +101,25 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [checkEarlier]);
+
+  const showFrom = useCallback(async (month: string) => {
+    const before = fromRef.current;
+    if (month >= before) return;
+    setLoadingEarlier(true);
+    try {
+      const older = await getExpensesInRange({ startDate: firstDayOf(month), endDate: lastDayOf(shiftMonth(before, -1)) });
+      fromRef.current = month;
+      setLoadedFrom(month);
+      setExpenses((cur) => mergeById(cur, older.map(normalize)));
+      checkEarlier(month);
+    } catch (err) {
+      console.error('[expenses] loading earlier months failed', err);
+      toast.error('Couldn’t load earlier months. Check your connection and try again.');
+    } finally {
+      setLoadingEarlier(false);
+    }
+  }, [checkEarlier]);
 
   useEffect(() => {
     const c = new AbortController();
@@ -222,12 +261,14 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Ctx>(() => ({
     expenses, loading, error, takeHome, setTakeHome, marks, setMarks, budgets, setBudget, scan, scanning, bank,
+    loadedFrom, hasEarlier, loadingEarlier, showFrom,
     openImport: () => setImporting(true),
     reload: () => load(),
     openAdd: () => setSheet({ open: true, editing: null }),
     openEdit: (e) => setSheet({ open: true, editing: e }),
     askDelete: setToDelete,
-  }), [expenses, loading, error, takeHome, setTakeHome, marks, load, budgets, setBudget, scan, scanning, bank]);
+  }), [expenses, loading, error, takeHome, setTakeHome, marks, load, budgets, setBudget, scan, scanning, bank,
+    loadedFrom, hasEarlier, loadingEarlier, showFrom]);
 
   return (
     <ExpensesContext.Provider value={value}>

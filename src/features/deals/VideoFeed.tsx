@@ -21,15 +21,16 @@ type Props = {
 /** Full-screen video deals you swipe through, one at a time, with like, reply, save and share down the side. */
 export default function VideoFeed({ onClose, onReport, onBlock, reloadKey }: Props) {
   const [deals, setDeals] = useState<Deal[] | null>(null);
-  const [page, setPage] = useState(0);
+  const [cursor, setCursor] = useState<string | null>(null);
   const [last, setLast] = useState(true);
+  const loadingMore = useRef(false);
   const [replyingTo, setReplyingTo] = useState<Deal | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setDeals(null);
-    getDeals('new', '', 0, true)
-      .then((r) => { setDeals(r.content); setPage(0); setLast(r.last); })
+    getDeals('new', '', '', true)
+      .then((r) => { setDeals(r.content); setCursor(r.nextCursor); setLast(r.last || !r.nextCursor); })
       .catch((err) => { toast.error(getApiMessage(err, 'Couldn’t load videos.')); setDeals([]); });
   }, [reloadKey]);
 
@@ -44,19 +45,22 @@ export default function VideoFeed({ onClose, onReport, onBlock, reloadKey }: Pro
 
   const onScroll = useCallback(async () => {
     const el = scroller.current;
-    if (!el || last || !deals) return;
-    if (el.scrollTop + el.clientHeight * 2 >= el.scrollHeight) {
-      setLast(true); // stop repeat loads while this one runs
+    if (!el || last || !deals || !cursor || loadingMore.current) return;
+    // Fetch the next few clips while two screens are still left, so swiping never waits.
+    if (el.scrollTop + el.clientHeight * 3 >= el.scrollHeight) {
+      loadingMore.current = true;
       try {
-        const r = await getDeals('new', '', page + 1, true);
+        const r = await getDeals('new', '', cursor, true);
         setDeals((x) => [...(x ?? []), ...r.content.filter((n) => !(x ?? []).some((o) => o.id === n.id))]);
-        setPage(r.page);
-        setLast(r.last);
+        setCursor(r.nextCursor);
+        setLast(r.last || !r.nextCursor);
       } catch {
-        setLast(false);
+        /* try again on the next scroll */
+      } finally {
+        loadingMore.current = false;
       }
     }
-  }, [deals, last, page]);
+  }, [deals, last, cursor]);
 
   return (
     <div className="fixed inset-0 z-50 bg-black text-white" role="dialog" aria-modal="true" aria-label="Video deals">
