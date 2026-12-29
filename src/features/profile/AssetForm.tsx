@@ -6,7 +6,7 @@ import { cn, formatMoney } from '@/shared/utils';
 import { ASSET_TYPES, WALLET_CHAINS, assetType, canHaveLoan, isDebtType, payoffText, splitAddress } from './assets';
 import { loanToday } from './loan';
 import { UploadAssetPhoto } from './AssetPhoto';
-import { createAsset, searchCoins, updateAsset, type Asset, type AssetInput, type AssetType, type Coin, type WalletChain } from './profileService';
+import { HOME_TYPES, createAsset, searchCoins, updateAsset, type Asset, type AssetInput, type AssetType, type Coin, type HomeType, type WalletChain } from './profileService';
 
 const num = (s: string) => (s.trim() === '' ? null : Number(s));
 const str = (n: number | string | undefined | null) => (n == null ? '' : String(n));
@@ -21,7 +21,7 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
   const [f, setF] = useState({
     name: asset?.name ?? '', value: str(asset?.value), address: asset?.address ?? '', imageUrl: asset?.imageUrl ?? '',
     color: asset?.color ?? '', year: str(asset?.purchaseYear), beds: str(asset?.bedrooms), baths: str(asset?.bathrooms),
-    sqft: str(asset?.squareFeet), original: str(asset?.loanOriginal), rate: str(asset?.interestRate),
+    sqft: str(asset?.squareFeet), homeType: asset?.homeType ?? '', original: str(asset?.loanOriginal), rate: str(asset?.interestRate),
     term: str(asset?.loanTermYears), start: asset?.loanStart?.slice(0, 7) ?? '',
     balance: str(asset?.loanBalance), monthly: str(asset?.monthlyPayment), payments: str(asset?.paymentsLeft),
     qty: str(asset?.quantity), cost: str(asset?.costBasis), wallet: asset?.walletAddress ?? '',
@@ -68,7 +68,7 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
       address: null, street: home ? f.street : null, unit: home ? f.unit : null, city: home ? f.city : null,
       state: home ? f.state : null, zip: home ? f.zip : null, imageUrl: home || car ? f.imageUrl : null, color: car ? f.color : null,
       purchaseYear: num(f.year), bedrooms: home ? num(f.beds) : null, bathrooms: home ? num(f.baths) : null,
-      squareFeet: home ? num(f.sqft) : null,
+      squareFeet: home ? num(f.sqft) : null, homeType: home && f.homeType ? (f.homeType as HomeType) : null,
       loanOriginal: loanish ? num(f.original) : null, interestRate: loanish ? num(f.rate) : null,
       loanTermYears: loanish ? num(f.term) : null, loanStart: loanish && f.start ? `${f.start}-01` : null,
       loanBalance: hasLoan ? balance : null, monthlyPayment: loanish ? monthly : null, paymentsLeft: loanish ? payments : null,
@@ -171,6 +171,10 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
             <Input label="Zip code" inputMode="numeric" placeholder="77002" maxLength={10} value={f.zip} onChange={set('zip')} error={errors.zip} autoComplete="postal-code" />
           </div>
           <p className="-mt-2 text-xs text-muted">Used only for the value estimate. Nobody else ever sees it.</p>
+          <Select label="Home type" value={f.homeType} onChange={set('homeType')} error={errors.homeType}>
+            <option value="">Not sure</option>
+            {HOME_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          </Select>
           <div className="grid grid-cols-3 gap-3">
             <Input label="Bedrooms" inputMode="numeric" value={f.beds} onChange={set('beds')} error={errors.bedrooms} />
             <Input label="Bathrooms" inputMode="decimal" value={f.baths} onChange={set('baths')} error={errors.bathrooms} />
