@@ -38,7 +38,23 @@ function seed(now = new Date()): Row[] {
 }
 
 const db = { rows: seed(), profile: { id: 1, name: 'Sam Rivera', email: 'sam@example.com', oauthUser: false, createdAt: '2026-02-11T00:00:00Z', monthlyTakeHome: 3400, subscriptionAlerts: true, emailVerified: true },
-  budgets: [{ category: 'Dining Out', amount: 400 }, { category: 'Groceries', amount: 450 }] };
+  budgets: [{ category: 'Dining Out', amount: 400 }, { category: 'Groceries', amount: 450 }],
+  privacy: { photos: true, netWorth: false, spending: false, posts: true, comments: true },
+  assets: [] as DemoAsset[] };
+
+type DemoAsset = { id: number; type: string; name: string; value: number; loanBalance?: number | null; equity?: number; debt?: boolean; [k: string]: unknown };
+const isDebt = (a: DemoAsset) => a.type === 'CREDIT_CARD' || a.type === 'LOAN';
+const withEquity = (a: DemoAsset): DemoAsset => ({ ...a, debt: isDebt(a), equity: isDebt(a) ? -a.value : a.value - (a.loanBalance ?? 0) });
+db.assets = [
+  { id: 9001, type: 'CASH', name: 'Savings', value: 8200, showOnProfile: false },
+  { id: 9002, type: 'RETIREMENT', name: 'Roth IRA', value: 14350, showOnProfile: false },
+  { id: 9003, type: 'VEHICLE', name: 'Car', value: 21000, loanBalance: 9400, interestRate: 5.9, paymentsLeft: 30, showOnProfile: false },
+].map(withEquity);
+function netWorth() {
+  const owned = db.assets.filter((a) => !isDebt(a)).reduce((s, a) => s + a.value, 0);
+  const owed = db.assets.reduce((s, a) => s + (isDebt(a) ? a.value : a.loanBalance ?? 0), 0);
+  return { owned, owed, netWorth: owned - owed, assets: db.assets };
+}
 
 const GUESS: [RegExp, string][] = [
   [/coffee|lunch|dinner|breakfast|restaurant|pizza|noodle|taco|burger/, 'Dining Out'], [/grocer|market|supermarket/, 'Groceries'], [/\bgas\b|fuel/, 'Gas'],
@@ -116,6 +132,21 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (path === 'deals/review/access') return ok({ reviewer: false });
   if (path === 'watched-items' && method === 'get') return ok([]); // watching needs the real backend
   if (path === 'chat') return ok(reply(body.message), 500);
+  // A made-up profile with a few assets, so the Profile page has something to show.
+  if (path === 'people/sam_rivera/showcase') {
+    return ok({ username: 'sam_rivera', followStatus: 'SELF', visible: true, netWorth: netWorth().netWorth, assets: db.assets, posts: [], comments: [],
+      privacy: db.privacy });
+  }
+  if (path === 'assets' && method === 'get') return ok(netWorth());
+  if (path === 'assets' && method === 'post') { const a = { ...body, id: nextId++ }; db.assets.push(withEquity(a)); return ok(withEquity(a)); }
+  const assetId = path.match(/^assets\/(\d+)$/)?.[1];
+  if (assetId && method === 'put') { const a = withEquity({ ...body, id: Number(assetId) }); db.assets = db.assets.map((x) => (x.id === a.id ? a : x)); return ok(a); }
+  if (assetId && method === 'delete') { db.assets = db.assets.filter((x) => x.id !== Number(assetId)); return ok(null); }
+  if (/^assets\/\d+\/revalue$/.test(path)) {
+    const response = { data: { message: 'Home estimates need the real backend.' }, status: 503, statusText: 'Unavailable', headers: {}, config } as AxiosResponse;
+    throw new AxiosError('Not in demo', 'ERR_BAD_RESPONSE', config, null, response);
+  }
+  if (path === 'profile/privacy') { if (method === 'put') Object.assign(db.privacy, body); return ok(db.privacy); }
   if (path === 'auth/me') return ok(db.profile);
   if (path === 'alerts/subscriptions') {
     const soon = (days: number) => toISODate(new Date(Date.now() + days * 86_400_000));
