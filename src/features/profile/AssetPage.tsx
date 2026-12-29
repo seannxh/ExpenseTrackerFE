@@ -55,7 +55,7 @@ export default function AssetPage() {
         type: a.type, name: a.name, value: estimate.estimate, showOnProfile: a.showOnProfile, address: a.address,
         loanBalance: a.loanBalance, interestRate: a.interestRate, paymentsLeft: a.paymentsLeft, monthlyPayment: a.monthlyPayment,
         purchaseYear: a.purchaseYear, imageUrl: a.imageUrl, color: a.color, bedrooms: a.bedrooms, bathrooms: a.bathrooms,
-        squareFeet: a.squareFeet, loanTermYears: a.loanTermYears, loanOriginal: a.loanOriginal, loanStart: a.loanStart,
+        squareFeet: a.squareFeet, homeType: a.homeType, loanTermYears: a.loanTermYears, loanOriginal: a.loanOriginal, loanStart: a.loanStart,
         coinId: a.coinId, coinSymbol: a.coinSymbol, quantity: a.quantity, costBasis: a.costBasis,
         walletChain: a.walletChain, walletAddress: a.walletAddress, street: a.street, unit: a.unit, city: a.city, state: a.state, zip: a.zip,
       });
@@ -112,6 +112,9 @@ export default function AssetPage() {
             {facts.map(([k, v]) => <div key={k}><dt className="text-muted">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
           </dl>
         )}
+        {asset.type === 'HOME' && missingForEstimate(asset).length > 0 && (
+          <p className="mt-5 text-sm text-muted">The estimate will be rougher without the {missingForEstimate(asset).join(', ')}. You can add them with Edit below.</p>
+        )}
         {asset.type === 'HOME' && (
           <Button className="mt-6" onClick={revalue} loading={revaluing} disabled={!asset.address}>
             <RefreshCw className="h-4 w-4" aria-hidden /> Re-evaluate my house
@@ -138,7 +141,7 @@ export default function AssetPage() {
             <p className="text-sm text-muted">RentCast estimate{estimate.matchedAddress ? ` for ${estimate.matchedAddress}` : ''}</p>
             <p className="mt-1 text-2xl font-extrabold tabular-nums">{formatMoney(estimate.estimate)}</p>
             {estimate.low != null && estimate.high != null && <p className="text-sm text-muted">Likely between {formatMoney(estimate.low)} and {formatMoney(estimate.high)}</p>}
-            <p className="mt-2 text-sm text-muted">Far from what you expected? Check the address above, and add bedrooms, bathrooms and square feet below, then try again.</p>
+            <p className="mt-2 text-sm text-muted">Far from what you expected? Check the address and home type, add bedrooms, bathrooms and square feet below, then try again. You can always keep your own number.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button size="sm" onClick={useEstimate}>Use this estimate</Button>
               <Button size="sm" variant="secondary" onClick={() => setEstimate(null)}>Keep {formatMoney(asset.value)}</Button>
@@ -164,4 +167,14 @@ export default function AssetPage() {
         }} />
     </div>
   );
+}
+
+/** The home details the estimate uses that aren't filled in yet, in plain words. */
+function missingForEstimate(a: Asset): string[] {
+  return [
+    !a.homeType && 'home type',
+    a.bedrooms == null && 'bedrooms',
+    a.bathrooms == null && 'bathrooms',
+    a.squareFeet == null && 'square feet',
+  ].filter((x): x is string => Boolean(x));
 }

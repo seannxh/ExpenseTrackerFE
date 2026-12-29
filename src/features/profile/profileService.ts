@@ -6,11 +6,24 @@ export type AssetType = 'CASH' | 'RETIREMENT' | 'INVESTMENT' | 'VEHICLE' | 'HOME
 export type FollowStatus = 'SELF' | 'MUTUAL' | 'FOLLOWS_YOU' | 'YOU_FOLLOW' | 'NONE';
 
 /** One asset or debt. The owner also gets the address and loan details; everyone else never does. */
+export type HomeType = 'SINGLE_FAMILY' | 'TOWNHOUSE' | 'CONDO' | 'MULTI_FAMILY' | 'MANUFACTURED' | 'APARTMENT' | 'LAND';
+export const HOME_TYPES: { value: HomeType; label: string }[] = [
+  { value: 'SINGLE_FAMILY', label: 'House (single family)' },
+  { value: 'TOWNHOUSE', label: 'Townhouse' },
+  { value: 'CONDO', label: 'Condo' },
+  { value: 'MULTI_FAMILY', label: 'Duplex or multi-family' },
+  { value: 'MANUFACTURED', label: 'Manufactured or mobile home' },
+  { value: 'APARTMENT', label: 'Apartment building' },
+  { value: 'LAND', label: 'Land' },
+];
+
 export type Asset = {
   id: number; type: AssetType; name: string; value: number; equity: number; debt: boolean;
   source?: 'MANUAL' | 'PLAID'; showOnProfile?: boolean; address?: string; loanBalance?: number;
   interestRate?: number; paymentsLeft?: number; monthlyPayment?: number; purchaseYear?: number; valuedAt?: string;
   imageUrl?: string; color?: string; bedrooms?: number; bathrooms?: number; squareFeet?: number;
+  /** House, townhouse, condo and so on. Sent with the value estimate; missing means not picked. */
+  homeType?: HomeType | null;
   /** When an uploaded photo last changed; missing when the asset has none. */
   photoUpdatedAt?: string | null;
   loanTermYears?: number; loanOriginal?: number; loanStart?: string;
@@ -25,7 +38,7 @@ export type AssetInput = {
   type: AssetType; name: string; value: number; showOnProfile?: boolean; address?: string | null;
   loanBalance?: number | null; interestRate?: number | null; paymentsLeft?: number | null; monthlyPayment?: number | null;
   purchaseYear?: number | null; imageUrl?: string | null; color?: string | null; bedrooms?: number | null;
-  bathrooms?: number | null; squareFeet?: number | null; loanTermYears?: number | null; loanOriginal?: number | null;
+  bathrooms?: number | null; squareFeet?: number | null; homeType?: HomeType | null; loanTermYears?: number | null; loanOriginal?: number | null;
   loanStart?: string | null; coinId?: string | null; coinSymbol?: string | null; quantity?: number | null; costBasis?: number | null;
   walletAddress?: string | null; walletChain?: WalletChain | null;
   street?: string | null; unit?: string | null; city?: string | null; state?: string | null; zip?: string | null;
