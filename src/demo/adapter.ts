@@ -184,6 +184,16 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (photoOf && demoPhotos.has(Number(photoOf))) return ok(demoPhotos.get(Number(photoOf)));
   if (path === 'assets' && method === 'get') return ok(netWorth());
   if (path === 'assets/sync' || path === 'assets/crypto/refresh') return ok(netWorth());
+  // A made-up 60 days of net worth, ending at today's demo total, so the chart has a line to draw.
+  if (path === 'assets/history') {
+    const days = config.params?.range === 'month' ? 30 : 60;
+    const today = netWorth().netWorth;
+    return ok(Array.from({ length: days }, (_, i) => {
+      const d = new Date(Date.now() - (days - 1 - i) * 86_400_000);
+      const net = Math.round(today - (days - 1 - i) * 85 + Math.sin(i / 3) * 400);
+      return { day: d.toISOString().slice(0, 10), owned: net, owed: 0, net };
+    }));
+  }
   if (path === 'assets' && method === 'post') { const a = { ...body, id: nextId++ }; db.assets.push(withEquity(a)); return ok(withEquity(a)); }
   const assetId = path.match(/^assets\/(\d+)$/)?.[1];
   if (assetId && method === 'put') { const a = withEquity({ ...body, id: Number(assetId) }); db.assets = db.assets.map((x) => (x.id === a.id ? a : x)); return ok(a); }
