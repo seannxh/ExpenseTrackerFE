@@ -40,3 +40,14 @@ it('prefers the category the user chose before, and spots card payments', () => 
   expect(isTransfer('PAYMENT THANK YOU')).toBe(true);
   expect(isTransfer('CORNER MARKET')).toBe(false);
 });
+
+describe('parseAmount with odd signs', () => {
+  it('keeps the sign of a typographic minus, DR and CR, and refuses letters inside a number', () => {
+    expect(parseAmount('\u221212.50')).toBe(-12.5);
+    expect(parseAmount('\u201312.50')).toBe(-12.5);
+    expect(parseAmount('10.00 DR')).toBe(-10);
+    expect(parseAmount('10.00 CR')).toBe(10);
+    expect(parseAmount('1e5')).toBeNull();
+    expect(parseAmount('USD 10')).toBe(10);
+  });
+});
