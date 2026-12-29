@@ -66,7 +66,7 @@ function Frame() {
   const icon = 'grid h-11 w-11 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg cursor-pointer';
 
   return (
-    <div className="min-h-full xl:pr-[400px]">
+    <div className="flex min-h-full flex-col overflow-x-clip xl:pr-[400px]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-bg focus:p-3">Skip to content</a>
       <header className="sticky top-0 z-20 border-b border-line bg-bg">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-x-10 px-4 sm:h-18 sm:px-8">
@@ -91,8 +91,8 @@ function Frame() {
             </div>
           </nav>
           <div className="ml-auto flex items-center gap-1">
-            <button onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className={icon}>{theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}</button>
-            <button onClick={handleSignOut} aria-label="Sign out" title="Sign out" className={icon}><LogOut className="h-[18px] w-[18px]" /></button>
+            <button onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className={cn(icon, 'max-sm:hidden')}>{theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}</button>
+            <button onClick={handleSignOut} aria-label="Sign out" title="Sign out" className={cn(icon, 'max-sm:hidden')}><LogOut className="h-[18px] w-[18px]" /></button>
             <label title="Scan a receipt" className={cn(icon, 'focus-within:outline-2 focus-within:outline-brand', scanning && 'pointer-events-none')}>
               {scanning ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Camera className="h-5 w-5" aria-hidden />}
               <span className="sr-only">{scanning ? 'Reading your receipt' : 'Scan a receipt'}</span>
@@ -111,11 +111,20 @@ function Frame() {
                 {label}{badge(to)}
               </NavLink>
             ))}
+            {/* On phones the bar only has room for scan, add and this menu, so these two move here. */}
+            <div className="mt-1 flex gap-2 border-t border-line pt-2 sm:hidden">
+              <button type="button" onClick={toggle} className="flex flex-1 items-center gap-2 rounded-md px-3 py-3 text-[15px] hover:bg-surface-2 cursor-pointer">
+                {theme === 'dark' ? <Sun className="h-[18px] w-[18px]" aria-hidden /> : <Moon className="h-[18px] w-[18px]" aria-hidden />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+              </button>
+              <button type="button" onClick={handleSignOut} className="flex flex-1 items-center gap-2 rounded-md px-3 py-3 text-[15px] hover:bg-surface-2 cursor-pointer">
+                <LogOut className="h-[18px] w-[18px]" aria-hidden /> Sign out
+              </button>
+            </div>
           </nav>
         )}
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-8"><Suspense fallback={<PageLoader />}><Outlet /></Suspense></main>
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-6 sm:px-8 sm:pt-10"><Suspense fallback={<PageLoader />}><Outlet /></Suspense></main>
       <Footer className="pb-20 xl:pb-0" />
       <Assistant open={assistantOpen} onOpen={() => setAssistantOpen(true)} onClose={() => setAssistantOpen(false)} />
     </div>
