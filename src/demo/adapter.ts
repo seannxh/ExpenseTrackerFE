@@ -7,6 +7,7 @@ import { CATEGORIES, formatMoney, toISODate } from '@/shared/utils';
 
 type Row = Expense & { id: number };
 let nextId = 1;
+const demoPhotos = new Map<number, Blob>();
 
 const MONTHLY: [number, string, number, string][] = [
   [1, 'Rent', 1450, 'Rent'], [3, 'Water and power', 96.4, 'Utilities'], [5, 'Home internet', 55, 'Internet'], [6, 'Phone plan', 35, 'Phone'],
@@ -167,6 +168,20 @@ export const demoAdapter: AxiosAdapter = async (config) => {
       posts: DEMO_POSTS, comments: [], privacy: db.privacy, followers: 128, following: 96, percentSaved: 22,
       level: { number: 3, name: 'Stacker', nextAt: 800 }, badges: DEMO_BADGES, goals: db.goals.map(goalView), avatarPhoto: false, coverPhoto: false });
   }
+  // Uploaded home and car photos stay in this browser tab only.
+  const photoOf = path.match(/^(?:people\/[^/]+\/)?assets\/(\d+)\/image$/)?.[1];
+  if (photoOf && method === 'post') {
+    const file = (config.data as FormData).get('image') as Blob;
+    demoPhotos.set(Number(photoOf), file);
+    db.assets = db.assets.map((x) => (x.id === Number(photoOf) ? { ...x, photoUpdatedAt: new Date().toISOString() } : x));
+    return ok(db.assets.find((x) => x.id === Number(photoOf)));
+  }
+  if (photoOf && method === 'delete') {
+    demoPhotos.delete(Number(photoOf));
+    db.assets = db.assets.map((x) => (x.id === Number(photoOf) ? { ...x, photoUpdatedAt: null } : x));
+    return ok(db.assets.find((x) => x.id === Number(photoOf)));
+  }
+  if (photoOf && demoPhotos.has(Number(photoOf))) return ok(demoPhotos.get(Number(photoOf)));
   if (path === 'assets' && method === 'get') return ok(netWorth());
   if (path === 'assets/sync') return ok(netWorth());
   if (path === 'assets' && method === 'post') { const a = { ...body, id: nextId++ }; db.assets.push(withEquity(a)); return ok(withEquity(a)); }

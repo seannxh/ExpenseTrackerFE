@@ -11,6 +11,8 @@ export type Asset = {
   source?: 'MANUAL' | 'PLAID'; showOnProfile?: boolean; address?: string; loanBalance?: number;
   interestRate?: number; paymentsLeft?: number; monthlyPayment?: number; purchaseYear?: number; valuedAt?: string;
   imageUrl?: string; color?: string; bedrooms?: number; bathrooms?: number; squareFeet?: number;
+  /** When an uploaded photo last changed; missing when the asset has none. */
+  photoUpdatedAt?: string | null;
   loanTermYears?: number; loanOriginal?: number; loanStart?: string;
   coinId?: string; coinSymbol?: string; quantity?: number; costBasis?: number;
   walletAddress?: string; walletChain?: WalletChain; holdings?: Holding[];
@@ -95,3 +97,14 @@ export type FollowListKind = 'followers' | 'following';
 /** 50 people a page. The server only answers for your own profile or someone you follow each other with. */
 export const getFollowList = async (username: string, kind: FollowListKind, page = 0, signal?: AbortSignal) =>
   (await API.get<FollowList>(`people/${at(username)}/${kind}`, { params: { page }, signal })).data;
+
+/** Your own photo of a home or car. The server takes JPEG, PNG or WebP up to 1.5 MB. */
+export const uploadAssetPhoto = async (id: number, image: Blob) => {
+  const form = new FormData();
+  form.append('image', image, 'photo.jpg');
+  return (await API.post<Asset>(`assets/${id}/image`, form, { headers: { 'Content-Type': 'multipart/form-data' } })).data;
+};
+export const removeAssetPhoto = async (id: number) => (await API.delete<Asset>(`assets/${id}/image`)).data;
+/** Without a username it's your own asset; with one, it's someone's profile and follows the asset's sharing rule. */
+export const fetchAssetPhoto = async (id: number, username?: string) =>
+  (await API.get<Blob>(username ? `people/${at(username)}/assets/${id}/image` : `assets/${id}/image`, { responseType: 'blob' })).data;

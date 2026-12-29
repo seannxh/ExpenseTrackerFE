@@ -5,6 +5,7 @@ import { getApiMessage, getFieldErrors } from '@/shared/errors';
 import { cn, formatMoney } from '@/shared/utils';
 import { ASSET_TYPES, WALLET_CHAINS, assetType, canHaveLoan, isDebtType, payoffText, splitAddress } from './assets';
 import { loanToday } from './loan';
+import { UploadAssetPhoto } from './AssetPhoto';
 import { createAsset, searchCoins, updateAsset, type Asset, type AssetInput, type AssetType, type Coin, type WalletChain } from './profileService';
 
 const num = (s: string) => (s.trim() === '' ? null : Number(s));
@@ -183,8 +184,9 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
       )}
       {(home || car) && (
         <Input label="Photo link (optional)" placeholder="https://…" value={f.imageUrl} onChange={set('imageUrl')} error={errors.imageUrl}
-          hint={car ? 'Leave it empty and tap Find a photo on the car’s page.' : undefined} />
+          hint={asset ? 'Or upload one from your phone or computer below.' : 'You can upload your own photo once it’s saved.'} />
       )}
+      {(home || car) && asset && <UploadAssetPhoto asset={asset} onUploaded={onSaved} />}
 
       {home && (
         <div role="radiogroup" aria-label="Mortgage" className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1">
