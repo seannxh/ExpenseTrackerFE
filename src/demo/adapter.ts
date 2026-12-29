@@ -222,6 +222,25 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   // Friends and messages need other people, so the demo shows an empty social side.
   if (path === 'profile') return ok({ username: 'sam_rivera', canChangeUsernameAt: null, usernameChangeDays: 30 });
   if (path === 'profile/username-check') return ok({ username: config.params?.username, available: true, message: null });
+  // Two made-up chats, so the Messages page has something to show. Nothing is sent anywhere.
+  if (path === 'messages' && method === 'get') {
+    const ago = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+    return ok([
+      { username: 'maya_saves', preview: 'That grocery deal is still on!', lastFromMe: false, lastMessageAt: ago(12), unread: 1, canMessage: true },
+      { username: 'devon_budgets', preview: 'Thanks, I set up the savings goal', lastFromMe: true, lastMessageAt: ago(60 * 26), unread: 0, canMessage: true },
+    ]);
+  }
+  const demoChat = path.match(/^messages\/with\/([^/]+)$/)?.[1];
+  if (demoChat && method === 'get') {
+    const ago = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+    const lines: [boolean, string, number][] = demoChat === 'maya_saves'
+      ? [[false, 'Did you see the coffee beans at Costco?', 50], [true, 'No, how much?', 45], [false, '$12.99 for 2.5 lb this week', 44], [false, 'That grocery deal is still on!', 12]]
+      : [[false, 'How do you keep track of your emergency fund?', 60 * 27], [true, 'I made a goal for it on Ledgerly', 60 * 26], [true, 'Thanks, I set up the savings goal', 60 * 26]];
+    const after = Number(config.params?.after ?? 0);
+    const messages = lines.map(([mine, body, m], i) => ({ id: i + 1, mine, body, sharedPost: null, createdAt: ago(m) })).filter((x) => x.id > after);
+    return ok({ username: demoChat, canMessage: true, messages, hasOlder: false });
+  }
+  if (/^messages\/with\/[^/]+\/read$/.test(path)) return ok(null);
   if (path === 'people' || path === 'friends' || path === 'messages') return ok([]);
   if (path === 'friends/requests') return ok({ incoming: [], outgoing: [] });
   if (path === 'messages/unread') return ok({ messages: 0, friendRequests: 0 });
