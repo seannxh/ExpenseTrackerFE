@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowLeft, Ban, Flag, Send } from 'lucide-react';
+import { ArrowLeft, Ban, Flag, MessageCircle, Send } from 'lucide-react';
 import { Button, Card, ConfirmDialog, Select, Sheet, Skeleton } from '@/shared/ui';
 import { getApiMessage, getStatus } from '@/shared/errors';
 import { cn } from '@/shared/utils';
@@ -16,9 +16,9 @@ import { useUnread } from './useUnread';
 
 const MAX_LENGTH = 1000;
 
-function ConversationList({ active }: { active?: string }) {
+/** Your chats, newest first, with the latest one asked for every so often while the tab is visible. */
+function useConversations(active?: string) {
   const [rows, setRows] = useState<ConversationRow[] | null>(null);
-
   useEffect(() => {
     let live = true;
     const load = () => getConversations().then((r) => live && setRows(r)).catch(() => live && setRows((x) => x ?? []));
@@ -26,16 +26,29 @@ function ConversationList({ active }: { active?: string }) {
     const t = window.setInterval(() => { if (document.visibilityState === 'visible') load(); }, CHAT_POLL_MS * 4);
     return () => { live = false; window.clearInterval(t); };
   }, [active]);
+  return rows;
+}
 
+function NoChats() {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
+      <span className="grid h-14 w-14 place-items-center rounded-full bg-brand-soft text-brand"><MessageCircle className="h-7 w-7" aria-hidden /></span>
+      <h2 className="text-lg font-semibold">No messages yet</h2>
+      <p className="max-w-xs text-sm text-muted">Chat with friends and send each other deals you find. Only friends can message you.</p>
+      <Link to="/friends" className="inline-flex min-h-10 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-fg hover:opacity-90">Find friends</Link>
+    </div>
+  );
+}
+
+function ConversationList({ rows, active }: { rows: ConversationRow[] | null; active?: string }) {
   if (rows === null) return <div className="space-y-3 p-4"><Skeleton className="h-12" /><Skeleton className="h-12" /></div>;
-  if (rows.length === 0) {
-    return <p className="p-6 text-sm text-muted">No messages yet. Open the <Link to="/friends" className="font-semibold text-brand hover:underline">Friends</Link> page to start a chat.</p>;
-  }
+  if (rows.length === 0) return <NoChats />;
   return (
     <ul className="divide-y divide-line">
       {rows.map((r) => (
         <li key={r.username}>
-          <Link to={`/messages/${r.username}`} className={cn('flex items-center gap-3 px-4 py-3 hover:bg-surface-2', active === r.username && 'bg-surface-2')}>
+          <Link to={`/messages/${r.username}`} aria-current={active === r.username ? 'page' : undefined}
+            className={cn('flex items-center gap-3 px-4 py-3 hover:bg-surface-2', active === r.username && 'bg-surface-2')}>
             <UserAvatar username={r.username} />
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
@@ -99,6 +112,19 @@ function ChatView({ username }: { username: string }) {
   const bottom = useRef<HTMLDivElement>(null);
   const lastId = useRef(0);
 
+  // Only messages that are really on screen count as read: the tab is visible and this chat isn't hidden.
+  const readUpTo = useRef(0);
+  const markReadIfSeen = useCallback(() => {
+    const shown = document.visibilityState === 'visible' && bottom.current?.offsetParent != null;
+    if (!shown || lastId.current <= readUpTo.current) return;
+    readUpTo.current = lastId.current;
+    markChatRead(username, lastId.current).then(refreshBadge).catch(() => {});
+  }, [username, refreshBadge]);
+  useEffect(() => {
+    document.addEventListener('visibilitychange', markReadIfSeen);
+    return () => document.removeEventListener('visibilitychange', markReadIfSeen);
+  }, [markReadIfSeen]);
+
   const addNewer = useCallback((incoming: Message[]) => {
     if (incoming.length === 0) return;
     setMessages((m) => {
@@ -106,13 +132,14 @@ function ChatView({ username }: { username: string }) {
       return [...(m ?? []), ...incoming.filter((x) => !known.has(x.id))];
     });
     lastId.current = Math.max(lastId.current, ...incoming.map((x) => x.id));
-    markChatRead(username, lastId.current).then(refreshBadge).catch(() => {});
+    markReadIfSeen();
     window.setTimeout(() => bottom.current?.scrollIntoView({ block: 'end' }), 0);
-  }, [username, refreshBadge]);
+  }, [markReadIfSeen]);
 
   // First load, then ask for anything newer every few seconds while the tab is visible.
   useEffect(() => {
     lastId.current = 0;
+    readUpTo.current = 0;
     setMessages(null);
     setMissing(false);
     const c = new AbortController();
@@ -170,15 +197,17 @@ function ChatView({ username }: { username: string }) {
   if (missing) return <p className="p-6 text-sm text-muted">This chat isn’t available.</p>;
 
   return (
-    <div className="flex h-full min-h-[60vh] flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <header className="flex items-center gap-3 border-b border-line px-4 py-3">
         <Link to="/messages" aria-label="Back to messages" className="grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-surface-2 md:hidden"><ArrowLeft className="h-5 w-5" /></Link>
-        <UserAvatar username={username} className="h-9 w-9" />
-        <p className="flex-1 truncate font-semibold">{handle(username)}</p>
+        <Link to={`/people/${encodeURIComponent(username)}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-md hover:opacity-80">
+          <UserAvatar username={username} className="h-9 w-9" />
+          <p className="truncate font-semibold">{handle(username)}</p>
+        </Link>
         <Button size="sm" variant="ghost" onClick={() => setBlockOpen(true)} aria-label={`Block ${handle(username)}`} title="Block"><Ban className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Block</span></Button>
       </header>
 
-      <div className="flex-1 space-y-2 overflow-y-auto px-4 py-4" aria-live="polite">
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4" aria-live="polite">
         {messages === null && <Skeleton className="h-10 w-2/3" />}
         {hasOlder && <div className="text-center"><Button size="sm" variant="secondary" onClick={loadOlder}>Load earlier messages</Button></div>}
         {messages?.length === 0 && <p className="text-center text-sm text-muted">Say hi to {handle(username)}.</p>}
@@ -220,18 +249,33 @@ function ChatView({ username }: { username: string }) {
   );
 }
 
+const WIDE = '(min-width: 768px)';
+
 export default function MessagesPage() {
   const { username } = useParams();
+  const navigate = useNavigate();
+  const rows = useConversations(username);
+
+  // On a wide screen, open the newest chat instead of an empty half page. On a phone the list comes first.
+  useEffect(() => {
+    if (!username && rows && rows.length > 0 && window.matchMedia(WIDE).matches) {
+      navigate(`/messages/${rows[0].username}`, { replace: true });
+    }
+  }, [username, rows, navigate]);
+
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto flex h-[calc(100dvh-9rem)] min-h-[28rem] max-w-5xl flex-col gap-4 sm:h-[calc(100dvh-11rem)]">
       <div className={cn(username && 'hidden md:block')}>
         <h1 className="text-3xl font-extrabold tracking-tight">Messages</h1>
         <p className="mt-1 text-sm text-muted">Chat with friends and share deals. Only friends can message you.</p>
       </div>
-      <Card className="grid overflow-hidden md:grid-cols-[300px_1fr]">
-        <div className={cn('border-line md:border-r', username && 'hidden md:block')}><ConversationList active={username} /></div>
-        <div className={cn(!username && 'hidden md:block')}>
-          {username ? <ChatView key={username} username={username} /> : <p className="p-6 text-sm text-muted">Pick a chat.</p>}
+      <Card className="grid min-h-0 flex-1 overflow-hidden md:grid-cols-[320px_1fr]">
+        <div className={cn('min-h-0 overflow-y-auto border-line md:border-r', username && 'hidden md:block')}>
+          <ConversationList rows={rows} active={username} />
+        </div>
+        <div className={cn('min-h-0', !username && 'hidden md:block')}>
+          {username ? <ChatView key={username} username={username} />
+            : rows?.length === 0 ? <NoChats /> : <div className="grid h-full place-items-center p-6 text-sm text-muted">Pick a chat.</div>}
         </div>
       </Card>
     </div>
