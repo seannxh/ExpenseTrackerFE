@@ -1,3 +1,5 @@
+import { clearSaved } from '@/shared/savedNumbers';
+
 /**
  * Lightweight client-side view of the signed-in user. The session lives in HttpOnly cookies this code can't read,
  * so the app remembers only who signed in (an email, not a secret) to decide which pages to show. The backend
@@ -14,11 +16,15 @@ export const saveDisplayName = (name: string) => {
 export const markSignedIn = (email: string) => {
   // Older versions kept JWTs here; make sure none are left behind.
   ['token', 'refreshToken'].forEach((k) => localStorage.removeItem(k));
-  localStorage.setItem(SESSION_KEY, email.trim().toLowerCase());
+  const who = email.trim().toLowerCase();
+  // Another person signing in on this device never sees the last person's saved numbers.
+  clearSaved(who);
+  localStorage.setItem(SESSION_KEY, who);
 };
 
 export const clearSession = () => {
   ['token', 'refreshToken', 'displayName', SESSION_KEY].forEach((k) => localStorage.removeItem(k));
+  clearSaved();
 };
 
 export const isSignedIn = () => !!localStorage.getItem(SESSION_KEY);

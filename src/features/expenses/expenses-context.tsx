@@ -16,6 +16,7 @@ import { roundMoney } from '@/shared/money';
 import ImportSheet from '@/features/import/ImportSheet';
 import { useBank, type Bank } from '@/features/bank/useBank';
 import { isDemo } from '@/demo/flag';
+import { readSaved, writeSaved } from '@/shared/savedNumbers';
 
 /** A set of expenses to show on the overview. `evidence` tints them: the assistant is backing up a claim. */
 export type Marks = { label: string; ids: number[]; evidence?: boolean };
@@ -28,6 +29,8 @@ type Ctx = {
   loading: boolean;
   error: string;
   reload: () => Promise<void>;
+  /** When the numbers showing were saved on this device; null once fresh ones have loaded. */
+  savedAt: string | null;
   /** 'yyyy-MM' of the earliest month in `expenses`. */
   loadedFrom: string;
   /** True when there are expenses older than `loadedFrom` that haven't been loaded. */
@@ -61,8 +64,11 @@ const normalize = (e: Expense): Expense => ({ ...e, amount: roundMoney(Number(e.
 
 export function ExpensesProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
-  const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Show the last numbers this device loaded right away, while the server (which sleeps when idle) wakes up.
+  const [saved] = useState(() => (isDemo ? null : readSaved<Expense[]>('expenses', getSessionUser()?.email)));
+  const [expenses, setExpenses] = useState<Expense[]>(() => saved?.data ?? []);
+  const [loading, setLoading] = useState(!saved);
+  const [savedAt, setSavedAt] = useState<string | null>(saved?.at ?? null);
   const [error, setError] = useState('');
   const [sheet, setSheet] = useState<{ open: boolean; editing: Expense | null; note?: string }>({ open: false, editing: null });
   const [toDelete, setToDelete] = useState<Expense | null>(null);
@@ -91,8 +97,9 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
   const load = useCallback(async (signal?: AbortSignal) => {
     setError('');
     try {
-      const data = await getExpensesInRange({ startDate: firstDayOf(fromRef.current) }, signal);
-      setExpenses((data ?? []).map(normalize));
+      const data = (await getExpensesInRange({ startDate: firstDayOf(fromRef.current) }, signal) ?? []).map(normalize);
+      setExpenses(data);
+      setSavedAt(null);
       checkEarlier(fromRef.current, signal);
     } catch (err: any) {
       if (err?.name === 'CanceledError' || err?.name === 'AbortError') return;
@@ -102,6 +109,11 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     }
   }, [checkEarlier]);
+
+  // Keep this device's copy in step with what's showing, adds and deletes included, once fresh data has loaded.
+  useEffect(() => {
+    if (!isDemo && !loading && !savedAt && !error) writeSaved('expenses', getSessionUser()?.email, expenses);
+  }, [expenses, loading, savedAt, error]);
 
   const showFrom = useCallback(async (month: string) => {
     const before = fromRef.current;
@@ -260,14 +272,14 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
   };
 
   const value = useMemo<Ctx>(() => ({
-    expenses, loading, error, takeHome, setTakeHome, marks, setMarks, budgets, setBudget, scan, scanning, bank,
+    expenses, loading, error, savedAt, takeHome, setTakeHome, marks, setMarks, budgets, setBudget, scan, scanning, bank,
     loadedFrom, hasEarlier, loadingEarlier, showFrom,
     openImport: () => setImporting(true),
     reload: () => load(),
     openAdd: () => setSheet({ open: true, editing: null }),
     openEdit: (e) => setSheet({ open: true, editing: e }),
     askDelete: setToDelete,
-  }), [expenses, loading, error, takeHome, setTakeHome, marks, load, budgets, setBudget, scan, scanning, bank,
+  }), [expenses, loading, error, savedAt, takeHome, setTakeHome, marks, load, budgets, setBudget, scan, scanning, bank,
     loadedFrom, hasEarlier, loadingEarlier, showFrom]);
 
   return (

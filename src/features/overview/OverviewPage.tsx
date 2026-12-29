@@ -31,7 +31,7 @@ function TakeHome() {
 }
 
 export default function OverviewPage() {
-  const { expenses, loading, error, reload, takeHome, marks, setMarks } = useExpenses();
+  const { expenses, loading, error, reload, takeHome, marks, setMarks, savedAt } = useExpenses();
   const thisMonth = monthKey(new Date());
   const [month, setMonth] = useState(thisMonth);
   const ledger = useRef<HTMLElement>(null);
@@ -69,6 +69,11 @@ export default function OverviewPage() {
 
   return (
     <div className="space-y-14">
+      {savedAt && !error && (
+        <p role="status" className="rounded-lg bg-surface-2 px-4 py-2 text-sm text-muted">
+          Showing your numbers from {new Date(savedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} while the latest load.
+        </p>
+      )}
       {error && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-danger-soft px-4 py-3 text-danger">
           <span>{error}</span><Button size="sm" variant="secondary" onClick={reload}>Try again</Button>
