@@ -10,23 +10,38 @@ export type Asset = {
   id: number; type: AssetType; name: string; value: number; equity: number; debt: boolean;
   source?: 'MANUAL' | 'PLAID'; showOnProfile?: boolean; address?: string; loanBalance?: number;
   interestRate?: number; paymentsLeft?: number; monthlyPayment?: number; purchaseYear?: number; valuedAt?: string;
+  imageUrl?: string; color?: string; bedrooms?: number; bathrooms?: number; squareFeet?: number;
+  loanTermYears?: number; loanOriginal?: number; loanStart?: string;
 };
 export type AssetInput = {
   type: AssetType; name: string; value: number; showOnProfile?: boolean; address?: string | null;
   loanBalance?: number | null; interestRate?: number | null; paymentsLeft?: number | null; monthlyPayment?: number | null;
-  purchaseYear?: number | null;
+  purchaseYear?: number | null; imageUrl?: string | null; color?: string | null; bedrooms?: number | null;
+  bathrooms?: number | null; squareFeet?: number | null; loanTermYears?: number | null; loanOriginal?: number | null;
+  loanStart?: string | null;
 };
 export type NetWorth = { owned: number; owed: number; netWorth: number; assets: Asset[] };
-export type Revalue = { asset: Asset; previousValue: number; low: number | null; high: number | null };
-export type Privacy = { photos: boolean; netWorth: boolean; spending: boolean; posts: boolean; comments: boolean };
-export type ProfilePost = { id: number; title: string; store: string; price: number | null; createdAt: string };
+/** A fresh estimate. Your own value stays until you choose to use it. */
+export type Revalue = { asset: Asset; estimate: number; low: number | null; high: number | null; matchedAddress: string | null };
+export type Privacy = { photos: boolean; netWorth: boolean; spending: boolean; posts: boolean; comments: boolean; level: boolean };
+export type ProfilePost = { id: number; title: string; store: string; price: number | null; hasImage: boolean; createdAt: string };
+export type Level = { number: number; name: string; nextAt: number | null };
+export type Badge = { id: string; name: string; description: string };
+/** daysToGo is null while nothing is being saved, or once it's reached. */
+export type Goal = { id: number; title: string; targetAmount: number; savedAmount: number; imageUrl: string | null; percent: number; daysToGo: number | null; achievedAt: string | null };
+export type GoalInput = { title: string; targetAmount: number; savedAmount: number; imageUrl: string };
+export type Progress = {
+  monthIncome: number; monthSpending: number; monthSaved: number; percentSaved: number | null; monthlyPace: number;
+  streakMonths: number; goalsHit: number; points: number; level: Level; badges: Badge[];
+};
 export type ProfileComment = { id: number; postId: number; postTitle: string; body: string; createdAt: string };
 
 /** A profile page. A missing part is one its owner hides. */
 export type Showcase = {
   username: string; followStatus: FollowStatus; visible: boolean; avatarUrl?: string; backgroundUrl?: string;
   netWorth?: number; assets?: Asset[]; monthSpending?: number; posts?: ProfilePost[]; comments?: ProfileComment[];
-  privacy?: Privacy;
+  privacy?: Privacy; followers?: number; following?: number; percentSaved?: number; level?: Level; badges?: Badge[];
+  goals?: Goal[]; avatarPhoto?: boolean; coverPhoto?: boolean;
 };
 
 const at = (u: string) => encodeURIComponent(u.replace(/^@/, ''));
@@ -40,6 +55,23 @@ export const deleteAsset = async (id: number) => { await API.delete(`assets/${id
 /** Pulls in balances from linked banks, 401k, Roth IRA and brokerage accounts. */
 export const syncAssets = async () => (await API.post<NetWorth>('assets/sync')).data;
 export const revalueAsset = async (id: number) => (await API.post<Revalue>(`assets/${id}/revalue`)).data;
+/** Uploads a profile picture or cover photo (already shrunk in the browser). */
+export const uploadPhoto = async (kind: 'avatar' | 'cover', image: Blob) => {
+  const form = new FormData();
+  form.append('image', image, `${kind}.jpg`);
+  return (await API.post<Showcase>(`profile/photo/${kind}`, form, { headers: { 'Content-Type': 'multipart/form-data' } })).data;
+};
+export const removePhoto = async (kind: 'avatar' | 'cover') => { await API.delete(`profile/photo/${kind}`); };
+export const fetchPhoto = async (username: string, kind: 'avatar' | 'cover') =>
+  (await API.get<Blob>(`people/${at(username)}/photo/${kind}`, { responseType: 'blob' })).data;
+export const findCarPhoto = async (id: number) => (await API.post<Asset>(`assets/${id}/photo`)).data;
+export const getProgress = async () => (await API.get<Progress>('progress')).data;
+export const getGoals = async () => (await API.get<Goal[]>('goals')).data;
+export const createGoal = async (g: GoalInput) => (await API.post<Goal>('goals', g)).data;
+export const updateGoal = async (id: number, g: GoalInput) => (await API.put<Goal>(`goals/${id}`, g)).data;
+export const deleteGoal = async (id: number) => { await API.delete(`goals/${id}`); };
+export const follow = async (username: string) => { await API.post(`people/${at(username)}/follow`); };
+export const unfollow = async (username: string) => { await API.delete(`people/${at(username)}/follow`); };
 export const getPrivacy = async () => (await API.get<Privacy>('profile/privacy')).data;
 export const updatePrivacy = async (p: Partial<Privacy>) => (await API.put<Privacy>('profile/privacy', p)).data;
 export const updatePhotos = async (p: { avatarUrl?: string; backgroundUrl?: string }) =>

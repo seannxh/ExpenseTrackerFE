@@ -40,7 +40,7 @@ function seed(now = new Date()): Row[] {
 const db = { rows: seed(), profile: { id: 1, name: 'Sam Rivera', email: 'sam@example.com', oauthUser: false, createdAt: '2026-02-11T00:00:00Z', monthlyTakeHome: 3400, subscriptionAlerts: true, emailVerified: true },
   budgets: [{ category: 'Dining Out', amount: 400 }, { category: 'Groceries', amount: 450 }],
   privacy: { photos: true, netWorth: false, spending: false, posts: true, comments: true },
-  assets: [] as DemoAsset[] };
+  assets: [] as DemoAsset[], goals: [] as DemoGoal[] };
 
 type DemoAsset = { id: number; type: string; name: string; value: number; loanBalance?: number | null; equity?: number; debt?: boolean; [k: string]: unknown };
 const isDebt = (a: DemoAsset) => a.type === 'CREDIT_CARD' || a.type === 'LOAN';
@@ -50,6 +50,27 @@ db.assets = [
   { id: 9002, type: 'RETIREMENT', name: 'Roth IRA', value: 14350, showOnProfile: false },
   { id: 9003, type: 'VEHICLE', name: 'Car', value: 21000, loanBalance: 9400, interestRate: 5.9, paymentsLeft: 30, showOnProfile: false },
 ].map(withEquity);
+type DemoGoal = { id: number; title: string; targetAmount: number; savedAmount: number; imageUrl: string };
+const DEMO_BADGES = [
+  { id: 'dreamer', name: 'Dreamer', description: 'Set a savings goal' },
+  { id: 'in-the-green', name: 'In the green', description: 'Saved money last month' },
+  { id: 'streak-3', name: '3-month streak', description: 'Saved three months in a row' },
+  { id: 'twenty', name: '20% club', description: 'Saved a fifth of a month’s income' },
+];
+const DEMO_POSTS = [
+  { id: 1, title: 'Costco rotisserie chicken still $4.99', store: 'Costco', price: 4.99, hasImage: false, createdAt: '2026-12-20T15:00:00Z' },
+  { id: 2, title: 'AirPods Pro 2 at $169', store: 'Target', price: 169, hasImage: false, createdAt: '2026-12-18T15:00:00Z' },
+  { id: 3, title: 'Free coffee with the app on Fridays', store: 'Starbucks', price: null, hasImage: false, createdAt: '2026-12-12T15:00:00Z' },
+];
+const goalView = (g: DemoGoal) => {
+  const percent = Math.min(100, Math.floor((g.savedAmount / g.targetAmount) * 100));
+  const left = g.targetAmount - g.savedAmount;
+  return { ...g, percent, daysToGo: left > 0 ? Math.ceil((left * 30) / 600) : null, achievedAt: left <= 0 ? new Date().toISOString() : null };
+};
+db.goals = [
+  { id: 9101, title: 'Trip to Korea', targetAmount: 2400, savedAmount: 900, imageUrl: 'preset:trip' },
+  { id: 9102, title: 'New laptop', targetAmount: 1500, savedAmount: 1320, imageUrl: 'preset:laptop' },
+];
 function netWorth() {
   const owned = db.assets.filter((a) => !isDebt(a)).reduce((s, a) => s + a.value, 0);
   const owed = db.assets.reduce((s, a) => s + (isDebt(a) ? a.value : a.loanBalance ?? 0), 0);
@@ -134,8 +155,9 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (path === 'chat') return ok(reply(body.message), 500);
   // A made-up profile with a few assets, so the Profile page has something to show.
   if (path === 'people/sam_rivera/showcase') {
-    return ok({ username: 'sam_rivera', followStatus: 'SELF', visible: true, netWorth: netWorth().netWorth, assets: db.assets, posts: [], comments: [],
-      privacy: db.privacy });
+    return ok({ username: 'sam_rivera', followStatus: 'SELF', visible: true, netWorth: netWorth().netWorth, assets: db.assets,
+      posts: DEMO_POSTS, comments: [], privacy: db.privacy, followers: 128, following: 96, percentSaved: 22,
+      level: { number: 3, name: 'Stacker', nextAt: 800 }, badges: DEMO_BADGES, goals: db.goals.map(goalView), avatarPhoto: false, coverPhoto: false });
   }
   if (path === 'assets' && method === 'get') return ok(netWorth());
   if (path === 'assets/sync') return ok(netWorth());
@@ -147,6 +169,15 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     const response = { data: { message: 'Home estimates need the real backend.' }, status: 503, statusText: 'Unavailable', headers: {}, config } as AxiosResponse;
     throw new AxiosError('Not in demo', 'ERR_BAD_RESPONSE', config, null, response);
   }
+  if (path === 'progress') {
+    return ok({ monthIncome: 3400, monthSpending: 2650, monthSaved: 750, percentSaved: 22, monthlyPace: 600, streakMonths: 3,
+      goalsHit: 0, points: 466, level: { number: 3, name: 'Stacker', nextAt: 800 }, badges: DEMO_BADGES });
+  }
+  if (path === 'goals' && method === 'get') return ok(db.goals.map(goalView));
+  if (path === 'goals' && method === 'post') { const g = { ...body, id: nextId++ }; db.goals.push(g); return ok(goalView(g)); }
+  const goalId = path.match(/^goals\/(\d+)$/)?.[1];
+  if (goalId && method === 'put') { const g = { ...body, id: Number(goalId) }; db.goals = db.goals.map((x) => (x.id === g.id ? g : x)); return ok(goalView(g)); }
+  if (goalId && method === 'delete') { db.goals = db.goals.filter((x) => x.id !== Number(goalId)); return ok(null); }
   if (path === 'profile/privacy') { if (method === 'put') Object.assign(db.privacy, body); return ok(db.privacy); }
   if (path === 'auth/me') return ok(db.profile);
   if (path === 'alerts/subscriptions') {
