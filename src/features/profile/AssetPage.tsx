@@ -54,6 +54,7 @@ export default function AssetPage() {
         purchaseYear: a.purchaseYear, imageUrl: a.imageUrl, color: a.color, bedrooms: a.bedrooms, bathrooms: a.bathrooms,
         squareFeet: a.squareFeet, loanTermYears: a.loanTermYears, loanOriginal: a.loanOriginal, loanStart: a.loanStart,
         coinId: a.coinId, coinSymbol: a.coinSymbol, quantity: a.quantity, costBasis: a.costBasis,
+        walletChain: a.walletChain, walletAddress: a.walletAddress, street: a.street, unit: a.unit, city: a.city, state: a.state, zip: a.zip,
       });
       setAsset(saved);
       setEstimate(null);
@@ -78,6 +79,8 @@ export default function AssetPage() {
   if (asset.purchaseYear != null) facts.push([asset.type === 'HOME' ? 'Year bought' : 'Model year', String(asset.purchaseYear)]);
   if (asset.loanTermYears != null) facts.push(['Loan length', `${asset.loanTermYears} years`]);
   if (asset.color) facts.push(['Color', asset.color]);
+  if (asset.walletAddress) facts.push(['Wallet', `${asset.walletAddress.slice(0, 6)}…${asset.walletAddress.slice(-4)}`]);
+  for (const h of asset.holdings ?? []) facts.push([`${h.symbol} on ${h.network}`, `${h.amount} · ${formatMoney(h.usd)}`]);
   if (asset.quantity != null) facts.push(['Amount held', `${asset.quantity} ${asset.coinSymbol ?? ''}`.trim()]);
   if (asset.costBasis != null) facts.push(['You paid', formatMoney(asset.costBasis)]);
   if (asset.costBasis != null && asset.type === 'CRYPTO') facts.push(['Up or down', `${asset.value >= asset.costBasis ? '+' : '−'}${formatMoney(Math.abs(asset.value - asset.costBasis))}`]);
