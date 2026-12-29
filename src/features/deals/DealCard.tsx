@@ -41,15 +41,26 @@ export default function DealCard({ deal, onChange, onReport, onBlock, onDelete, 
     return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
   }, [menu]);
 
+  // Votes show at once. Taps made while one is still saving are kept, and only the last one is sent next.
+  const queued = useRef<-1 | 0 | 1 | null>(null);
   const vote = async (pressed: -1 | 1) => {
-    if (deal.mine || voting) return;
+    if (deal.mine) return;
     const to = nextVote(deal.myVote, pressed);
     const before = deal;
     onChange({ ...deal, myVote: to, score: optimisticScore(deal.score, deal.myVote, to) });
+    if (voting) { queued.current = to; return; }
     setVoting(true);
+    let target = to;
     try {
-      onChange(await voteDeal(deal.id, to));
+      for (;;) {
+        const saved = await voteDeal(deal.id, target);
+        const next = queued.current;
+        queued.current = null;
+        if (next === null || next === target) { onChange(saved); break; }
+        target = next;
+      }
     } catch (err) {
+      queued.current = null;
       onChange(before);
       toast.error(getApiMessage(err, 'Couldn’t save your vote.'));
     } finally {
