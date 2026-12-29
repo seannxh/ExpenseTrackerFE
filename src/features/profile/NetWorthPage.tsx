@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Landmark, Plus, RefreshCw } from 'lucide-react';
+import { Check, Landmark, Plus, RefreshCw } from 'lucide-react';
 import { Button, Card, Sheet, Skeleton } from '@/shared/ui';
 import { getApiMessage } from '@/shared/errors';
 import { formatMoney } from '@/shared/utils';
@@ -18,6 +18,7 @@ export default function NetWorthPage() {
   const [plaidOn, setPlaidOn] = useState(false);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState<'link' | 'sync' | null>(null);
+  const [synced, setSynced] = useState(false);
 
   const load = () => getAssets().then(setWorth).catch(() => toast.error('Couldn’t load your net worth.'));
   useEffect(() => {
@@ -27,7 +28,10 @@ export default function NetWorthPage() {
 
   const sync = async (quiet = false) => {
     setBusy('sync');
-    try { setWorth(await syncAssets()); if (!quiet) toast.success('Balances updated'); }
+    try {
+      setWorth(await syncAssets());
+      if (!quiet) { setSynced(true); setTimeout(() => setSynced(false), 2000); }
+    }
     catch (err) { toast.error(getApiMessage(err, 'Couldn’t update balances right now.')); }
     finally { setBusy(null); }
   };
@@ -56,7 +60,7 @@ export default function NetWorthPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">Net worth</h1>
-          <p className="mt-1 text-sm text-muted">What you own minus what you owe.</p>
+          <p className="mt-1 text-sm text-muted">Your assets minus your loans and cards.</p>
         </div>
         <Button onClick={() => setAdding(true)}><Plus className="h-4 w-4" aria-hidden /> Add</Button>
       </div>
@@ -65,8 +69,8 @@ export default function NetWorthPage() {
         <p className="text-sm text-muted">Estimated net worth</p>
         <p className="mt-1 text-4xl font-extrabold tabular-nums sm:text-5xl">{formatMoney(worth.netWorth)}</p>
         <div className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4 text-sm">
-          <div><p className="text-muted">You own</p><p className="text-lg font-bold tabular-nums">{formatMoney(worth.owned)}</p></div>
-          <div><p className="text-muted">You owe</p><p className="text-lg font-bold tabular-nums text-danger">{formatMoney(worth.owed)}</p></div>
+          <div><p className="text-muted">Assets</p><p className="text-lg font-bold tabular-nums">{formatMoney(worth.owned)}</p></div>
+          <div><p className="text-muted">Loans &amp; cards</p><p className="text-lg font-bold tabular-nums text-danger">{formatMoney(worth.owed)}</p></div>
         </div>
         <EstimateNote className="mt-5" text="These figures are estimates, not exact values. Home values are automated estimates, linked balances can lag by a day, and anything you type in is only as current as your last edit." />
       </Card>
@@ -79,7 +83,7 @@ export default function NetWorthPage() {
             <p className="text-sm text-muted">Sign in through Plaid and its balance comes in here. Linked banks and cards count too.</p>
           </div>
           <div className="flex gap-2">
-            <Button variant="secondary" loading={busy === 'sync'} disabled={busy !== null} onClick={() => sync()}><RefreshCw className="h-4 w-4" aria-hidden /> Sync</Button>
+            <Button variant="secondary" loading={busy === 'sync'} disabled={busy !== null} onClick={() => sync()}>{synced ? <><Check className="h-4 w-4 text-success" aria-hidden /> Synced</> : busy === 'sync' ? 'Syncing…' : <><RefreshCw className="h-4 w-4" aria-hidden /> Sync</>}</Button>
             <Button loading={busy === 'link'} disabled={busy !== null} onClick={linkInvestments}>Link</Button>
           </div>
         </Card>
@@ -87,8 +91,8 @@ export default function NetWorthPage() {
 
       {owned.some((a) => a.type === 'CRYPTO') && <CryptoCard items={owned.filter((a) => a.type === 'CRYPTO')} />}
 
-      <Group title="What you own" empty="Add your savings, retirement, car or home." items={owned} />
-      <Group title="What you owe" empty="No debts added. Credit cards and loans go here." items={owed} />
+      <Group title="Assets" empty="Add your savings, retirement, car or home." items={owned} />
+      <Group title="Loans & cards" empty="No loans or cards added yet." items={owed} />
 
       <Sheet open={adding} onClose={() => setAdding(false)} title="Add an asset or debt">
         <AssetForm onSaved={() => { setAdding(false); load(); }} />
