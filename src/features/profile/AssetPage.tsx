@@ -53,6 +53,7 @@ export default function AssetPage() {
         loanBalance: a.loanBalance, interestRate: a.interestRate, paymentsLeft: a.paymentsLeft, monthlyPayment: a.monthlyPayment,
         purchaseYear: a.purchaseYear, imageUrl: a.imageUrl, color: a.color, bedrooms: a.bedrooms, bathrooms: a.bathrooms,
         squareFeet: a.squareFeet, loanTermYears: a.loanTermYears, loanOriginal: a.loanOriginal, loanStart: a.loanStart,
+        coinId: a.coinId, coinSymbol: a.coinSymbol, quantity: a.quantity, costBasis: a.costBasis,
       });
       setAsset(saved);
       setEstimate(null);
@@ -77,6 +78,9 @@ export default function AssetPage() {
   if (asset.purchaseYear != null) facts.push([asset.type === 'HOME' ? 'Year bought' : 'Model year', String(asset.purchaseYear)]);
   if (asset.loanTermYears != null) facts.push(['Loan length', `${asset.loanTermYears} years`]);
   if (asset.color) facts.push(['Color', asset.color]);
+  if (asset.quantity != null) facts.push(['Amount held', `${asset.quantity} ${asset.coinSymbol ?? ''}`.trim()]);
+  if (asset.costBasis != null) facts.push(['You paid', formatMoney(asset.costBasis)]);
+  if (asset.costBasis != null && asset.type === 'CRYPTO') facts.push(['Up or down', `${asset.value >= asset.costBasis ? '+' : '−'}${formatMoney(Math.abs(asset.value - asset.costBasis))}`]);
   if (asset.bedrooms != null || asset.squareFeet != null) facts.push(['Home', [asset.bedrooms != null && `${asset.bedrooms} bd`, asset.bathrooms != null && `${asset.bathrooms} ba`, asset.squareFeet != null && `${asset.squareFeet.toLocaleString()} sq ft`].filter(Boolean).join(' · ')]);
 
   return (
@@ -94,7 +98,7 @@ export default function AssetPage() {
         </div>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <div><p className="text-sm text-muted">{asset.debt ? 'Owed' : 'Worth'}</p><p className="text-3xl font-extrabold tabular-nums">{formatMoney(asset.value)}</p>
-            {asset.valuedAt && asset.source === 'PLAID' && <p className="text-xs text-muted">Updated {formatDate(asset.valuedAt)}</p>}</div>
+            {asset.valuedAt && (asset.source === 'PLAID' || asset.type === 'CRYPTO') && <p className="text-xs text-muted">{asset.type === 'CRYPTO' ? 'At the live price, ' : 'Updated '}{formatDate(asset.valuedAt)}</p>}</div>
           {!asset.debt && asset.loanBalance != null && <div><p className="text-sm text-muted">Your equity</p><p className="text-3xl font-extrabold tabular-nums">{formatMoney(asset.equity)}</p></div>}
         </div>
         {facts.length > 0 && (

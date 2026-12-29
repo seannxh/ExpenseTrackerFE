@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Landmark, Plus, RefreshCw } from 'lucide-react';
 import { Button, Card, Sheet, Skeleton } from '@/shared/ui';
@@ -84,6 +85,8 @@ export default function NetWorthPage() {
         </Card>
       )}
 
+      {owned.some((a) => a.type === 'CRYPTO') && <CryptoCard items={owned.filter((a) => a.type === 'CRYPTO')} />}
+
       <Group title="What you own" empty="Add your savings, retirement, car or home." items={owned} />
       <Group title="What you owe" empty="No debts added. Credit cards and loans go here." items={owed} />
 
@@ -91,6 +94,34 @@ export default function NetWorthPage() {
         <AssetForm onSaved={() => { setAdding(false); load(); }} />
       </Sheet>
     </div>
+  );
+}
+
+/** Each coin you hold, what it's worth at today's price, and how far up or down it is from what you paid. */
+function CryptoCard({ items }: { items: NetWorth['assets'] }) {
+  return (
+    <Card className="p-5">
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 className="text-lg font-bold">Crypto</h2>
+        <p className="text-xs text-muted">Live prices from CoinGecko</p>
+      </div>
+      <ul className="divide-y divide-line">
+        {items.map((a) => {
+          const gain = a.costBasis != null ? a.value - a.costBasis : null;
+          return (
+            <li key={a.id}>
+              <Link to={`/profile/assets/${a.id}`} className="flex items-center justify-between gap-3 py-2.5 hover:opacity-80">
+                <div className="min-w-0"><p className="truncate font-semibold">{a.name}</p><p className="text-sm text-muted">{a.quantity} {a.coinSymbol}</p></div>
+                <div className="text-right">
+                  <p className="font-bold tabular-nums">{formatMoney(a.value)}</p>
+                  {gain != null && <p className={`text-xs font-semibold tabular-nums ${gain >= 0 ? 'text-success' : 'text-danger'}`}>{gain >= 0 ? '+' : '−'}{formatMoney(Math.abs(gain))}</p>}
+                </div>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
   );
 }
 

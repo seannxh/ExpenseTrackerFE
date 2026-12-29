@@ -2,7 +2,7 @@ import { API } from '@/features/auth/authService';
 
 /* Profiles, assets and privacy. Accounts are private: another person's profile only opens when you follow each other. */
 
-export type AssetType = 'CASH' | 'RETIREMENT' | 'INVESTMENT' | 'VEHICLE' | 'HOME' | 'OTHER' | 'CREDIT_CARD' | 'LOAN';
+export type AssetType = 'CASH' | 'RETIREMENT' | 'INVESTMENT' | 'VEHICLE' | 'HOME' | 'OTHER' | 'CRYPTO' | 'CREDIT_CARD' | 'LOAN';
 export type FollowStatus = 'SELF' | 'MUTUAL' | 'FOLLOWS_YOU' | 'YOU_FOLLOW' | 'NONE';
 
 /** One asset or debt. The owner also gets the address and loan details; everyone else never does. */
@@ -12,13 +12,14 @@ export type Asset = {
   interestRate?: number; paymentsLeft?: number; monthlyPayment?: number; purchaseYear?: number; valuedAt?: string;
   imageUrl?: string; color?: string; bedrooms?: number; bathrooms?: number; squareFeet?: number;
   loanTermYears?: number; loanOriginal?: number; loanStart?: string;
+  coinId?: string; coinSymbol?: string; quantity?: number; costBasis?: number;
 };
 export type AssetInput = {
   type: AssetType; name: string; value: number; showOnProfile?: boolean; address?: string | null;
   loanBalance?: number | null; interestRate?: number | null; paymentsLeft?: number | null; monthlyPayment?: number | null;
   purchaseYear?: number | null; imageUrl?: string | null; color?: string | null; bedrooms?: number | null;
   bathrooms?: number | null; squareFeet?: number | null; loanTermYears?: number | null; loanOriginal?: number | null;
-  loanStart?: string | null;
+  loanStart?: string | null; coinId?: string | null; coinSymbol?: string | null; quantity?: number | null; costBasis?: number | null;
 };
 export type NetWorth = { owned: number; owed: number; netWorth: number; assets: Asset[] };
 /** A fresh estimate. Your own value stays until you choose to use it. */
@@ -64,6 +65,8 @@ export const uploadPhoto = async (kind: 'avatar' | 'cover', image: Blob) => {
 export const removePhoto = async (kind: 'avatar' | 'cover') => { await API.delete(`profile/photo/${kind}`); };
 export const fetchPhoto = async (username: string, kind: 'avatar' | 'cover') =>
   (await API.get<Blob>(`people/${at(username)}/photo/${kind}`, { responseType: 'blob' })).data;
+export type Coin = { id: string; name: string; symbol: string; thumb: string | null };
+export const searchCoins = async (q: string, signal?: AbortSignal) => (await API.get<Coin[]>('crypto/search', { params: { q }, signal })).data;
 export const findCarPhoto = async (id: number) => (await API.post<Asset>(`assets/${id}/photo`)).data;
 export const getProgress = async () => (await API.get<Progress>('progress')).data;
 export const getGoals = async () => (await API.get<Goal[]>('goals')).data;
