@@ -169,6 +169,11 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     const response = { data: { message: 'Home estimates need the real backend.' }, status: 503, statusText: 'Unavailable', headers: {}, config } as AxiosResponse;
     throw new AxiosError('Not in demo', 'ERR_BAD_RESPONSE', config, null, response);
   }
+  if (path === 'crypto/search') {
+    const all = [{ id: 'bitcoin', name: 'Bitcoin', symbol: 'BTC', thumb: null }, { id: 'ethereum', name: 'Ethereum', symbol: 'ETH', thumb: null }, { id: 'solana', name: 'Solana', symbol: 'SOL', thumb: null }];
+    const q = String(config.params?.q ?? '').toLowerCase();
+    return ok(all.filter((c) => c.name.toLowerCase().includes(q) || c.symbol.toLowerCase().includes(q)));
+  }
   if (path === 'progress') {
     return ok({ monthIncome: 3400, monthSpending: 2650, monthSaved: 750, percentSaved: 22, monthlyPace: 600, streakMonths: 3,
       goalsHit: 0, points: 466, level: { number: 3, name: 'Stacker', nextAt: 800 }, badges: DEMO_BADGES });

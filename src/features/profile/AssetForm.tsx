@@ -1,11 +1,11 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Button, Input, Select } from '@/shared/ui';
 import { getApiMessage, getFieldErrors } from '@/shared/errors';
 import { cn, formatMoney } from '@/shared/utils';
 import { ASSET_TYPES, assetType, canHaveLoan, isDebtType, payoffText } from './assets';
 import { loanToday } from './loan';
-import { createAsset, updateAsset, type Asset, type AssetInput, type AssetType } from './profileService';
+import { createAsset, searchCoins, updateAsset, type Asset, type AssetInput, type AssetType, type Coin } from './profileService';
 
 const num = (s: string) => (s.trim() === '' ? null : Number(s));
 const str = (n: number | string | undefined | null) => (n == null ? '' : String(n));
@@ -23,7 +23,17 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
     sqft: str(asset?.squareFeet), original: str(asset?.loanOriginal), rate: str(asset?.interestRate),
     term: str(asset?.loanTermYears), start: asset?.loanStart?.slice(0, 7) ?? '',
     balance: str(asset?.loanBalance), monthly: str(asset?.monthlyPayment), payments: str(asset?.paymentsLeft),
+    qty: str(asset?.quantity), cost: str(asset?.costBasis),
   });
+  const [coin, setCoin] = useState<Pick<Coin, 'id' | 'symbol' | 'name'> | null>(asset?.coinId ? { id: asset.coinId, symbol: asset.coinSymbol ?? '', name: asset.name } : null);
+  const [coinQuery, setCoinQuery] = useState('');
+  const [coins, setCoins] = useState<Coin[]>([]);
+  useEffect(() => {
+    if (coinQuery.trim().length < 2) { setCoins([]); return; }
+    const c = new AbortController();
+    const t = setTimeout(() => searchCoins(coinQuery.trim(), c.signal).then(setCoins).catch(() => setCoins([])), 300);
+    return () => { clearTimeout(t); c.abort(); };
+  }, [coinQuery]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   const [paidOff, setPaidOff] = useState(asset ? asset.type === 'HOME' && asset.loanBalance == null : false);
   // Once someone types their statement's numbers, keep them instead of the worked-out ones.
@@ -33,6 +43,7 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
   const [saving, setSaving] = useState(false);
 
   const debt = isDebtType(type);
+  const crypto = type === 'CRYPTO';
   const home = type === 'HOME';
   const car = type === 'VEHICLE';
   const hasLoan = canHaveLoan(type) && !(home && paidOff);
@@ -56,6 +67,10 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
       loanBalance: hasLoan ? balance : null, monthlyPayment: loanish ? monthly : null, paymentsLeft: loanish ? payments : null,
     };
     if (debt) body.value = Number(ownNumbers || !worked ? f.value : worked.balance);
+    if (crypto) {
+      if (!coin) { setErrors({ coinId: 'Pick a coin from the list' }); return; }
+      Object.assign(body, { name: f.name.trim() || coin.name, value: asset?.value ?? 0, coinId: coin.id, coinSymbol: coin.symbol, quantity: num(f.qty), costBasis: num(f.cost) });
+    }
     setSaving(true);
     try {
       const saved = asset ? await updateAsset(asset.id, body) : await createAsset(body);
@@ -74,8 +89,41 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
       <Select label="Type" value={type} onChange={(e) => setType(e.target.value as AssetType)} error={errors.type}>
         {ASSET_TYPES.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}
       </Select>
-      <Input label={car ? 'Make and model' : 'Name'} placeholder={assetType(type).example} value={f.name} onChange={set('name')} error={errors.name} />
-      {!(debt && worked && !ownNumbers) && (
+      {crypto && (
+        <div>
+          {coin ? (
+            <div className="flex items-center justify-between rounded-lg border border-line px-3 py-2.5">
+              <span className="font-semibold">{coin.name} <span className="text-muted">{coin.symbol}</span></span>
+              <button type="button" onClick={() => setCoin(null)} className="text-sm font-semibold text-brand cursor-pointer">Change</button>
+            </div>
+          ) : (
+            <>
+              <Input label="Coin" placeholder="Search, like ETH or Solana" value={coinQuery} onChange={(e) => setCoinQuery(e.target.value)} error={errors.coinId} />
+              {coins.length > 0 && (
+                <ul className="mt-1 max-h-56 overflow-y-auto rounded-lg border border-line">
+                  {coins.map((c) => (
+                    <li key={c.id}>
+                      <button type="button" onClick={() => { setCoin(c); setCoinQuery(''); if (!f.name) setF((x) => ({ ...x, name: c.name })); }}
+                        className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-surface-2 cursor-pointer">
+                        {c.thumb && <img src={c.thumb} alt="" className="h-5 w-5 rounded-full" />}
+                        <span className="font-medium">{c.name}</span><span className="text-muted">{c.symbol}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </div>
+      )}
+      {crypto && (
+        <div className="grid grid-cols-2 gap-3">
+          <Input label="Amount you hold" inputMode="decimal" placeholder="0.5" value={f.qty} onChange={set('qty')} error={errors.quantity} />
+          <Input label="What you paid in all (optional)" inputMode="decimal" placeholder="1200" value={f.cost} onChange={set('cost')} error={errors.costBasis} />
+        </div>
+      )}
+      {!crypto && <Input label={car ? 'Make and model' : 'Name'} placeholder={assetType(type).example} value={f.name} onChange={set('name')} error={errors.name} />}
+      {!crypto && !(debt && worked && !ownNumbers) && (
         <Input label={debt ? 'Balance owed today' : home ? 'What you think it’s worth' : 'What it’s worth'} inputMode="decimal"
           value={f.value} onChange={set('value')} error={errors.value} hint={home ? 'Your own number. Re-evaluate shows an estimate you can choose to use.' : undefined} />
       )}
