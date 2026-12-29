@@ -3,9 +3,9 @@ import { toast } from 'sonner';
 import { Button, Input, Select } from '@/shared/ui';
 import { getApiMessage, getFieldErrors } from '@/shared/errors';
 import { cn, formatMoney } from '@/shared/utils';
-import { ASSET_TYPES, assetType, canHaveLoan, isDebtType, payoffText } from './assets';
+import { ASSET_TYPES, WALLET_CHAINS, assetType, canHaveLoan, isDebtType, payoffText, splitAddress } from './assets';
 import { loanToday } from './loan';
-import { createAsset, searchCoins, updateAsset, type Asset, type AssetInput, type AssetType, type Coin } from './profileService';
+import { createAsset, searchCoins, updateAsset, type Asset, type AssetInput, type AssetType, type Coin, type WalletChain } from './profileService';
 
 const num = (s: string) => (s.trim() === '' ? null : Number(s));
 const str = (n: number | string | undefined | null) => (n == null ? '' : String(n));
@@ -23,8 +23,13 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
     sqft: str(asset?.squareFeet), original: str(asset?.loanOriginal), rate: str(asset?.interestRate),
     term: str(asset?.loanTermYears), start: asset?.loanStart?.slice(0, 7) ?? '',
     balance: str(asset?.loanBalance), monthly: str(asset?.monthlyPayment), payments: str(asset?.paymentsLeft),
-    qty: str(asset?.quantity), cost: str(asset?.costBasis),
+    qty: str(asset?.quantity), cost: str(asset?.costBasis), wallet: asset?.walletAddress ?? '',
+    ...(asset?.street ? { street: asset.street, city: asset.city ?? '', state: asset.state ?? '', zip: asset.zip ?? '' } : splitAddress(asset?.address)),
+    unit: asset?.unit ?? '',
   });
+  const [byWallet, setByWallet] = useState(Boolean(asset?.walletAddress));
+  const [chain, setChain] = useState<WalletChain>(asset?.walletChain ?? 'EVM');
+  const chainInfo = WALLET_CHAINS.find((c) => c.chain === chain)!;
   const [coin, setCoin] = useState<Pick<Coin, 'id' | 'symbol' | 'name'> | null>(asset?.coinId ? { id: asset.coinId, symbol: asset.coinSymbol ?? '', name: asset.name } : null);
   const [coinQuery, setCoinQuery] = useState('');
   const [coins, setCoins] = useState<Coin[]>([]);
@@ -59,7 +64,8 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
     const loanish = hasLoan || debt;
     const body: AssetInput = {
       type, name: f.name, value: Number(f.value), showOnProfile: shown,
-      address: home ? f.address : null, imageUrl: home || car ? f.imageUrl : null, color: car ? f.color : null,
+      address: null, street: home ? f.street : null, unit: home ? f.unit : null, city: home ? f.city : null,
+      state: home ? f.state : null, zip: home ? f.zip : null, imageUrl: home || car ? f.imageUrl : null, color: car ? f.color : null,
       purchaseYear: num(f.year), bedrooms: home ? num(f.beds) : null, bathrooms: home ? num(f.baths) : null,
       squareFeet: home ? num(f.sqft) : null,
       loanOriginal: loanish ? num(f.original) : null, interestRate: loanish ? num(f.rate) : null,
@@ -67,7 +73,10 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
       loanBalance: hasLoan ? balance : null, monthlyPayment: loanish ? monthly : null, paymentsLeft: loanish ? payments : null,
     };
     if (debt) body.value = Number(ownNumbers || !worked ? f.value : worked.balance);
-    if (crypto) {
+    if (crypto && byWallet) {
+      if (!f.wallet.trim()) { setErrors({ walletAddress: 'Paste the wallet address' }); return; }
+      Object.assign(body, { name: f.name.trim() || `${chainInfo.label.split(' ')[0]} wallet`, value: asset?.value ?? 0, walletChain: chain, walletAddress: f.wallet.trim(), costBasis: num(f.cost) });
+    } else if (crypto) {
       if (!coin) { setErrors({ coinId: 'Pick a coin from the list' }); return; }
       Object.assign(body, { name: f.name.trim() || coin.name, value: asset?.value ?? 0, coinId: coin.id, coinSymbol: coin.symbol, quantity: num(f.qty), costBasis: num(f.cost) });
     }
@@ -90,6 +99,27 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
         {ASSET_TYPES.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}
       </Select>
       {crypto && (
+        <div role="radiogroup" aria-label="How to add it" className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1">
+          {[['Type the amount', false], ['Wallet address', true]].map(([label, on]) => (
+            <button key={String(label)} type="button" role="radio" aria-checked={byWallet === on} onClick={() => setByWallet(on as boolean)}
+              className={`rounded-md px-3 py-2 text-sm font-semibold cursor-pointer ${byWallet === on ? 'bg-surface shadow-sm' : 'text-muted'}`}>{label}</button>
+          ))}
+        </div>
+      )}
+      {crypto && byWallet && (
+        <>
+          <Select label="Network" value={chain} onChange={(e) => setChain(e.target.value as WalletChain)} error={errors.walletChain}>
+            {WALLET_CHAINS.map((c) => <option key={c.chain} value={c.chain}>{c.label}</option>)}
+          </Select>
+          <Input label="Public wallet address" placeholder={chainInfo.placeholder} value={f.wallet} onChange={set('wallet')} error={errors.walletAddress}
+            autoComplete="off" spellCheck={false} hint={`Reads ${chainInfo.covers}. Only the public address, never a private key or seed phrase. Only you can see it.`} />
+          <div className="grid grid-cols-2 gap-3">
+            <Input label="Name" placeholder={`${chainInfo.label.split(' ')[0]} wallet`} value={f.name} onChange={set('name')} error={errors.name} />
+            <Input label="What you paid in all (optional)" inputMode="decimal" placeholder="1200" value={f.cost} onChange={set('cost')} error={errors.costBasis} />
+          </div>
+        </>
+      )}
+      {crypto && !byWallet && (
         <div>
           {coin ? (
             <div className="flex items-center justify-between rounded-lg border border-line px-3 py-2.5">
@@ -116,7 +146,7 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
           )}
         </div>
       )}
-      {crypto && (
+      {crypto && !byWallet && (
         <div className="grid grid-cols-2 gap-3">
           <Input label="Amount you hold" inputMode="decimal" placeholder="0.5" value={f.qty} onChange={set('qty')} error={errors.quantity} />
           <Input label="What you paid in all (optional)" inputMode="decimal" placeholder="1200" value={f.cost} onChange={set('cost')} error={errors.costBasis} />
@@ -130,8 +160,16 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
 
       {home && (
         <>
-          <Input label="Address" placeholder="123 Main St, Houston, TX 77002" value={f.address} onChange={set('address')}
-            error={errors.address} hint="Used only for the value estimate. Nobody else ever sees it." />
+          <div className="grid grid-cols-[1fr_6rem] gap-3">
+            <Input label="Street address" placeholder="123 Main St" value={f.street} onChange={set('street')} error={errors.street} autoComplete="address-line1" />
+            <Input label="Unit (optional)" placeholder="Apt 4" value={f.unit} onChange={set('unit')} error={errors.unit} autoComplete="address-line2" />
+          </div>
+          <div className="grid grid-cols-[1fr_4.5rem_6.5rem] gap-3">
+            <Input label="City" placeholder="Houston" value={f.city} onChange={set('city')} error={errors.city} autoComplete="address-level2" />
+            <Input label="State" placeholder="TX" maxLength={2} value={f.state} onChange={set('state')} error={errors.state} autoComplete="address-level1" />
+            <Input label="Zip code" inputMode="numeric" placeholder="77002" maxLength={10} value={f.zip} onChange={set('zip')} error={errors.zip} autoComplete="postal-code" />
+          </div>
+          <p className="-mt-2 text-xs text-muted">Used only for the value estimate. Nobody else ever sees it.</p>
           <div className="grid grid-cols-3 gap-3">
             <Input label="Bedrooms" inputMode="numeric" value={f.beds} onChange={set('beds')} error={errors.bedrooms} />
             <Input label="Bathrooms" inputMode="decimal" value={f.baths} onChange={set('baths')} error={errors.bathrooms} />

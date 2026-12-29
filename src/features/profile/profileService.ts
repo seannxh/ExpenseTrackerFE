@@ -13,13 +13,20 @@ export type Asset = {
   imageUrl?: string; color?: string; bedrooms?: number; bathrooms?: number; squareFeet?: number;
   loanTermYears?: number; loanOriginal?: number; loanStart?: string;
   coinId?: string; coinSymbol?: string; quantity?: number; costBasis?: number;
+  walletAddress?: string; walletChain?: WalletChain; holdings?: Holding[];
+  street?: string; unit?: string; city?: string; state?: string; zip?: string;
 };
+export type WalletChain = 'BITCOIN' | 'EVM' | 'SOLANA' | 'LITECOIN' | 'DOGECOIN' | 'XRP' | 'TRON' | 'CARDANO';
+/** One coin found in a linked wallet, with today's dollar value. */
+export type Holding = { coinId: string; symbol: string; network: string; amount: number; usd: number };
 export type AssetInput = {
   type: AssetType; name: string; value: number; showOnProfile?: boolean; address?: string | null;
   loanBalance?: number | null; interestRate?: number | null; paymentsLeft?: number | null; monthlyPayment?: number | null;
   purchaseYear?: number | null; imageUrl?: string | null; color?: string | null; bedrooms?: number | null;
   bathrooms?: number | null; squareFeet?: number | null; loanTermYears?: number | null; loanOriginal?: number | null;
   loanStart?: string | null; coinId?: string | null; coinSymbol?: string | null; quantity?: number | null; costBasis?: number | null;
+  walletAddress?: string | null; walletChain?: WalletChain | null;
+  street?: string | null; unit?: string | null; city?: string | null; state?: string | null; zip?: string | null;
 };
 export type NetWorth = { owned: number; owed: number; netWorth: number; assets: Asset[] };
 /** A fresh estimate. Your own value stays until you choose to use it. */

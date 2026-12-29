@@ -115,7 +115,7 @@ function CryptoCard({ items }: { items: NetWorth['assets'] }) {
           return (
             <li key={a.id}>
               <Link to={`/profile/assets/${a.id}`} className="flex items-center justify-between gap-3 py-2.5 hover:opacity-80">
-                <div className="min-w-0"><p className="truncate font-semibold">{a.name}</p><p className="text-sm text-muted">{a.quantity} {a.coinSymbol}</p></div>
+                <div className="min-w-0"><p className="truncate font-semibold">{a.name}</p><p className="truncate text-sm text-muted">{a.holdings ? (a.holdings.length ? a.holdings.slice(0, 4).map((h) => h.symbol).filter((s, i, all) => all.indexOf(s) === i).join(', ') + (a.holdings.length > 4 ? ` +${a.holdings.length - 4} more` : '') : 'Empty wallet') : `${a.quantity} ${a.coinSymbol}`}</p></div>
                 <div className="text-right">
                   <p className="font-bold tabular-nums">{formatMoney(a.value)}</p>
                   {gain != null && <p className={`text-xs font-semibold tabular-nums ${gain >= 0 ? 'text-success' : 'text-danger'}`}>{gain >= 0 ? '+' : '−'}{formatMoney(Math.abs(gain))}</p>}
