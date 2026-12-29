@@ -13,7 +13,7 @@ export const SITE = {
   /** The company that sends Ledgerly's emails (password resets), e.g. "Amazon SES". */
   emailProvider: 'Gmail' as string | null,
   /** The company that hosts the database, e.g. "Amazon Web Services". */
-  databaseHost: 'Neon' as string | null,
+  databaseHost: 'TiDB Cloud' as string | null,
   /** The youngest age allowed to use Ledgerly, e.g. "13" or "18". */
   minimumAge: '16' as string | null,
 };
