@@ -17,19 +17,23 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
   const [loan, setLoan] = useState(str(asset?.loanBalance));
   const [rate, setRate] = useState(str(asset?.interestRate));
   const [payments, setPayments] = useState(str(asset?.paymentsLeft));
+  const [monthly, setMonthly] = useState(str(asset?.monthlyPayment));
+  // A home is either paid off or still has a mortgage. Paid off hides and clears the mortgage fields.
+  const [paidOff, setPaidOff] = useState(asset ? asset.type === 'HOME' && asset.loanBalance == null : false);
   const [year, setYear] = useState(str(asset?.purchaseYear));
   const [shown, setShown] = useState(asset?.showOnProfile ?? false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const debt = isDebtType(type);
-  const loanFields = canHaveLoan(type) || debt;
+  const hasLoan = canHaveLoan(type) && !(type === 'HOME' && paidOff);
+  const loanFields = hasLoan || debt;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const body: AssetInput = {
       type, name, value: Number(value), showOnProfile: shown, address: type === 'HOME' ? address : null,
-      loanBalance: canHaveLoan(type) ? num(loan) : null, interestRate: loanFields ? num(rate) : null,
-      paymentsLeft: loanFields ? num(payments) : null, purchaseYear: num(year),
+      loanBalance: hasLoan ? num(loan) : null, interestRate: loanFields ? num(rate) : null,
+      paymentsLeft: loanFields ? num(payments) : null, monthlyPayment: loanFields ? num(monthly) : null, purchaseYear: num(year),
     };
     setSaving(true);
     try {
@@ -55,13 +59,22 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
         <Input label="Address" placeholder="123 Main St, Houston, TX 77002" value={address} onChange={(e) => setAddress(e.target.value)}
           error={errors.address} hint="Used only to estimate the value. Nobody else ever sees it." />
       )}
-      {canHaveLoan(type) && (
+      {type === 'HOME' && (
+        <div role="radiogroup" aria-label="Mortgage" className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1">
+          {[{ v: false, l: 'On a mortgage' }, { v: true, l: 'Fully paid off' }].map(({ v, l }) => (
+            <button key={l} type="button" role="radio" aria-checked={paidOff === v} onClick={() => setPaidOff(v)}
+              className={`h-10 rounded-md text-sm font-semibold cursor-pointer ${paidOff === v ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg'}`}>{l}</button>
+          ))}
+        </div>
+      )}
+      {hasLoan && (
         <Input label={type === 'HOME' ? 'Mortgage left' : 'Loan left'} inputMode="decimal" value={loan} onChange={(e) => setLoan(e.target.value)} error={errors.loanBalance} />
       )}
       {loanFields && (
         <div className="grid grid-cols-2 gap-4">
           <Input label="Interest rate (%)" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} error={errors.interestRate} />
           <Input label="Payments left" inputMode="numeric" value={payments} onChange={(e) => setPayments(e.target.value)} error={errors.paymentsLeft} />
+          <Input label="Monthly payment" inputMode="decimal" value={monthly} onChange={(e) => setMonthly(e.target.value)} error={errors.monthlyPayment} />
         </div>
       )}
       <Input label={type === 'HOME' ? 'Year bought' : 'Year'} inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} error={errors.purchaseYear} />

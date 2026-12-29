@@ -6,9 +6,10 @@ import { Button, Card, Input, Sheet, Skeleton } from '@/shared/ui';
 import { getApiMessage, getFieldErrors } from '@/shared/errors';
 import { cn, formatDate, formatMoney } from '@/shared/utils';
 import { getMyProfile } from '@/features/social/socialService';
-import { FOLLOW_LABEL, assetType } from './assets';
+import { FOLLOW_LABEL } from './assets';
+import AssetBubble from './AssetBubble';
 import AssetForm from './AssetForm';
-import { getShowcase, updatePhotos, type Asset, type Showcase } from './profileService';
+import { getShowcase, updatePhotos, type Showcase } from './profileService';
 
 /** Your profile at /profile, or someone else's at /people/:username. */
 export default function ProfilePage() {
@@ -85,7 +86,7 @@ export default function ProfilePage() {
             </div>
             {data.assets && data.assets.length > 0 ? (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {data.assets.map((a) => <Bubble key={a.id} asset={a} clickable={self} />)}
+                {data.assets.map((a) => <AssetBubble key={a.id} asset={a} clickable={self} />)}
               </div>
             ) : (
               <p className="text-sm text-muted">{self ? 'Add your savings, Roth IRA, car or home to see your net worth.' : 'Nothing shared yet.'}</p>
@@ -141,25 +142,6 @@ function Stat({ label, value, hiddenText }: { label: string; value?: number; hid
       <p className={cn('mt-1 text-2xl font-extrabold tabular-nums', value == null && 'text-muted')}>{value == null ? hiddenText : formatMoney(value)}</p>
     </Card>
   );
-}
-
-/** A round tile for one asset. Your own open their page. */
-function Bubble({ asset, clickable }: { asset: Asset; clickable: boolean }) {
-  const { icon: Icon, label } = assetType(asset.type);
-  const body = (
-    <>
-      <span className={cn('grid h-11 w-11 place-items-center rounded-full', asset.debt ? 'bg-danger-soft text-danger' : 'bg-brand-soft text-brand')}>
-        <Icon className="h-5 w-5" aria-hidden />
-      </span>
-      <p className="mt-3 truncate font-semibold">{asset.name}</p>
-      <p className="text-xs text-muted">{label}</p>
-      <p className={cn('mt-1 font-bold tabular-nums', asset.debt && 'text-danger')}>{asset.debt ? '−' : ''}{formatMoney(asset.value)}</p>
-    </>
-  );
-  const cls = 'flex flex-col items-center rounded-[28px] border border-line bg-surface p-4 text-center';
-  return clickable
-    ? <Link to={`/profile/assets/${asset.id}`} className={cn(cls, 'transition hover:-translate-y-0.5 hover:shadow-md hover:shadow-black/10')}>{body}</Link>
-    : <div className={cls}>{body}</div>;
 }
 
 function TabButton({ on, onClick, children }: { on: boolean; onClick: () => void; children: string }) {
