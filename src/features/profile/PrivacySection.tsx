@@ -8,9 +8,10 @@ import { getPrivacy, updatePrivacy, type Privacy } from './profileService';
 const ROWS: { key: keyof Privacy; label: string }[] = [
   { key: 'photos', label: 'Profile picture and background' },
   { key: 'netWorth', label: 'Net worth' },
-  { key: 'spending', label: 'What I spent this month' },
+  { key: 'spending', label: 'What I spent and % saved this month' },
   { key: 'posts', label: 'My deal posts' },
   { key: 'comments', label: 'My comments' },
+  { key: 'level', label: 'My level and badges' },
 ];
 
 /** What people who follow you back can see. Everyone else sees nothing. */

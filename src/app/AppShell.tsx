@@ -20,12 +20,12 @@ const PRIMARY = [
   { to: '/dashboard', label: 'Overview' },
   { to: '/transactions', label: 'Transactions' },
   { to: '/deals', label: 'Deals' },
+  { to: '/profile', label: 'Profile' },
   { to: '/friends', label: 'Friends' },
   { to: '/messages', label: 'Messages' },
 ] as const;
 const MORE = [
   { to: '/net-worth', label: 'Net worth' },
-  { to: '/profile', label: 'Profile' },
   { to: '/price-watch', label: 'Price watch' },
   { to: '/settings', label: 'Settings' },
 ] as const;

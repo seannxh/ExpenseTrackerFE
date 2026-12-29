@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowLeft, RefreshCw } from 'lucide-react';
+import { ArrowLeft, ImageIcon, RefreshCw } from 'lucide-react';
 import { Button, Card, ConfirmDialog, Skeleton } from '@/shared/ui';
 import { getApiMessage } from '@/shared/errors';
 import { cn, formatDate, formatMoney } from '@/shared/utils';
 import { assetType, payoffText } from './assets';
 import AssetForm from './AssetForm';
 import EstimateNote from './EstimateNote';
-import { deleteAsset, getAssets, revalueAsset, type Asset } from './profileService';
+import { deleteAsset, findCarPhoto, getAssets, revalueAsset, updateAsset, type Asset, type Revalue } from './profileService';
 
 /** One of your assets at /profile/assets/:id: its numbers, an edit form, and for a home, "Re-evaluate my house". */
 export default function AssetPage() {
@@ -18,7 +18,8 @@ export default function AssetPage() {
   const [revaluing, setRevaluing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [range, setRange] = useState<string | null>(null);
+  const [estimate, setEstimate] = useState<Revalue | null>(null);
+  const [finding, setFinding] = useState(false);
 
   useEffect(() => {
     const c = new AbortController();
@@ -35,14 +36,36 @@ export default function AssetPage() {
     try {
       const r = await revalueAsset(asset.id);
       setAsset(r.asset);
-      setRange(r.low != null && r.high != null ? `${formatMoney(r.low)} to ${formatMoney(r.high)}` : null);
-      const change = r.asset.value - r.previousValue;
-      toast.success(`New estimate ${formatMoney(r.asset.value)} (${change >= 0 ? 'up' : 'down'} ${formatMoney(Math.abs(change))})`);
+      setEstimate(r);
     } catch (err) {
       toast.error(getApiMessage(err, 'Couldn’t get an estimate right now.'));
     } finally {
       setRevaluing(false);
     }
+  };
+
+  const useEstimate = async () => {
+    if (!estimate) return;
+    try {
+      const a = asset;
+      const saved = await updateAsset(a.id, {
+        type: a.type, name: a.name, value: estimate.estimate, showOnProfile: a.showOnProfile, address: a.address,
+        loanBalance: a.loanBalance, interestRate: a.interestRate, paymentsLeft: a.paymentsLeft, monthlyPayment: a.monthlyPayment,
+        purchaseYear: a.purchaseYear, imageUrl: a.imageUrl, color: a.color, bedrooms: a.bedrooms, bathrooms: a.bathrooms,
+        squareFeet: a.squareFeet, loanTermYears: a.loanTermYears, loanOriginal: a.loanOriginal, loanStart: a.loanStart,
+      });
+      setAsset(saved);
+      setEstimate(null);
+      toast.success('Using the estimate');
+    } catch (err) {
+      toast.error(getApiMessage(err));
+    }
+  };
+  const findPhoto = async () => {
+    setFinding(true);
+    try { setAsset(await findCarPhoto(asset.id)); toast.success('Found a photo'); }
+    catch (err) { toast.error(getApiMessage(err, 'Couldn’t find a photo of that car.')); }
+    finally { setFinding(false); }
   };
 
   const facts: [string, string][] = [];
@@ -51,12 +74,17 @@ export default function AssetPage() {
   if (asset.monthlyPayment != null) facts.push(['Monthly payment', formatMoney(asset.monthlyPayment)]);
   if (asset.type === 'HOME' && asset.loanBalance == null) facts.push(['Mortgage', 'Fully paid off']);
   if (asset.paymentsLeft != null) facts.push(['Payments left', `${asset.paymentsLeft} (${payoffText(asset.paymentsLeft)})`]);
-  if (asset.purchaseYear != null) facts.push([asset.type === 'HOME' ? 'Year bought' : 'Year', String(asset.purchaseYear)]);
+  if (asset.purchaseYear != null) facts.push([asset.type === 'HOME' ? 'Year bought' : 'Model year', String(asset.purchaseYear)]);
+  if (asset.loanTermYears != null) facts.push(['Loan length', `${asset.loanTermYears} years`]);
+  if (asset.color) facts.push(['Color', asset.color]);
+  if (asset.bedrooms != null || asset.squareFeet != null) facts.push(['Home', [asset.bedrooms != null && `${asset.bedrooms} bd`, asset.bathrooms != null && `${asset.bathrooms} ba`, asset.squareFeet != null && `${asset.squareFeet.toLocaleString()} sq ft`].filter(Boolean).join(' · ')]);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <Link to="/net-worth" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-fg"><ArrowLeft className="h-4 w-4" aria-hidden /> Net worth</Link>
-      <Card className="p-6">
+      <Card className="overflow-hidden">
+        {asset.imageUrl && <img src={asset.imageUrl} alt={asset.name} referrerPolicy="no-referrer" className="aspect-[16/9] w-full object-cover" />}
+        <div className="p-6">
         <div className="flex items-start gap-4">
           <span className={cn('grid h-14 w-14 shrink-0 place-items-center rounded-full', asset.debt ? 'bg-danger-soft text-danger' : 'bg-brand-soft text-brand')}><Icon className="h-6 w-6" aria-hidden /></span>
           <div className="min-w-0 flex-1">
@@ -66,7 +94,7 @@ export default function AssetPage() {
         </div>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <div><p className="text-sm text-muted">{asset.debt ? 'Owed' : 'Worth'}</p><p className="text-3xl font-extrabold tabular-nums">{formatMoney(asset.value)}</p>
-            {asset.valuedAt && <p className="text-xs text-muted">{asset.source === 'PLAID' ? 'Updated' : 'Estimated'} {formatDate(asset.valuedAt)}{range ? `, range ${range}` : ''}</p>}</div>
+            {asset.valuedAt && asset.source === 'PLAID' && <p className="text-xs text-muted">Updated {formatDate(asset.valuedAt)}</p>}</div>
           {!asset.debt && asset.loanBalance != null && <div><p className="text-sm text-muted">Your equity</p><p className="text-3xl font-extrabold tabular-nums">{formatMoney(asset.equity)}</p></div>}
         </div>
         {facts.length > 0 && (
@@ -79,8 +107,26 @@ export default function AssetPage() {
             <RefreshCw className="h-4 w-4" aria-hidden /> Re-evaluate my house
           </Button>
         )}
+        {asset.type === 'VEHICLE' && (
+          <Button className="mt-6" variant="secondary" onClick={findPhoto} loading={finding}>
+            <ImageIcon className="h-4 w-4" aria-hidden /> {asset.imageUrl ? 'Find another photo' : 'Find a photo'}
+          </Button>
+        )}
+        {estimate && (
+          <div className="mt-5 rounded-lg border border-brand/30 bg-brand-soft/40 p-4">
+            <p className="text-sm text-muted">RentCast estimate{estimate.matchedAddress ? ` for ${estimate.matchedAddress}` : ''}</p>
+            <p className="mt-1 text-2xl font-extrabold tabular-nums">{formatMoney(estimate.estimate)}</p>
+            {estimate.low != null && estimate.high != null && <p className="text-sm text-muted">Likely between {formatMoney(estimate.low)} and {formatMoney(estimate.high)}</p>}
+            <p className="mt-2 text-sm text-muted">Far from what you expected? Check the address above, and add bedrooms, bathrooms and square feet below, then try again.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" onClick={useEstimate}>Use this estimate</Button>
+              <Button size="sm" variant="secondary" onClick={() => setEstimate(null)}>Keep {formatMoney(asset.value)}</Button>
+            </div>
+          </div>
+        )}
         {asset.type === 'HOME' && !asset.address && <p className="mt-2 text-sm text-muted">Add the address below to get an estimate.</p>}
         {asset.type === 'HOME' && <EstimateNote className="mt-4" text="A home’s value is an automated estimate from public records and nearby sales, not an appraisal. The real price can be higher or lower." />}
+        </div>
       </Card>
 
       <Card className="p-6">
