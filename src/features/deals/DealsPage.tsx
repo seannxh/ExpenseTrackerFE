@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ImagePlus, Loader2, PenSquare, PlaySquare, ShieldCheck, UserX, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -9,20 +9,23 @@ import DealCard from './DealCard';
 import VideoFeed from './VideoFeed';
 import { shrinkPhoto } from './media';
 import {
-  REPORT_REASONS, blockAuthor, blockReplyAuthor, createDeal, deleteDeal, getBlocked, getDeals, getReviewAccess, getSaved,
+  REPORT_REASONS, blockAuthor, blockReplyAuthor, createDeal, deleteDeal, getBlocked, getDeals, getFollowingDeals, getReviewAccess, getSaved,
   reportDeal, reportReply, unblock, uploadDealImage,
   type BlockedUser, type Deal, type DealChannel, type DealSort, type ReportReason, type Target,
 } from './dealService';
 
-type Tab = DealSort | 'saved';
+type Tab = DealSort | 'following' | 'saved';
 
 /** The deals board: a feed of posts people share, like a timeline on X. */
 export default function DealsPage() {
   const [sort, setSort] = useState<Tab>('new');
   const [category, setCategory] = useState('');
   const [deals, setDeals] = useState<Deal[]>([]);
-  const [page, setPage] = useState(0);
+  const [cursor, setCursor] = useState<string | null>(null);
   const [last, setLast] = useState(true);
+  /** Bumped on every fresh load, so a slow page from the old tab or filter is dropped. */
+  const generation = useRef(0);
+  const sentinel = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
@@ -37,36 +40,51 @@ export default function DealsPage() {
   const [blockedOpen, setBlockedOpen] = useState(false);
 
   const load = useCallback(async () => {
+    const gen = ++generation.current;
     setLoading(true);
     setError('');
     try {
-      const res = sort === 'saved' ? await getSaved() : await getDeals(sort, category);
+      const res = sort === 'saved' ? await getSaved() : sort === 'following' ? await getFollowingDeals() : await getDeals(sort, category);
+      if (gen !== generation.current) return;
       setDeals(res.content);
-      setPage(0);
-      setLast(res.last);
+      setCursor(res.nextCursor);
+      setLast(res.last || !res.nextCursor);
     } catch (err) {
-      setError(getApiMessage(err, 'Couldn’t load deals.'));
+      if (gen === generation.current) setError(getApiMessage(err, 'Couldn’t load deals.'));
     } finally {
-      setLoading(false);
+      if (gen === generation.current) setLoading(false);
     }
   }, [sort, category]);
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => { getReviewAccess().then(setReviewer).catch(() => setReviewer(false)); }, []);
 
-  const loadMore = async () => {
+  const loadMore = useCallback(async () => {
+    if (more || last || !cursor) return;
+    const gen = generation.current;
     setMore(true);
     try {
-      const res = sort === 'saved' ? await getSaved(page + 1) : await getDeals(sort, category, page + 1);
+      const res = sort === 'saved' ? await getSaved(cursor) : sort === 'following' ? await getFollowingDeals(cursor) : await getDeals(sort, category, cursor);
+      if (gen !== generation.current) return;
+      // Top can still send a repeat when scores move between pages, so drop any deal already shown.
       setDeals((d) => [...d, ...res.content.filter((n) => !d.some((o) => o.id === n.id))]);
-      setPage(res.page);
-      setLast(res.last);
+      setCursor(res.nextCursor);
+      setLast(res.last || !res.nextCursor);
     } catch (err) {
-      toast.error(getApiMessage(err, 'Couldn’t load more deals.'));
+      if (gen === generation.current) toast.error(getApiMessage(err, 'Couldn’t load more deals.'));
     } finally {
-      setMore(false);
+      if (gen === generation.current) setMore(false);
     }
-  };
+  }, [more, last, cursor, sort, category]);
+
+  // Infinite scroll: load the next page when the end of the list comes near, like a timeline on X.
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || last || loading) return;
+    const io = new IntersectionObserver((entries) => { if (entries[0]?.isIntersecting) loadMore(); }, { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [last, loading, loadMore]);
 
   const replace = (next: Deal) => setDeals((d) => d.map((x) => (x.id === next.id ? next : x)));
 
@@ -117,13 +135,13 @@ export default function DealsPage() {
       </div>
 
       <div className="sticky top-[104px] z-10 mt-6 flex items-center gap-2 border-b border-line bg-bg sm:top-18">
-        {(['new', 'top', 'saved'] as const).map((s) => (
+        {(['new', 'top', 'following', 'saved'] as const).map((s) => (
           <button key={s} onClick={() => setSort(s)} aria-pressed={sort === s}
             className={cn('h-12 border-b-[3px] px-3 text-[15px] cursor-pointer', sort === s ? 'border-brand font-semibold text-brand' : 'border-transparent text-muted hover:text-fg')}>
-            {s === 'new' ? 'New' : s === 'top' ? 'Top' : 'Saved'}
+            {s === 'new' ? 'New' : s === 'top' ? 'Top' : s === 'following' ? 'Following' : 'Saved'}
           </button>
         ))}
-        <label className={cn('ml-auto flex items-center gap-2 text-sm text-muted', sort === 'saved' && 'invisible')}>
+        <label className={cn('ml-auto flex items-center gap-2 text-sm text-muted', (sort === 'saved' || sort === 'following') && 'invisible')}>
           <span className="sr-only sm:not-sr-only">Category</span>
           <select value={category} onChange={(e) => setCategory(e.target.value)} className="h-9 rounded-md border border-line bg-surface px-2 text-sm text-fg cursor-pointer">
             <option value="">All</option>
@@ -141,7 +159,12 @@ export default function DealsPage() {
         </div>
       ) : deals.length === 0 ? (
         <div className="py-16 text-center">
-          {sort === 'saved' ? (
+          {sort === 'following' ? (
+            <>
+              <p className="text-lg font-semibold">No deals from people you follow</p>
+              <p className="mt-1 text-muted">Tap someone’s @username on a deal and follow them to see their deals here.</p>
+            </>
+          ) : sort === 'saved' ? (
             <>
               <p className="text-lg font-semibold">Nothing saved yet</p>
               <p className="mt-1 text-muted">Tap the bookmark on any deal to keep it here. Only you can see this list.</p>
@@ -161,10 +184,14 @@ export default function DealsPage() {
               <DealCard key={d.id} deal={d} onChange={replace} onReport={setReporting} onBlock={setBlocking} onDelete={setDeleting} replyReloadKey={reloadKey} />
             ))}
           </div>
-          {!last && (
+          <div ref={sentinel} aria-hidden />
+          {!last ? (
             <div className="py-6 text-center">
+              {/* Scrolling loads more by itself; the button is there for keyboards and if scrolling doesn't. */}
               <Button variant="secondary" loading={more} onClick={loadMore}>Show more</Button>
             </div>
+          ) : deals.length > 10 && (
+            <p className="py-8 text-center text-sm text-muted">You’re all caught up.</p>
           )}
         </>
       )}

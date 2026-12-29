@@ -1,75 +1,91 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, FileUp, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileUp, Search } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import TransactionList from './TransactionList';
 import { useExpenses } from './expenses-context';
 import { isMoneyIn } from './expenseService';
 import { CATEGORIES, formatMoney } from '@/shared/utils';
-import { shiftMonth, sum } from '@/shared/analytics';
-import { FIRST_LOAD_MONTHS } from './expenseWindow';
 import { isDemo } from '@/demo/flag';
 import { toast } from 'sonner';
-
-const monthYear = (key: string) => {
-  const [y, m] = key.split('-').map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-};
+import { getApiMessage } from '@/shared/errors';
+import { downloadTransactionsCsv, fetchTransactions, pageLocally, PAGE_SIZE, type TransactionsPage as Page, type TransactionsQuery } from './transactionsQuery';
 
 const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
 
+/** Waits until typing pauses, so a search doesn't ask the server once per letter. */
+function useSettled<T>(value: T, ms = 300) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return settled;
+}
+
 export default function TransactionsPage() {
-  const { expenses, loading, error, openImport, loadedFrom, hasEarlier, loadingEarlier, showFrom } = useExpenses();
+  // `expenses` is only used to notice changes (add, edit, delete, import) and to list categories.
+  const { expenses, error: loadError, openImport } = useExpenses();
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('all');
-  const [sort, setSort] = useState<'newest' | 'oldest' | 'high' | 'low'>('newest');
+  const [sort, setSort] = useState<TransactionsQuery['sort']>('newest');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [page, setPage] = useState(0);
+  const [result, setResult] = useState<Page | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const search = useSettled(q);
+
+  const invalidRange = !!from && !!to && to < from;
+  const query = useMemo<TransactionsQuery>(() => ({ search, category, sort, from, to, page }), [search, category, sort, from, to, page]);
+
+  // A new filter starts again at the first page.
+  useEffect(() => { setPage(0); }, [search, category, sort, from, to]);
+
+  useEffect(() => {
+    if (invalidRange) return;
+    const c = new AbortController();
+    setLoading(true);
+    setError('');
+    fetchTransactions(query, c.signal)
+      .then((r) => {
+        setResult(r);
+        if (r.page !== query.page) setPage(r.page); // e.g. the last row of the last page was deleted
+      })
+      .catch((err) => {
+        if (err?.name === 'CanceledError' || err?.name === 'AbortError') return;
+        setError('We couldn’t load this page of transactions. Check your connection and try again.');
+      })
+      .finally(() => { if (!c.signal.aborted) setLoading(false); });
+    return () => c.abort();
+  }, [query, invalidRange, expenses]);
 
   const categories = useMemo(
     () => [...new Set([...CATEGORIES, ...expenses.map((e) => e.category)])],
     [expenses],
   );
-  const invalidRange = !!from && !!to && to < from;
-
-  // A "from" date before what's loaded brings in those months, so the filter never hides real expenses.
-  useEffect(() => {
-    if (from && from.slice(0, 7) < loadedFrom) showFrom(from.slice(0, 7));
-  }, [from, loadedFrom, showFrom]);
-
-  const items = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    const list = expenses.filter((e) => {
-      const d = e.date.slice(0, 10);
-      if (category !== 'all' && e.category !== category) return false;
-      if (from && d < from) return false;
-      if (to && d > to) return false;
-      if (term && !`${e.title} ${e.category}`.toLowerCase().includes(term)) return false;
-      return true;
-    });
-    const cmp = {
-      newest: (a: typeof list[0], b: typeof list[0]) => b.date.localeCompare(a.date),
-      oldest: (a: typeof list[0], b: typeof list[0]) => a.date.localeCompare(b.date),
-      high: (a: typeof list[0], b: typeof list[0]) => b.amount - a.amount,
-      low: (a: typeof list[0], b: typeof list[0]) => a.amount - b.amount,
-    }[sort];
-    return list.sort(cmp);
-  }, [expenses, q, category, sort, from, to]);
 
   const exportCsv = async () => {
-    const rows = [['Date', 'Description', 'Category', 'Amount'], ...items.map((e) => [e.date.slice(0, 10), e.title, e.category, (isMoneyIn(e) ? -e.amount : e.amount).toFixed(2)])]; // money in is negative, like a bank statement
-    const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n');
-    if (isDemo) { // the demo's frame blocks downloads
+    if (isDemo) { // the demo's frame blocks downloads, and the demo keeps every row in the browser anyway
+      const all = pageLocally(expenses, { ...query, page: 0 }, Number.MAX_SAFE_INTEGER).rows;
+      const rows = [['Date', 'Description', 'Category', 'Amount'], ...all.map((e) => [e.date.slice(0, 10), e.title, e.category, (isMoneyIn(e) ? -e.amount : e.amount).toFixed(2)])]; // money in is negative, like a bank statement
+      const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n');
       await navigator.clipboard.writeText(csv).then(() => toast.success('CSV copied'), () => toast.error('Your browser blocked copying.'));
       return;
     }
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'expenses.csv' });
-    a.click();
-    URL.revokeObjectURL(url);
+    try {
+      await downloadTransactionsCsv(query);
+    } catch (err) {
+      toast.error(getApiMessage(err, 'Couldn’t export your transactions. Please try again.'));
+    }
   };
 
   const field = 'h-11 min-w-0 rounded-md border border-line bg-surface px-3 text-base sm:text-sm';
+  const count = invalidRange ? 0 : result?.count ?? 0;
+  const first = count === 0 ? 0 : (result?.page ?? 0) * PAGE_SIZE + 1;
+  const last = Math.min(count, first + (result?.rows.length ?? 0) - 1);
+  const totalPages = result?.totalPages ?? 1;
+  const showError = error || loadError;
 
   return (
     <div className="space-y-6">
@@ -77,12 +93,13 @@ export default function TransactionsPage() {
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">Transactions</h1>
           <p className="mt-1 text-sm text-muted">
-            {loading ? 'Loading…' : `${items.length} transaction${items.length === 1 ? '' : 's'} · ${formatMoney(sum(items))} spent`}
+            {!result && loading ? 'Loading…'
+              : `${count} transaction${count === 1 ? '' : 's'}${result?.netSpent == null || invalidRange ? '' : ` · ${formatMoney(result.netSpent)} spent`}`}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
         <Button variant="secondary" onClick={openImport}><FileUp className="h-4 w-4" /> Import statement</Button>
-        <Button variant="secondary" onClick={exportCsv} disabled={items.length === 0}>
+        <Button variant="secondary" onClick={exportCsv} disabled={count === 0}>
           <Download className="h-4 w-4" /> {isDemo ? 'Copy CSV' : 'Export CSV'}
         </Button>
         </div>
@@ -115,22 +132,28 @@ export default function TransactionsPage() {
           )}
         </div>
         {invalidRange && <p className="border-b border-line bg-danger-soft px-4 py-2 text-sm text-danger">The end date must be on or after the start date.</p>}
-        {error && <p role="alert" className="border-b border-line bg-danger-soft px-4 py-2 text-sm text-danger">{error}</p>}
+        {showError && <p role="alert" className="border-b border-line bg-danger-soft px-4 py-2 text-sm text-danger">{showError}</p>}
         <TransactionList
-          items={invalidRange ? [] : items}
-          loading={loading}
+          items={invalidRange ? [] : result?.rows ?? []}
+          loading={!result && loading}
           byDay={sort === 'newest' || sort === 'oldest'}
-          emptyHint={expenses.length ? 'Nothing matches those filters. Try widening them.' : undefined}
+          emptyHint={q || category !== 'all' || from || to ? 'Nothing matches those filters. Try widening them.' : undefined}
         />
-        {!loading && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm text-muted">
-            <span>Showing {monthYear(loadedFrom)} onward.</span>
-            {hasEarlier && (
-              <Button variant="secondary" size="sm" disabled={loadingEarlier} onClick={() => showFrom(shiftMonth(loadedFrom, -FIRST_LOAD_MONTHS))}>
-                {loadingEarlier ? 'Loading…' : 'Load earlier months'}
-              </Button>
+        {count > 0 && (
+          <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm text-muted">
+            <span aria-live="polite">Showing {first}–{last} of {count}</span>
+            {totalPages > 1 && (
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" size="sm" disabled={page === 0 || loading} onClick={() => setPage((p) => p - 1)} aria-label="Previous page">
+                  <ChevronLeft className="h-4 w-4" /> Previous
+                </Button>
+                <span className="tabular-nums">Page {(result?.page ?? 0) + 1} of {totalPages}</span>
+                <Button variant="secondary" size="sm" disabled={page >= totalPages - 1 || loading} onClick={() => setPage((p) => p + 1)} aria-label="Next page">
+                  Next <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
             )}
-          </div>
+          </nav>
         )}
       </div>
     </div>

@@ -42,7 +42,8 @@ export type NewDeal = {
   videoUrl?: string;
 };
 
-export type DealPage = { content: Deal[]; page: number; totalPages: number; last: boolean };
+/** One page of a feed. Pass `nextCursor` back to get the page after it; null means this was the last page. */
+export type DealPage = { content: Deal[]; nextCursor: string | null; page: number; totalPages: number; last: boolean };
 
 export type ReportReason = 'SPAM' | 'SCAM_OR_FAKE' | 'HARASSMENT_OR_HATE' | 'PERSONAL_INFO' | 'ILLEGAL' | 'OFF_TOPIC' | 'OTHER';
 
@@ -58,10 +59,17 @@ export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
 
 export type BlockedUser = { id: number; username: string; blockedAt: string };
 
-export const getDeals = async (sort: DealSort, category: string, page = 0, video = false) =>
-  (await API.get<DealPage>('deals', { params: { sort, page, size: video ? 10 : 20, ...(category ? { category } : {}), ...(video ? { video: true } : {}) } })).data;
+/**
+ * A page of the feed, by cursor: '' for the first page, then each page's `nextCursor`. Cursor paging picks up right
+ * after the last deal shown, so new posts arriving while someone scrolls don't repeat a deal or skip one.
+ */
+export const getDeals = async (sort: DealSort, category: string, cursor = '', video = false) =>
+  (await API.get<DealPage>('deals', { params: { sort, cursor, size: video ? 8 : 15, ...(category ? { category } : {}), ...(video ? { video: true } : {}) } })).data;
 
-export const getSaved = async (page = 0) => (await API.get<DealPage>('deals/saved', { params: { page, size: 20 } })).data;
+/** Live deals from people you follow, newest first, by cursor like the main feed. */
+export const getFollowingDeals = async (cursor = '') => (await API.get<DealPage>('deals/following', { params: { cursor, size: 15 } })).data;
+
+export const getSaved = async (cursor = '') => (await API.get<DealPage>('deals/saved', { params: { cursor, size: 15 } })).data;
 
 export const saveDeal = async (id: number, saved: boolean) => (await API.put<Deal>(`deals/${id}/save`, { saved })).data;
 

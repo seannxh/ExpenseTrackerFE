@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowBigDown, ArrowBigUp, Ban, Bookmark, ExternalLink, Flag, MapPin, MessageCircle, MoreHorizontal, Send, Share2, Store, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { categoryMeta, cn, familyColor, formatMoney } from '@/shared/utils';
@@ -90,7 +91,7 @@ export default function DealCard({ deal, onChange, onReport, onBlock, onDelete, 
 
       <div className="min-w-0 flex-1">
         <header className="flex items-center gap-1.5 text-[15px]">
-          <span className="truncate font-semibold">@{deal.authorUsername}</span>
+          <Link to={`/u/${deal.authorUsername}`} className="truncate font-semibold hover:underline">@{deal.authorUsername}</Link>
           <span className="text-muted" aria-hidden>·</span>
           <time dateTime={deal.createdAt} title={new Date(deal.createdAt).toLocaleString()} className="shrink-0 text-muted">{timeAgo(deal.createdAt)}</time>
           <span className="ml-1 inline-flex min-w-0 items-center gap-1 truncate rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium">

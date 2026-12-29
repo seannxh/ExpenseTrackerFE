@@ -10,7 +10,7 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const variants = {
-  primary: 'bg-brand text-brand-fg hover:bg-brand-hover',
+  primary: 'bg-brand text-brand-fg hover:bg-brand-hover hover:-translate-y-px hover:shadow-md hover:shadow-black/10',
   secondary: 'bg-surface text-fg border border-line hover:bg-surface-2',
   ghost: 'text-muted hover:text-fg hover:bg-surface-2',
   danger: 'bg-danger text-white dark:text-brand-fg hover:opacity-90',
@@ -23,7 +23,7 @@ export function Button({ variant = 'primary', size = 'md', loading, disabled, cl
       {...rest}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center rounded-md font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer',
+        'inline-flex items-center justify-center rounded-md font-semibold transition-[background-color,color,transform,box-shadow] duration-150 active:scale-[0.97] cursor-pointer',
         'disabled:opacity-60 disabled:cursor-not-allowed',
         variants[variant], sizes[size], className,
       )}

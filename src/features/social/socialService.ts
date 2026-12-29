@@ -4,7 +4,10 @@ import { API } from '@/features/auth/authService';
 
 export type Relationship = 'SELF' | 'NONE' | 'REQUEST_SENT' | 'REQUEST_RECEIVED' | 'FRIENDS' | 'BLOCKED';
 export type Person = { username: string; relationship: Relationship; requestId: number | null; since: string | null };
-export type MyProfile = { username: string; canChangeUsernameAt: string | null; usernameChangeDays: number };
+export type MyProfile = { username: string; canChangeUsernameAt: string | null; usernameChangeDays: number; followers: number; following: number };
+/** Someone's profile page. `posts` counts their live deals. */
+export type PublicProfile = Person & { followers: number; following: number; iFollow: boolean; followsMe: boolean; posts: number };
+export type FollowList = { people: { username: string; iFollow: boolean }[]; page: number; last: boolean };
 export type UsernameCheck = { username: string; available: boolean; message: string | null };
 export type FriendRequests = { incoming: Person[]; outgoing: Person[] };
 
@@ -26,7 +29,12 @@ export const checkUsername = async (username: string, signal?: AbortSignal) =>
   (await API.get<UsernameCheck>('profile/username-check', { params: { username }, signal })).data;
 
 export const searchPeople = async (q: string, signal?: AbortSignal) => (await API.get<Person[]>('people', { params: { q }, signal })).data;
-export const getPerson = async (username: string) => (await API.get<Person>(`people/${at(username)}`)).data;
+export const getPerson = async (username: string) => (await API.get<PublicProfile>(`people/${at(username)}`)).data;
+export const followPerson = async (username: string) => (await API.post<PublicProfile>(`people/${at(username)}/follow`)).data;
+export const unfollowPerson = async (username: string) => (await API.delete<PublicProfile>(`people/${at(username)}/follow`)).data;
+export const removeFollower = async (username: string) => { await API.delete(`people/${at(username)}/follower`); };
+export const getFollowers = async (username: string, page = 0) => (await API.get<FollowList>(`people/${at(username)}/followers`, { params: { page } })).data;
+export const getFollowing = async (username: string, page = 0) => (await API.get<FollowList>(`people/${at(username)}/following`, { params: { page } })).data;
 export const blockPerson = async (username: string) => { await API.post(`people/${at(username)}/block`); };
 export const unblockPerson = async (username: string) => { await API.delete(`people/${at(username)}/block`); };
 

@@ -174,7 +174,7 @@ function ChatView({ username }: { username: string }) {
       <header className="flex items-center gap-3 border-b border-line px-4 py-3">
         <Link to="/messages" aria-label="Back to messages" className="grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-surface-2 md:hidden"><ArrowLeft className="h-5 w-5" /></Link>
         <UserAvatar username={username} className="h-9 w-9" />
-        <p className="flex-1 truncate font-semibold">{handle(username)}</p>
+        <Link to={`/u/${username}`} className="flex-1 truncate font-semibold hover:underline">{handle(username)}</Link>
         <Button size="sm" variant="ghost" onClick={() => setBlockOpen(true)} aria-label={`Block ${handle(username)}`} title="Block"><Ban className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Block</span></Button>
       </header>
 
