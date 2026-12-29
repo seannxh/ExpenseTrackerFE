@@ -7,6 +7,7 @@ import { getApiMessage } from '@/shared/errors';
 import { cn, formatDate, formatMoney } from '@/shared/utils';
 import { assetType, payoffText } from './assets';
 import AssetForm from './AssetForm';
+import EstimateNote from './EstimateNote';
 import { deleteAsset, getAssets, revalueAsset, type Asset } from './profileService';
 
 /** One of your assets at /profile/assets/:id: its numbers, an edit form, and for a home, "Re-evaluate my house". */
@@ -47,12 +48,14 @@ export default function AssetPage() {
   const facts: [string, string][] = [];
   if (asset.loanBalance != null) facts.push([asset.type === 'HOME' ? 'Mortgage left' : 'Loan left', formatMoney(asset.loanBalance)]);
   if (asset.interestRate != null) facts.push(['Interest rate', `${asset.interestRate}%`]);
+  if (asset.monthlyPayment != null) facts.push(['Monthly payment', formatMoney(asset.monthlyPayment)]);
+  if (asset.type === 'HOME' && asset.loanBalance == null) facts.push(['Mortgage', 'Fully paid off']);
   if (asset.paymentsLeft != null) facts.push(['Payments left', `${asset.paymentsLeft} (${payoffText(asset.paymentsLeft)})`]);
   if (asset.purchaseYear != null) facts.push([asset.type === 'HOME' ? 'Year bought' : 'Year', String(asset.purchaseYear)]);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <Link to="/profile" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-fg"><ArrowLeft className="h-4 w-4" aria-hidden /> Profile</Link>
+      <Link to="/net-worth" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-fg"><ArrowLeft className="h-4 w-4" aria-hidden /> Net worth</Link>
       <Card className="p-6">
         <div className="flex items-start gap-4">
           <span className={cn('grid h-14 w-14 shrink-0 place-items-center rounded-full', asset.debt ? 'bg-danger-soft text-danger' : 'bg-brand-soft text-brand')}><Icon className="h-6 w-6" aria-hidden /></span>
@@ -63,7 +66,7 @@ export default function AssetPage() {
         </div>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <div><p className="text-sm text-muted">{asset.debt ? 'Owed' : 'Worth'}</p><p className="text-3xl font-extrabold tabular-nums">{formatMoney(asset.value)}</p>
-            {asset.valuedAt && <p className="text-xs text-muted">Estimated {formatDate(asset.valuedAt)}{range ? `, range ${range}` : ''}</p>}</div>
+            {asset.valuedAt && <p className="text-xs text-muted">{asset.source === 'PLAID' ? 'Updated' : 'Estimated'} {formatDate(asset.valuedAt)}{range ? `, range ${range}` : ''}</p>}</div>
           {!asset.debt && asset.loanBalance != null && <div><p className="text-sm text-muted">Your equity</p><p className="text-3xl font-extrabold tabular-nums">{formatMoney(asset.equity)}</p></div>}
         </div>
         {facts.length > 0 && (
@@ -77,6 +80,7 @@ export default function AssetPage() {
           </Button>
         )}
         {asset.type === 'HOME' && !asset.address && <p className="mt-2 text-sm text-muted">Add the address below to get an estimate.</p>}
+        {asset.type === 'HOME' && <EstimateNote className="mt-4" text="A home’s value is an automated estimate from public records and nearby sales, not an appraisal. The real price can be higher or lower." />}
       </Card>
 
       <Card className="p-6">
@@ -88,7 +92,7 @@ export default function AssetPage() {
         onCancel={() => setConfirming(false)}
         onConfirm={async () => {
           setDeleting(true);
-          try { await deleteAsset(asset.id); toast.success('Deleted'); navigate('/profile'); }
+          try { await deleteAsset(asset.id); toast.success('Deleted'); navigate('/net-worth'); }
           catch (err) { toast.error(getApiMessage(err)); setDeleting(false); }
         }} />
     </div>
