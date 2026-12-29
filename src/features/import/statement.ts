@@ -60,8 +60,12 @@ export function parseCsv(text: string): string[][] {
 
 export function parseAmount(s: string | undefined): number | null {
   if (!s) return null;
-  let t = s.replace(/[^\d.,()+-]/g, '');
-  const negative = /^\(.*\)$/.test(t) || t.includes('-');
+  // A typographic minus or dash is still a minus, and DR / CR after the number says which way the money went.
+  const raw = s.trim().replace(/[\u2212\u2013\u2014]/g, '-');
+  if (/\d[a-z]+\d/i.test(raw)) return null; // letters inside the number, like 1e5, aren't an amount
+  const debit = /\bDR\.?$/i.test(raw);
+  let t = raw.replace(/[^\d.,()+-]/g, '');
+  const negative = debit || /^\(.*\)$/.test(t) || t.includes('-');
   t = t.replace(/[()+-]/g, '');
   // A comma followed by exactly two final digits is a decimal comma (1.234,56).
   t = /,\d{2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
