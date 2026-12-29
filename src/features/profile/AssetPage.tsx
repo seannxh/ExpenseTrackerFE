@@ -8,7 +8,9 @@ import { cn, formatDate, formatMoney } from '@/shared/utils';
 import { assetType, payoffText } from './assets';
 import AssetForm from './AssetForm';
 import EstimateNote from './EstimateNote';
-import { deleteAsset, findCarPhoto, getAssets, revalueAsset, updateAsset, type Asset, type Revalue } from './profileService';
+import { deleteAsset, findCarPhoto, getAssets, removeAssetPhoto, revalueAsset, updateAsset, type Asset, type Revalue } from './profileService';
+import { UploadAssetPhoto } from './AssetPhoto';
+import { useAssetPhoto } from './useAssetPhoto';
 
 /** One of your assets at /profile/assets/:id: its numbers, an edit form, and for a home, "Re-evaluate my house". */
 export default function AssetPage() {
@@ -20,6 +22,7 @@ export default function AssetPage() {
   const [deleting, setDeleting] = useState(false);
   const [estimate, setEstimate] = useState<Revalue | null>(null);
   const [finding, setFinding] = useState(false);
+  const picture = useAssetPhoto(asset);
 
   useEffect(() => {
     const c = new AbortController();
@@ -90,7 +93,7 @@ export default function AssetPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <Link to="/net-worth" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-fg"><ArrowLeft className="h-4 w-4" aria-hidden /> Net worth</Link>
       <Card className="overflow-hidden">
-        {asset.imageUrl && <img src={asset.imageUrl} alt={asset.name} referrerPolicy="no-referrer" className="aspect-[16/9] w-full object-cover" />}
+        {picture && <img src={picture} alt={asset.name} referrerPolicy="no-referrer" className="aspect-[16/9] w-full object-cover" />}
         <div className="p-6">
         <div className="flex items-start gap-4">
           <span className={cn('grid h-14 w-14 shrink-0 place-items-center rounded-full', asset.debt ? 'bg-danger-soft text-danger' : 'bg-brand-soft text-brand')}><Icon className="h-6 w-6" aria-hidden /></span>
@@ -114,10 +117,21 @@ export default function AssetPage() {
             <RefreshCw className="h-4 w-4" aria-hidden /> Re-evaluate my house
           </Button>
         )}
-        {asset.type === 'VEHICLE' && (
-          <Button className="mt-6" variant="secondary" onClick={findPhoto} loading={finding}>
-            <ImageIcon className="h-4 w-4" aria-hidden /> {asset.imageUrl ? 'Find another photo' : 'Find a photo'}
-          </Button>
+        {(asset.type === 'HOME' || asset.type === 'VEHICLE') && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <UploadAssetPhoto asset={asset} onUploaded={setAsset} />
+            {asset.photoUpdatedAt && (
+              <Button size="sm" variant="ghost" onClick={async () => {
+                try { setAsset(await removeAssetPhoto(asset.id)); toast.success('Photo removed'); }
+                catch (err) { toast.error(getApiMessage(err)); }
+              }}>Remove photo</Button>
+            )}
+            {asset.type === 'VEHICLE' && (
+              <Button size="sm" variant="secondary" onClick={findPhoto} loading={finding}>
+                <ImageIcon className="h-4 w-4" aria-hidden /> {asset.imageUrl ? 'Find another photo' : 'Find a photo'}
+              </Button>
+            )}
+          </div>
         )}
         {estimate && (
           <div className="mt-5 rounded-lg border border-brand/30 bg-brand-soft/40 p-4">

@@ -29,7 +29,7 @@ export default function DealsPage() {
   const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
-  const [composing, setComposing] = useState(false);
+  const [composing, setComposing] = useState(() => new URLSearchParams(window.location.search).get('compose') === '1');
   const [reporting, setReporting] = useState<Target | null>(null);
   const [blocking, setBlocking] = useState<Target | null>(null);
   const [videos, setVideos] = useState(false);

@@ -11,6 +11,8 @@ import { FOLLOW_LABEL, assetType } from './assets';
 import AssetBubble from './AssetBubble';
 import AssetForm from './AssetForm';
 import FollowListSheet from './FollowListSheet';
+import { UploadAssetPhoto } from './AssetPhoto';
+import { useAssetPhoto } from './useAssetPhoto';
 import GoalsTab from './GoalsTab';
 import ProfileHighlights from './ProfileHighlights';
 import { cropPhoto } from './photos';
@@ -29,6 +31,7 @@ export default function ProfilePage() {
   const [busy, setBusy] = useState(false);
   const [photoKey, setPhotoKey] = useState(0);
   const [peopleList, setPeopleList] = useState<FollowListKind | null>(null);
+  const [posting, setPosting] = useState(false);
 
   const load = async (signal?: AbortSignal) => {
     try {
@@ -68,7 +71,7 @@ export default function ProfilePage() {
   };
 
   const tiles = [
-    ...(data.assets ?? []).filter((a) => a.imageUrl).map((a) => ({ key: `a${a.id}`, node: <AssetTile asset={a} />, onClick: () => setOpen({ kind: 'asset', asset: a }) })),
+    ...(data.assets ?? []).filter((a) => a.imageUrl || a.photoUpdatedAt).map((a) => ({ key: `a${a.id}`, node: <AssetTile asset={a} username={data.username} />, onClick: () => setOpen({ kind: 'asset', asset: a }) })),
     ...(data.posts ?? []).map((p) => ({ key: `p${p.id}`, node: <PostTile post={p} />, onClick: () => setOpen({ kind: 'post', post: p }) })),
   ];
   const tabs: { id: Tab; label: string; show: boolean }[] = [
@@ -156,13 +159,16 @@ export default function ProfilePage() {
           </div>
 
           <div className="mt-4">
+            {tab === 'posts' && self && (
+              <div className="mb-3 flex justify-end"><Button size="sm" onClick={() => setPosting(true)}><Plus className="h-4 w-4" aria-hidden /> Add</Button></div>
+            )}
             {tab === 'posts' && (tiles.length ? (
               <div className="grid grid-cols-3 gap-1 sm:gap-2">
                 {tiles.map((t) => (
                   <button key={t.key} type="button" onClick={t.onClick} className="group relative aspect-square overflow-hidden rounded-lg bg-surface-2 cursor-pointer sm:rounded-xl">{t.node}</button>
                 ))}
               </div>
-            ) : <Empty>{self ? 'Post a deal, or add a photo to your home or car, and it shows here.' : 'No posts yet.'}</Empty>)}
+            ) : <Empty>{self ? 'Post a deal, or add a photo to your home or car, and it shows here. Tap Add to start.' : 'No posts yet.'}</Empty>)}
 
             {tab === 'assets' && (
               <>
@@ -203,12 +209,16 @@ export default function ProfilePage() {
         )}
         {open?.kind === 'asset' && (
           <div className="space-y-3">
-            {open.asset.imageUrl && <img src={open.asset.imageUrl} alt={open.asset.name} referrerPolicy="no-referrer" className="w-full rounded-lg object-cover" />}
+            <AssetPicture asset={open.asset} username={data.username} className="w-full rounded-lg object-cover" />
             <p className="text-sm text-muted">{[assetType(open.asset.type).label, open.asset.purchaseYear, open.asset.color].filter(Boolean).join(' · ')}</p>
             <p className="text-2xl font-extrabold tabular-nums">{formatMoney(open.asset.value)}</p>
             {self && <Link to={`/profile/assets/${open.asset.id}`} className="inline-block text-sm font-semibold text-brand hover:underline">Open details</Link>}
           </div>
         )}
+      </Sheet>
+      <Sheet open={posting} onClose={() => setPosting(false)} title="Add to your posts">
+        <PostChooser assets={data.assets ?? []} onAddAsset={() => { setPosting(false); setAdding(true); }}
+          onUploaded={() => { setPosting(false); load(); }} />
       </Sheet>
       <FollowListSheet username={data.username} kind={data.visible ? peopleList : null} onClose={() => setPeopleList(null)} />
     </div>
@@ -296,10 +306,48 @@ function Stat({ label, value, highlight, onClick }: { label: string; value: stri
   );
 }
 
-function AssetTile({ asset }: { asset: Asset }) {
+/** An asset's uploaded photo, or its photo link. */
+function AssetPicture({ asset, username, className }: { asset: Asset; username: string; className: string }) {
+  const src = useAssetPhoto(asset, username);
+  return src ? <img src={src} alt={asset.name} referrerPolicy="no-referrer" className={className} /> : null;
+}
+
+/** The Add sheet on your own Posts tab: a photo for a home or car, or a deal. */
+function PostChooser({ assets, onAddAsset, onUploaded }: { assets: Asset[]; onAddAsset: () => void; onUploaded: () => void }) {
+  const homesAndCars = assets.filter((a) => a.type === 'HOME' || a.type === 'VEHICLE');
+  return (
+    <div className="space-y-6">
+      <section>
+        <h3 className="font-semibold">Photo of your home or car</h3>
+        {homesAndCars.length ? (
+          <ul className="mt-3 divide-y divide-line">
+            {homesAndCars.map((a) => (
+              <li key={a.id} className="flex items-center justify-between gap-3 py-2">
+                <span className="truncate text-sm font-medium">{a.name}</span>
+                <UploadAssetPhoto asset={a} onUploaded={onUploaded} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <>
+            <p className="mt-1 text-sm text-muted">Add your home or car first, then give it a photo.</p>
+            <Button size="sm" variant="secondary" className="mt-3" onClick={onAddAsset}><Plus className="h-4 w-4" aria-hidden /> Add a home or car</Button>
+          </>
+        )}
+      </section>
+      <section>
+        <h3 className="font-semibold">A deal</h3>
+        <p className="mt-1 text-sm text-muted">Share a good price you found. It shows on your profile and in Deals.</p>
+        <Link to="/deals?compose=1" className="mt-3 inline-flex min-h-10 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:opacity-90">Post a deal</Link>
+      </section>
+    </div>
+  );
+}
+
+function AssetTile({ asset, username }: { asset: Asset; username: string }) {
   return (
     <>
-      <img src={asset.imageUrl} alt={asset.name} referrerPolicy="no-referrer" className="h-full w-full object-cover transition group-hover:scale-105" />
+      <AssetPicture asset={asset} username={username} className="h-full w-full object-cover transition group-hover:scale-105" />
       <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-6 text-left text-xs font-semibold text-white">{asset.name}</span>
     </>
   );
