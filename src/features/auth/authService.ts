@@ -67,6 +67,11 @@ API.interceptors.response.use(
     try {
       await refreshSession(); // the backend swaps both cookies for new ones
     } catch (e) {
+      // The refresh didn't get an answer (the server is waking up, or the network dropped): the refresh ID is
+      // still good, so stay signed in and let the page show its error. Only a 401 means the session is gone.
+      if ((e as AxiosError).response?.status !== 401) {
+        return Promise.reject(err);
+      }
       // Another tab may have refreshed a moment earlier and already set new cookies, so try once with those.
       try {
         return await API(original);
