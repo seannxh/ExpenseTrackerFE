@@ -137,7 +137,7 @@ export default memo(function Assistant({ open, onOpen, onClose }: { open: boolea
       )}
       {open && <div aria-hidden onClick={onClose} className="fixed inset-0 z-40 bg-black/30 sm:hidden" />}
       <aside ref={panel} tabIndex={-1} role={open ? 'dialog' : undefined} aria-label="Assistant" className={cn(
-        'fixed z-40 flex-col bg-surface-2 outline-none sm:inset-y-0 sm:right-0 sm:w-[400px] xl:flex',
+        'fixed z-40 flex-col bg-surface-2 outline-none! sm:inset-y-0 sm:right-0 sm:w-[400px] xl:flex',
         'max-sm:inset-x-3 max-sm:bottom-[calc(var(--kb,0px)+0.75rem)] max-sm:h-[min(34rem,calc(var(--vvh,100dvh)-1.5rem))] max-sm:origin-bottom-right max-sm:overflow-hidden max-sm:rounded-2xl max-sm:border max-sm:border-line max-sm:shadow-2xl max-sm:shadow-black/40',
         open ? 'flex max-sm:animate-[pop-in_.2s_ease-out_both]' : 'hidden')}>
         <header className="flex h-18 shrink-0 items-center justify-between px-6 max-sm:h-14 max-sm:border-b max-sm:border-line max-sm:pl-5 max-sm:pr-2">
