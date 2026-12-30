@@ -85,7 +85,7 @@ export default function LandingPage() {
       <header className="sign-nav sticky top-0 z-20 border-b border-line bg-bg">
         <div className={cn(WRAP, 'flex h-16 items-center gap-6 sm:h-18')}>
           <Link to="/" aria-label="Ledgerly home"><Logo /></Link>
-          <nav aria-label="On this page" className="ml-6 hidden items-center gap-8 text-lg md:flex">
+          <nav aria-label="On this page" className="ml-6 hidden items-center gap-8 text-base md:flex">
             <a href="#demo" className="hover:text-brand"><span className="sign-word">Demo</span></a>
             <a href="#about" className="hover:text-brand"><span className="sign-word">What it is</span></a>
             <a href="#features" className="hover:text-brand"><span className="sign-word">Features</span></a>
@@ -95,8 +95,8 @@ export default function LandingPage() {
             <button type="button" onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className="hidden h-11 w-11 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg cursor-pointer sm:grid">
               {theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
             </button>
-            <Link to="/login" className="inline-flex h-11 items-center rounded-md px-3 text-lg hover:bg-surface-2"><span className="sign-word">Sign in</span></Link>
-            <Link to="/signup" className="inline-flex h-11 items-center rounded-md bg-brand px-4 text-lg text-brand-fg hover:bg-brand-hover"><span className="sign-word">Sign up</span></Link>
+            <Link to="/login" className="inline-flex h-11 items-center rounded-md px-3 text-base hover:bg-surface-2"><span className="sign-word">Sign in</span></Link>
+            <Link to="/signup" className="inline-flex h-11 items-center rounded-md bg-brand px-4 text-base text-brand-fg hover:bg-brand-hover"><span className="sign-word">Sign up</span></Link>
           </div>
         </div>
       </header>
