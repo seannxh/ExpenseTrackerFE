@@ -1,5 +1,6 @@
-import { forwardRef, useEffect, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { forwardRef, useEffect, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Eye, EyeOff, Loader2, X } from 'lucide-react';
+import { control, DateField, SelectMenu, type Option } from './pickers';
 import { cn } from './utils';
 
 /* ---------------- Button ---------------- */
@@ -36,10 +37,6 @@ export function Button({ variant = 'primary', size = 'md', loading, disabled, cl
 
 /* ---------------- Fields ---------------- */
 type FieldShell = { label: string; error?: string; hint?: string; id?: string };
-
-const control =
-  'w-full h-11 rounded-md border bg-surface px-3 text-base sm:text-sm text-fg placeholder:text-muted/70 transition-colors ' +
-  'focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand disabled:opacity-60';
 
 function Shell({ label, error, hint, id, children }: FieldShell & { children: ReactNode }) {
   return (
@@ -99,15 +96,14 @@ export const PasswordInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HT
   },
 );
 
-export function Select({ label, error, className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & Omit<FieldShell, 'id'>) {
+export function Select({ label, error, ...rest }: { label: string; error?: string; disabled?: boolean; value: string; options: readonly (Option | string)[]; onChange: (value: string) => void }) {
   const id = useId();
-  return (
-    <Shell label={label} error={error} id={id}>
-      <select id={id} {...rest} className={cn(control, 'cursor-pointer', error ? 'border-danger' : 'border-line', className)}>
-        {children}
-      </select>
-    </Shell>
-  );
+  return <Shell label={label} error={error} id={id}><SelectMenu id={id} invalid={!!error} {...rest} /></Shell>;
+}
+
+export function DateInput({ label, error, ...rest }: { label: string; error?: string; value: string; onChange: (value: string) => void; mode?: 'date' | 'month'; required?: boolean; placeholder?: string }) {
+  const id = useId();
+  return <Shell label={label} error={error} id={id}><DateField id={id} label={label} invalid={!!error} {...rest} /></Shell>;
 }
 
 /* ---------------- Surfaces ---------------- */

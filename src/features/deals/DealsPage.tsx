@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom';
 import { ImagePlus, Loader2, PenSquare, PlaySquare, ShieldCheck, UserX, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button, ConfirmDialog, Input, Select, Sheet, Skeleton } from '@/shared/ui';
+import { Button, ConfirmDialog, DateInput, Input, Select, Sheet, Skeleton } from '@/shared/ui';
+import { SelectMenu } from '@/shared/pickers';
 import { CATEGORIES, cn } from '@/shared/utils';
 import { getApiMessage, getFieldErrors } from '@/shared/errors';
 import DealCard from './DealCard';
@@ -141,13 +142,10 @@ export default function DealsPage() {
             {s === 'new' ? 'New' : s === 'top' ? 'Top' : 'Saved'}
           </button>
         ))}
-        <label className={cn('ml-auto flex items-center gap-2 text-sm text-muted', sort === 'saved' && 'invisible')}>
-          <span className="sr-only sm:not-sr-only">Category</span>
-          <select value={category} onChange={(e) => setCategory(e.target.value)} className="h-9 rounded-md border border-line bg-surface px-2 text-sm text-fg cursor-pointer">
-            <option value="">All</option>
-            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-          </select>
-        </label>
+        <div className={cn('ml-auto flex items-center gap-2 text-sm text-muted', sort === 'saved' && 'invisible')}>
+          <span aria-hidden className="hidden sm:inline">Category</span>
+          <div className="w-36"><SelectMenu aria-label="Category" value={category} onChange={setCategory} options={[{ value: '', label: 'All' }, ...CATEGORIES]} className="h-10" /></div>
+        </div>
       </div>
 
       {loading ? (
@@ -305,9 +303,7 @@ function ComposeSheet({ open, onClose, onCreated }: { open: boolean; onClose: ()
         </div>
         <Input label="Video link (optional)" type="url" maxLength={500} value={form.videoUrl} onChange={set('videoUrl')}
           placeholder="YouTube, TikTok or Instagram link" hint="It plays right in the post." error={errors.videoUrl} />
-        <Select label="Category" value={form.category} onChange={set('category')} error={errors.category}>
-          {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-        </Select>
+        <Select label="Category" value={form.category} onChange={(category) => setForm((f) => ({ ...f, category }))} error={errors.category} options={CATEGORIES} />
         <fieldset>
           <legend className="mb-1.5 text-sm font-medium">Where</legend>
           <div className="flex gap-2">
@@ -322,7 +318,7 @@ function ComposeSheet({ open, onClose, onCreated }: { open: boolean; onClose: ()
         <Input label={form.channel === 'ONLINE' ? 'Link' : 'Link (optional)'} type="url" maxLength={500} value={form.url} onChange={set('url')} placeholder="https://" error={errors.url} />
         <div className="grid grid-cols-2 gap-3">
           <Input label="City (optional)" maxLength={100} value={form.city} onChange={set('city')} placeholder="Houston" error={errors.city} />
-          <Input label="Ends (optional)" type="date" value={form.expiresOn} onChange={set('expiresOn')} error={errors.expiresOn} />
+          <DateInput label="Ends (optional)" value={form.expiresOn} onChange={(expiresOn) => setForm((f) => ({ ...f, expiresOn }))} error={errors.expiresOn} />
         </div>
         <Button type="submit" loading={saving} className="w-full">Post deal</Button>
       </form>

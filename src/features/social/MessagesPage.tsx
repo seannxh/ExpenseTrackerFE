@@ -88,9 +88,7 @@ function ReportSheet({ message, onClose }: { message: Message | null; onClose: (
   return (
     <Sheet open={!!message} onClose={onClose} title="Report this message" description={message?.body ?? 'A shared deal'}>
       <form onSubmit={submit} className="space-y-4">
-        <Select label="What’s wrong with it?" value={reason} onChange={(e) => setReason(e.target.value as ReportReason)}>
-          {REPORT_REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-        </Select>
+        <Select label="What’s wrong with it?" value={reason} onChange={(v) => setReason(v as ReportReason)} options={REPORT_REASONS} />
         <p className="text-sm text-muted">The sender isn’t told who reported it. To stop hearing from them, block them too.</p>
         <Button type="submit" className="w-full" loading={sending}>Send report</Button>
       </form>

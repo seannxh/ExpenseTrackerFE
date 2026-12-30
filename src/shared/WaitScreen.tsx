@@ -16,7 +16,7 @@ const EXPLAIN_AFTER_MS = 2500;
  * impatient second click can't send anything twice.
  */
 export function WaitScreen() {
-  const { title, waking } = useSyncExternalStore(subscribe, currentWait);
+  const { title, atOnce, waking } = useSyncExternalStore(subscribe, currentWait);
   const [shown, setShown] = useState<string | null>(null);
   const [long, setLong] = useState(false);
   const since = useRef(0);
@@ -28,13 +28,13 @@ export function WaitScreen() {
       const timer = setTimeout(() => {
         if (!visible) since.current = Date.now();
         setShown(title);
-      }, visible ? 0 : SHOW_AFTER_MS);
+      }, visible || atOnce ? 0 : SHOW_AFTER_MS);
       return () => clearTimeout(timer);
     }
     if (!visible) return;
     const timer = setTimeout(() => setShown(null), Math.max(LINGER_MS, SHOW_AT_LEAST_MS - (Date.now() - since.current)));
     return () => clearTimeout(timer);
-  }, [title, visible]);
+  }, [title, atOnce, visible]);
 
   useEffect(() => {
     if (!visible) return;
@@ -70,7 +70,7 @@ export function WaitScreen() {
   }, [visible, waiting]);
 
   return createPortal(
-    <div role="status" className={cn('fixed inset-0 z-[90]', visible ? 'anim-fade grid place-items-center bg-bg/90 p-6 backdrop-blur-sm' : waiting ? 'cursor-progress' : 'hidden')}>
+    <div role="status" className={cn('fixed inset-0 z-[90]', visible ? 'anim-fade grid place-items-center bg-bg/95 p-6' : waiting ? 'cursor-progress' : 'hidden')}>
       {visible && (
         <div className="hero wait-card flex w-full max-w-sm flex-col items-center rounded-xl px-8 pb-10 pt-8 text-center shadow-2xl">
           <CoinJarArt className="h-32 w-auto" />

@@ -17,7 +17,7 @@ export function Logo() {
   return (
     <span className="logo inline-flex items-center gap-2" translate="no">
       <LogoMark className="logo-mark h-7 w-7" />
-      <span className="text-xl font-extrabold tracking-tight text-brand">Ledgerly</span>
+      <span className="text-xl font-bold tracking-tight text-brand">Ledgerly</span>
     </span>
   );
 }

@@ -256,14 +256,11 @@ function Cover({ data, self, photoKey, onPick }: { data: Showcase; self: boolean
     <div className="relative h-40 overflow-hidden sm:h-52">
       {src ? <img src={src} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : (
         // A warm wood-toned default with soft light spots.
-        <div className="h-full w-full bg-gradient-to-br from-[#5a341e] via-[#9c4a1a] to-[#d98b3a]">
-          <div className="absolute -left-10 -top-16 h-56 w-56 rounded-full bg-white/15 blur-2xl" />
-          <div className="absolute -bottom-20 right-6 h-64 w-64 rounded-full bg-amber-200/25 blur-3xl" />
-        </div>
+        <div className="h-full w-full bg-[radial-gradient(circle_at_12%_18%,#ffffff33,transparent_9rem),radial-gradient(circle_at_80%_95%,#fde68a4d,transparent_10rem),linear-gradient(to_bottom_right,#5a341e,#9c4a1a,#d98b3a)]" />
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
       {self && (
-        <PickButton label="Change cover photo" onPick={onPick} className="absolute right-3 top-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-black/45 px-3 text-sm font-semibold text-white backdrop-blur hover:bg-black/60 cursor-pointer">
+        <PickButton label="Change cover photo" onPick={onPick} className="absolute right-3 top-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-black/55 px-3 text-sm font-semibold text-white hover:bg-black/60 cursor-pointer">
           <Camera className="h-4 w-4" aria-hidden /> Cover
         </PickButton>
       )}

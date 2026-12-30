@@ -1,14 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, FileUp, Search } from 'lucide-react';
 import { Button } from '@/shared/ui';
+import { control, DateField, SelectMenu } from '@/shared/pickers';
 import TransactionList from './TransactionList';
 import { useExpenses } from './expenses-context';
 import { isMoneyIn } from './expenseService';
-import { CATEGORIES, formatMoney } from '@/shared/utils';
+import { CATEGORIES, cn, formatMoney } from '@/shared/utils';
 import { isDemo } from '@/demo/flag';
 import { toast } from 'sonner';
 import { getApiMessage } from '@/shared/errors';
 import { downloadTransactionsCsv, fetchTransactions, pageLocally, PAGE_SIZE, type TransactionsPage as Page, type TransactionsQuery } from './transactionsQuery';
+
+const SORTS: { value: TransactionsQuery['sort']; label: string }[] = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
+  { value: 'high', label: 'Highest amount' },
+  { value: 'low', label: 'Lowest amount' },
+];
 
 const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
 
@@ -80,7 +88,6 @@ export default function TransactionsPage() {
     }
   };
 
-  const field = 'h-11 min-w-0 rounded-md border border-line bg-surface px-3 text-base sm:text-sm';
   const count = invalidRange ? 0 : result?.count ?? 0;
   const first = count === 0 ? 0 : (result?.page ?? 0) * PAGE_SIZE + 1;
   const last = Math.min(count, first + (result?.rows.length ?? 0) - 1);
@@ -106,29 +113,19 @@ export default function TransactionsPage() {
       </div>
 
       <div>
-        <div className="flex flex-wrap items-center gap-3 pb-6">
-          <div className="relative min-w-52 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+        <div className="grid grid-cols-2 items-center gap-3 pb-6 md:flex md:flex-wrap">
+          <div className="relative col-span-2 min-w-52 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search description or category"
-              aria-label="Search expenses" className={`${field} w-full pl-9`} />
+              aria-label="Search expenses" className={cn(control, 'border-line pl-9')} />
           </div>
-          <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filter by category" className={field}>
-            <option value="all">All categories</option>
-            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort" className={field}>
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="high">Highest amount</option>
-            <option value="low">Lowest amount</option>
-          </select>
-          <div className="flex items-center gap-2">
-            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From date" className={field} />
-            <span className="text-muted">–</span>
-            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To date" className={field} />
-          </div>
+          <SelectMenu aria-label="Filter by category" value={category} onChange={setCategory} className="md:w-48"
+            options={[{ value: 'all', label: 'All categories' }, ...categories]} />
+          <SelectMenu aria-label="Sort" value={sort} onChange={(v) => setSort(v as typeof sort)} options={SORTS} className="md:w-40" />
+          <DateField label="From date" placeholder="From" value={from} onChange={setFrom} className="md:w-40" />
+          <DateField label="To date" placeholder="To" value={to} onChange={setTo} className="md:w-40" />
           {(q || category !== 'all' || from || to) && (
-            <Button variant="ghost" size="sm" onClick={() => { setQ(''); setCategory('all'); setFrom(''); setTo(''); }}>Clear</Button>
+            <Button variant="ghost" className="col-span-2 justify-self-start md:col-span-1" onClick={() => { setQ(''); setCategory('all'); setFrom(''); setTo(''); }}>Clear</Button>
           )}
         </div>
         {invalidRange && <p className="border-b border-line bg-danger-soft px-4 py-2 text-sm text-danger">The end date must be on or after the start date.</p>}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { Button, Input, Select } from '@/shared/ui';
+import { Button, DateInput, Input, Select } from '@/shared/ui';
 import { getApiMessage, getFieldErrors } from '@/shared/errors';
 import { cn, formatMoney } from '@/shared/utils';
 import { ASSET_TYPES, WALLET_CHAINS, assetType, canHaveLoan, isDebtType, payoffText, splitAddress } from './assets';
@@ -96,9 +96,8 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
 
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
-      <Select label="Type" value={type} onChange={(e) => setType(e.target.value as AssetType)} error={errors.type}>
-        {ASSET_TYPES.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}
-      </Select>
+      <Select label="Type" value={type} onChange={(v) => setType(v as AssetType)} error={errors.type}
+        options={ASSET_TYPES.map((t) => ({ value: t.type, label: t.label }))} />
       {crypto && (
         <div role="radiogroup" aria-label="How to add it" className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1">
           {[['Type the amount', false], ['Wallet address', true]].map(([label, on]) => (
@@ -109,9 +108,8 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
       )}
       {crypto && byWallet && (
         <>
-          <Select label="Network" value={chain} onChange={(e) => setChain(e.target.value as WalletChain)} error={errors.walletChain}>
-            {WALLET_CHAINS.map((c) => <option key={c.chain} value={c.chain}>{c.label}</option>)}
-          </Select>
+          <Select label="Network" value={chain} onChange={(v) => setChain(v as WalletChain)} error={errors.walletChain}
+            options={WALLET_CHAINS.map((c) => ({ value: c.chain, label: c.label }))} />
           <Input label="Public wallet address" placeholder={chainInfo.placeholder} value={f.wallet} onChange={set('wallet')} error={errors.walletAddress}
             autoComplete="off" spellCheck={false} hint={`Reads ${chainInfo.covers}. Only the public address, never a private key or seed phrase. Only you can see it.`} />
           <div className="grid grid-cols-2 gap-3">
@@ -171,10 +169,8 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
             <Input label="Zip code" inputMode="numeric" placeholder="77002" maxLength={10} value={f.zip} onChange={set('zip')} error={errors.zip} autoComplete="postal-code" />
           </div>
           <p className="-mt-2 text-xs text-muted">Used only for the value estimate. Nobody else ever sees it.</p>
-          <Select label="Home type" value={f.homeType} onChange={set('homeType')} error={errors.homeType}>
-            <option value="">Not sure</option>
-            {HOME_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-          </Select>
+          <Select label="Home type" value={f.homeType} onChange={(homeType) => setF((x) => ({ ...x, homeType }))} error={errors.homeType}
+            options={[{ value: '', label: 'Not sure' }, ...HOME_TYPES]} />
           <div className="grid grid-cols-3 gap-3">
             <Input label="Bedrooms" inputMode="numeric" value={f.beds} onChange={set('beds')} error={errors.bedrooms} />
             <Input label="Bathrooms" inputMode="decimal" value={f.baths} onChange={set('baths')} error={errors.bathrooms} />
@@ -209,7 +205,7 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
             <Input label="Amount borrowed" inputMode="decimal" placeholder="300000" value={f.original} onChange={set('original')} error={errors.loanOriginal} />
             <Input label="Interest rate (%)" inputMode="decimal" placeholder="6.5" value={f.rate} onChange={set('rate')} error={errors.interestRate} />
             <Input label="Loan length (years)" inputMode="numeric" placeholder={home ? '30' : '5'} value={f.term} onChange={set('term')} error={errors.loanTermYears} />
-            <Input label="First payment month" type="month" value={f.start} onChange={set('start')} error={errors.loanStart} />
+            <DateInput label="First payment month" mode="month" placeholder="Pick a month" value={f.start} onChange={(start) => setF((x) => ({ ...x, start }))} error={errors.loanStart} />
           </div>
           {worked && !ownNumbers && (
             <dl className="grid grid-cols-3 gap-2 rounded-md bg-surface-2 p-3 text-sm">

@@ -3,14 +3,14 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { PageLoader } from '@/shared/PageLoader';
 import RequireAuth from './RequireAuth';
 import { isSignedIn } from '@/features/auth/session';
-import AppShell from './AppShell';
 import LandingPage from '@/features/landing/LandingPage';
 import { isDemo } from '@/demo/flag';
 import LoginPage from '@/features/auth/LoginPage';
+import OAuthSuccess from '@/features/auth/OAuthSuccessPage';
 import SignupPage from '@/features/auth/SignupPage';
 
 // Each page loads its own code the first time it is opened, so the first screen loads faster.
-const OAuthSuccess = lazy(() => import('@/features/auth/OAuthSuccessPage'));
+const AppShell = lazy(() => import('./AppShell')); // the front page and sign-in don't need any of it
 const ForgotPasswordPage = lazy(() => import('@/features/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('@/features/auth/ResetPasswordPage'));
 const OverviewPage = lazy(() => import('@/features/overview/OverviewPage'));

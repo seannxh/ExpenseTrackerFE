@@ -124,7 +124,7 @@ function Slide({ deal, onChange, onReplies, onReport, onBlock }: {
   };
 
   const side = 'flex flex-col items-center gap-1 text-xs font-semibold cursor-pointer';
-  const bubble = 'grid h-12 w-12 place-items-center rounded-full bg-white/15 backdrop-blur hover:bg-white/25';
+  const bubble = 'grid h-12 w-12 place-items-center rounded-full bg-white/20 hover:bg-white/25';
 
   return (
     <section className="relative flex h-full snap-start snap-always items-center justify-center" aria-label={deal.title}>

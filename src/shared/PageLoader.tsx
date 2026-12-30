@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { LogoMark } from './Logo';
+import { currentWait, subscribe } from './waiting';
 
 /** How long a page can take before the loader shows. Fast pages never flash it. */
 const SHOW_AFTER_MS = 300;
 
 /**
  * Shown while a page's code is still downloading (the Suspense fallback in App and AppShell).
+ * It stays out of the way while the coin jar screen is up, so there is only ever one.
  * It waits SHOW_AFTER_MS first, then fades in the Ledgerly mark and wordmark with a thin wood bar under it.
  */
 export function PageLoader({ fullScreen = false }: { fullScreen?: boolean }) {
@@ -16,7 +18,9 @@ export function PageLoader({ fullScreen = false }: { fullScreen?: boolean }) {
     return () => clearTimeout(timer);
   }, []);
 
-  if (!visible) return null;
+  const covered = useSyncExternalStore(subscribe, () => currentWait().title !== null);
+
+  if (!visible || covered) return null;
 
   return (
     <div role="status" aria-label="Loading" className={`anim-fade grid place-items-center ${fullScreen ? 'min-h-dvh' : 'min-h-[50vh]'}`}>

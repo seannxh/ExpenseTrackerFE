@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUp, MessageCircle, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -43,7 +43,7 @@ function DraftSlip({ draft, onConfirm, onCancel }: { draft: Draft; onConfirm: ()
 }
 
 /** Docked beside the ledger on wide screens, a full-height sheet elsewhere. */
-export default function Assistant({ open, onOpen, onClose }: { open: boolean; onOpen: () => void; onClose: () => void }) {
+export default memo(function Assistant({ open, onOpen, onClose }: { open: boolean; onOpen: () => void; onClose: () => void }) {
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Msg[]>([]);
   const [sending, setSending] = useState(false);
@@ -179,4 +179,4 @@ export default function Assistant({ open, onOpen, onClose }: { open: boolean; on
       </aside>
     </>
   );
-}
+});

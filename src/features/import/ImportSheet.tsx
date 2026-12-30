@@ -1,6 +1,7 @@
 import { useMemo, useState, type ChangeEvent } from 'react';
 import { FileUp } from 'lucide-react';
 import { Button, Sheet } from '@/shared/ui';
+import { SelectMenu } from '@/shared/pickers';
 import { guessCategory, isTransfer, readStatement, toExpense, type Statement } from './statement';
 import { CATEGORIES, formatDate, formatMoney } from '@/shared/utils';
 import type { Expense } from '@/features/expenses/expenseService';
@@ -86,10 +87,7 @@ export default function ImportSheet({ open, demo, expenses, onClose, onImport }:
                 <span className="min-w-0 truncate font-medium" title={r.title}>{r.title}</span>
                 <span className="text-right font-semibold tabular-nums">{formatMoney(Math.abs(r.amount))}</span>
                 <span className="col-start-2 text-sm text-muted">{formatDate(r.date)}</span>
-                <select value={category} disabled={off} onChange={(e) => edit(i, { category: e.target.value })} aria-label={`Category for ${r.title}`}
-                  className="h-11 max-w-36 rounded-md border border-line bg-surface px-2 text-base sm:text-sm">
-                  {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-                </select>
+                <div className="w-36"><SelectMenu value={category} disabled={off} onChange={(v) => edit(i, { category: v })} aria-label={`Category for ${r.title}`} options={CATEGORIES} /></div>
               </li>
             ))}
           </ul>
