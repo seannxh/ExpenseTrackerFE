@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Award, Camera, Lock, MessageCircle, Plus, Settings, UserCheck, UserPlus, Wallet } from 'lucide-react';
+import { Award, Camera, Lock, MessageCircle, Plus, Settings, UserCheck, UserPlus } from 'lucide-react';
 import { Button, Card, Sheet, Skeleton } from '@/shared/ui';
 import { getApiMessage } from '@/shared/errors';
 import { cn, formatDate, formatMoney, formatMoneyShort } from '@/shared/utils';
@@ -14,9 +14,10 @@ import FollowListSheet from './FollowListSheet';
 import { UploadAssetPhoto } from './AssetPhoto';
 import { useAssetPhoto } from './useAssetPhoto';
 import GoalsTab from './GoalsTab';
-import NetWorthChart from './NetWorthChart';
+import NetWorthSection, { AssetGroups } from './NetWorthSection';
 import ProfileHighlights from './ProfileHighlights';
 import { cropPhoto } from './photos';
+import { useNetWorth } from './useNetWorth';
 import { fetchPhoto, follow, getShowcase, unfollow, uploadPhoto, type Asset, type FollowListKind, type ProfilePost, type Showcase } from './profileService';
 
 type Tab = 'posts' | 'assets' | 'goals' | 'comments';
@@ -24,10 +25,12 @@ type Tab = 'posts' | 'assets' | 'goals' | 'comments';
 /** Your profile at /profile, or someone else's at /people/:username. Laid out like a social profile. */
 export default function ProfilePage() {
   const { username: param } = useParams();
+  const [search] = useSearchParams();
+  const firstTab: Tab = search.get('tab') === 'assets' ? 'assets' : 'posts';
   const [data, setData] = useState<Showcase | null>(null);
   const [failed, setFailed] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [tab, setTab] = useState<Tab>('posts');
+  const [tab, setTab] = useState<Tab>(firstTab);
   const [open, setOpen] = useState<{ kind: 'post'; post: ProfilePost } | { kind: 'asset'; asset: Asset } | null>(null);
   const [busy, setBusy] = useState(false);
   const [photoKey, setPhotoKey] = useState(0);
@@ -45,15 +48,30 @@ export default function ProfilePage() {
   useEffect(() => {
     const c = new AbortController();
     setData(null);
-    setTab('posts');
+    setTab(firstTab);
     setPeopleList(null);
     load(c.signal);
     return () => c.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [param]);
 
+  // Nothing here loads on someone else's profile, and the server only ever answers with your own.
+  const own = !param || data?.followStatus === 'SELF';
+  const mine = useNetWorth(own);
+
+  // Coming back from an asset opens the Assets tab, so go straight to it.
+  const tabsTop = useRef<HTMLDivElement>(null);
+  const ready = data !== null && mine.worth !== null;
+  useEffect(() => { if (ready && firstTab === 'assets') tabsTop.current?.scrollIntoView(); }, [ready, firstTab]);
+
+  const addSheet = (
+    <Sheet open={adding} onClose={() => setAdding(false)} title="Add an asset or debt">
+      <AssetForm onSaved={() => { setAdding(false); load(); mine.reload(); }} />
+    </Sheet>
+  );
+
   if (failed) return <Card className="mx-auto max-w-3xl p-6 text-sm text-muted">We couldn’t find that profile.</Card>;
-  if (!data) return <div className="mx-auto max-w-3xl space-y-4"><Skeleton className="h-56 rounded-3xl" /><Skeleton className="h-32" /></div>;
+  if (!data) return <div className="mx-auto max-w-3xl space-y-4"><Skeleton className="h-56 rounded-3xl" /><Skeleton className="h-32" />{own && mine.worth && <NetWorthSection mine={mine} onAdd={() => setAdding(true)} />}{addSheet}</div>;
 
   const self = data.followStatus === 'SELF';
   const iFollow = data.followStatus === 'MUTUAL' || data.followStatus === 'YOU_FOLLOW';
@@ -91,10 +109,7 @@ export default function ProfilePage() {
             <Avatar data={data} self={self} photoKey={photoKey} onPick={(f) => upload('avatar', f)} />
             <div className="flex gap-2 pb-1">
               {self ? (
-                <>
-                  <Link to="/net-worth" className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-semibold hover:bg-surface-2"><Wallet className="h-4 w-4" aria-hidden /> Net worth</Link>
-                  <Link to="/settings#privacy" aria-label="Privacy settings" className="grid h-10 w-10 place-items-center rounded-full border border-line bg-surface hover:bg-surface-2"><Settings className="h-4 w-4" aria-hidden /></Link>
-                </>
+                <Link to="/settings#privacy" aria-label="Privacy settings" className="grid h-10 w-10 place-items-center rounded-full border border-line bg-surface hover:bg-surface-2"><Settings className="h-4 w-4" aria-hidden /></Link>
               ) : (
                 <>
                   <Button className="rounded-full" variant={iFollow ? 'secondary' : 'primary'} loading={busy} onClick={toggleFollow}>
@@ -124,7 +139,7 @@ export default function ProfilePage() {
               <Stat label="Following" value={String(data.following ?? 0)} onClick={() => setPeopleList('following')} />
               <Stat label="Posts" value={String(data.posts?.length ?? 0)} />
               {data.percentSaved != null && <Stat label="Saved this month" value={`${data.percentSaved}%`} highlight />}
-              {data.netWorth != null && <Stat label="Net worth" value={formatMoneyShort(data.netWorth)} />}
+              {data.netWorth != null && <Stat label="Net worth" value={formatMoneyShort(self && mine.worth ? mine.worth.netWorth : data.netWorth)} />}
             </dl>
           )}
 
@@ -149,8 +164,9 @@ export default function ProfilePage() {
         </Card>
       ) : (
         <>
-          {self && <NetWorthChart className="mt-6" startWith="all" saveToday refreshKey={data} />}
+          {self && <NetWorthSection mine={mine} onAdd={() => setAdding(true)} />}
           {self && <ProfileHighlights goals={data.goals ?? []} onOpenGoals={() => setTab('goals')} />}
+          <div ref={tabsTop} className="scroll-mt-20" />
           <div role="tablist" className="sticky top-16 z-10 mt-6 flex gap-1 border-b border-line bg-bg sm:top-18">
             {tabs.filter((t) => t.show).map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
@@ -175,9 +191,9 @@ export default function ProfilePage() {
             {tab === 'assets' && (
               <>
                 {self && <div className="mb-3 flex justify-end"><Button size="sm" onClick={() => setAdding(true)}><Plus className="h-4 w-4" aria-hidden /> Add</Button></div>}
-                {data.assets?.length
-                  ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{data.assets.map((a) => <AssetBubble key={a.id} asset={a} clickable={self} />)}</div>
-                  : <Empty>{self ? 'Add your savings, Roth IRA, car or home.' : 'Nothing shared yet.'}</Empty>}
+                {self ? <AssetGroups items={mine.worth?.assets ?? data.assets ?? []} /> : data.assets?.length
+                  ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{data.assets.map((a) => <AssetBubble key={a.id} asset={a} clickable={false} />)}</div>
+                  : <Empty>Nothing shared yet.</Empty>}
               </>
             )}
 
@@ -197,9 +213,7 @@ export default function ProfilePage() {
         </>
       )}
 
-      <Sheet open={adding} onClose={() => setAdding(false)} title="Add an asset or debt">
-        <AssetForm onSaved={() => { setAdding(false); load(); }} />
-      </Sheet>
+      {addSheet}
       <Sheet open={open !== null} onClose={() => setOpen(null)} title={open?.kind === 'post' ? open.post.title : open?.kind === 'asset' ? open.asset.name : ''}>
         {open?.kind === 'post' && (
           <div className="space-y-3">

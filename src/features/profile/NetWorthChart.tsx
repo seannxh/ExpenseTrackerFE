@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Lock } from 'lucide-react';
-import { Area, AreaChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts';
-import { Card, Skeleton } from '@/shared/ui';
+import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts';
+import { Skeleton } from '@/shared/ui';
 import { cn, formatDate, formatMoney, formatMoneyShort, parseDate, toISODate } from '@/shared/utils';
 import { useProfile } from '@/features/settings/profile';
-import { changeOverMonth, changeSinceStart, inRange } from './netWorthHistory';
-import { getAssets, getNetWorthHistory, type HistoryRange, type NetWorthPoint } from './profileService';
+import { changeOverMonth, changeSinceStart, lineFrom, rangeStart, type DrawnPoint } from './netWorthHistory';
+import { getNetWorthHistory, type HistoryRange, type NetWorthPoint } from './profileService';
 
 const RANGES: { id: HistoryRange; label: string }[] = [
   { id: 'month', label: 'Month' },
@@ -29,42 +29,45 @@ function Change({ label, amount, missing }: { label: string; amount: number | nu
 }
 
 /**
- * Your net worth over time, one point a day, from the day you joined. Only days Ledgerly saved are drawn, so there is
- * nothing before tracking began. `refreshKey` reloads it; `saveToday` makes sure today is saved first.
+ * Your net worth over time, one point a day, from the day you joined. The line is flat at zero until tracking began, and
+ * only days Ledgerly saved have a figure. Give it the total as `refreshKey` once that has loaded, since loading it saves today's
+ * point; it waits while that is null, and reloads when it changes.
  */
-export default function NetWorthChart({ refreshKey, startWith = 'month', saveToday, className }: {
-  refreshKey?: unknown; startWith?: HistoryRange; saveToday?: boolean; className?: string;
-}) {
+export default function NetWorthChart({ refreshKey, className }: { refreshKey: number | null; className?: string }) {
   const { profile } = useProfile();
-  const [range, setRange] = useState<HistoryRange>(startWith);
+  const [range, setRange] = useState<HistoryRange>('all');
   const [points, setPoints] = useState<NetWorthPoint[] | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    if (refreshKey === null) return;
     const c = new AbortController();
     setFailed(false);
-    const ready = saveToday ? getAssets().catch(() => null) : Promise.resolve(null); // loading your net worth saves today's point
-    ready.then(() => getNetWorthHistory('all', c.signal)).then(setPoints).catch(() => { if (!c.signal.aborted) setFailed(true); });
+    getNetWorthHistory('all', c.signal).then(setPoints).catch(() => { if (!c.signal.aborted) setFailed(true); });
     return () => c.abort();
-  }, [refreshKey, saveToday]);
+  }, [refreshKey]);
 
   const today = toISODate(new Date());
-  const shown = useMemo(() => inRange(points ?? [], range, today).map((p) => ({ ...p, t: time(p.day) })), [points, range, today]);
   const first = points?.[0];
   const joined = profile?.createdAt ? toISODate(new Date(profile.createdAt)) : null;
   const joinedEarlier = !!joined && !!first && joined < first.day;
 
-  // All time starts the day they joined, even though the line only starts with the first saved day.
-  const start = range === 'all' && joinedEarlier ? time(joined) : shown[0]?.t ?? 0;
+  // Before the first saved day the line lies flat at zero. That's only drawn: no total was saved for those days.
+  const shown = useMemo(() => {
+    if (!points?.length) return [];
+    const from = rangeStart(range, today, joined && joined < points[0].day ? joined : points[0].day);
+    return lineFrom(points, from).map((p) => ({ ...p, t: time(p.day) }));
+  }, [points, range, today, joined]);
+  const fewSaved = shown.filter((p) => !p.drawn).length < 15;
+  const start = shown[0]?.t ?? 0;
   const end = shown[shown.length - 1]?.t ?? 0;
   const ticks = [0, 1, 2, 3].map((i) => start + ((end - start) * i) / 3);
-  // Wide enough to hold its label, so a short wait before tracking is just left blank.
-  const untracked = range === 'all' && joinedEarlier && time(first.day) - start > (end - start) * 0.35 ? time(first.day) : null;
   const longSpan = end - start > 300 * 86_400_000;
 
   const Tip = ({ active, payload }: TooltipProps<number, string>) => {
     if (!active || !payload?.length) return null;
-    const p = payload[0].payload as NetWorthPoint;
+    const p = payload[0].payload as DrawnPoint;
+    if (p.drawn) return null;
     return (
       <div className="rounded-md border border-line bg-surface px-3 py-2 text-sm">
         <p className="text-muted">{formatDate(p.day)}</p>
@@ -74,7 +77,7 @@ export default function NetWorthChart({ refreshKey, startWith = 'month', saveTod
   };
 
   return (
-    <Card className={cn('p-5', className)}>
+    <section className={className}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold">Net worth over time</h2>
@@ -122,9 +125,9 @@ export default function NetWorthChart({ refreshKey, startWith = 'month', saveTod
                       </defs>
                       <XAxis dataKey="t" type="number" domain={[start, end]} ticks={ticks} tick={tick} tickLine={false} axisLine={{ stroke: 'var(--line)' }} tickFormatter={(t: number) => shortDay(t, longSpan)} minTickGap={16} />
                       <YAxis tick={tick} tickLine={false} axisLine={false} width={60} tickFormatter={(v: number) => formatMoneyShort(v)} domain={['auto', 'auto']} />
-                      {untracked && <ReferenceArea x1={start} x2={untracked} fill="var(--surface-2)" fillOpacity={0.6} label={{ value: 'Not tracked yet', fill: 'var(--muted)', fontSize: 13 }} />}
                       <Tooltip content={<Tip />} />
-                      <Area type="monotone" dataKey="net" stroke="var(--brand)" strokeWidth={2} fill="url(#nw-fill)" isAnimationActive={false} dot={shown.length < 15 ? { r: 3, fill: 'var(--brand)' } : false} />
+                      <Area type="monotone" dataKey="net" stroke="var(--brand)" strokeWidth={2} fill="url(#nw-fill)" isAnimationActive={false} activeDot={({ cx, cy, payload }) => (payload.drawn ? <g /> : <circle cx={cx} cy={cy} r={4} fill="var(--brand)" />)}
+                        dot={({ key, cx, cy, payload }) => (fewSaved && !payload.drawn ? <circle key={key} cx={cx} cy={cy} r={3} fill="var(--brand)" /> : <g key={key} />)} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -132,6 +135,6 @@ export default function NetWorthChart({ refreshKey, startWith = 'month', saveTod
             </>
           )}
       </div>
-    </Card>
+    </section>
   );
 }

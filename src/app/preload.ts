@@ -14,7 +14,6 @@ export const preloadPages = () => {
     quietly(import('@/features/profile/ProfilePage'));
     quietly(import('@/features/social/FriendsPage'));
     quietly(import('@/features/social/MessagesPage'));
-    quietly(import('@/features/profile/NetWorthPage'));
     quietly(import('@/features/settings/SettingsPage'));
   }, 1500);
   return () => clearTimeout(timer);

@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Camera, ChevronDown, Loader2, LogOut, Menu, Moon, Plus, Sun, X } from 'lucide-react';
+import { Camera, Loader2, LogOut, Menu, Moon, Plus, Sun, X } from 'lucide-react';
 import { Logo } from '@/shared/Logo';
 import { PageLoader } from '@/shared/PageLoader';
 import { Footer } from '@/shared/Footer';
@@ -12,28 +12,25 @@ import { preloadPages } from './preload';
 import { useTheme } from './theme';
 import { usePageTitle } from './pageTitle';
 import { ProfileProvider } from '@/features/settings/profile';
-import { toast } from 'sonner';
-import { logoutRemote, signout } from '@/features/auth/authService';
+import { useSignOut } from '@/features/auth/useSignOut';
+import { refreshBalances } from '@/features/bank/balances';
 import { arrived } from '@/shared/waiting';
 import { useDismiss } from '@/shared/useDismiss';
 import { cn } from '@/shared/utils';
 import { Badge, UnreadProvider, useUnread } from '@/features/social/useUnread';
 
-// The first links sit in the bar; the rest go under "More" so the bar never
-// needs to scroll. On small screens every link lives in the menu button.
-const PRIMARY = [
+// Side by side from lg up; on small screens they're in the menu button.
+const NAV = [
   { to: '/dashboard', label: 'Overview' },
+  { to: '/profile', label: 'Profile' },
   { to: '/transactions', label: 'Transactions' },
   { to: '/deals', label: 'Deals' },
-  { to: '/profile', label: 'Profile' },
   { to: '/friends', label: 'Friends' },
   { to: '/messages', label: 'Messages' },
-] as const;
-const MORE = [
-  { to: '/net-worth', label: 'Net worth' },
   { to: '/settings', label: 'Settings' },
 ] as const;
-const NAV = [...PRIMARY, ...MORE];
+// With the assistant beside the page, a 1280 px screen has no room for these two. Settings has both, at every size.
+const barIcon = 'max-sm:hidden xl:max-[1400px]:hidden';
 const icon = 'grid h-11 w-11 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg cursor-pointer';
 
 function NavBadge({ to }: { to: string }) {
@@ -93,21 +90,12 @@ function Frame() {
   const { theme, toggle } = useTheme();
   const { openAdd, scan, scanning } = useExpenses();
   const navigate = useNavigate();
+  const handleSignOut = useSignOut();
   const { pathname } = useLocation();
-  const [moreOpen, setMoreOpen] = useState(false);
-  const moreRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { window.scrollTo(0, 0); setMoreOpen(false); }, [pathname]);
-  useDismiss(moreOpen, () => setMoreOpen(false), moreRef);
-  const moreActive = MORE.some(({ to }) => pathname.startsWith(to));
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   usePageTitle(pathname);
   useEffect(preloadPages, []);
-
-  const handleSignOut = async () => {
-    const confirmed = await logoutRemote();
-    signout(); // this device forgets who signed in either way
-    navigate('/', { replace: true });
-    if (!confirmed) toast.warning('You’re signed out here, but we couldn’t reach the server to confirm it. On a shared computer, sign in and out once more.', { duration: 10000 });
-  };
+  useEffect(() => { refreshBalances().catch(() => { /* the last ones stay */ }); }, []);
 
   return (
     <div className="flex min-h-full flex-col overflow-x-clip xl:pr-[400px]">
@@ -115,37 +103,16 @@ function Frame() {
       <header className="sign-nav sticky top-0 z-20 border-b border-line bg-bg">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-x-6 px-4 sm:h-18 sm:px-8 xl:max-2xl:gap-x-4">
           <Logo />
-          <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:max-2xl:gap-3 2xl:gap-5 min-[1700px]:gap-8">
-            {PRIMARY.map(({ to, label }) => (
-              <NavLink key={to} to={to} className={({ isActive }) => cn('flex h-18 shrink-0 items-center whitespace-nowrap border-b-[3px] text-base xl:max-2xl:text-[15px]', isActive ? 'border-brand text-brand' : 'border-transparent text-fg hover:text-brand')}>
+          <nav aria-label="Main" className="hidden items-center gap-3 lg:flex 2xl:gap-4 min-[1700px]:gap-7">
+            {NAV.map(({ to, label }) => (
+              <NavLink key={to} to={to} className={({ isActive }) => cn('flex h-18 shrink-0 items-center whitespace-nowrap border-b-[3px] text-[15px] 2xl:text-base', isActive ? 'border-brand text-brand' : 'border-transparent text-fg hover:text-brand')}>
                 <span className="sign-word">{label}</span><NavBadge to={to} />
               </NavLink>
             ))}
-            <div ref={moreRef} className="relative">
-              <button type="button" aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)} className={cn('flex h-18 items-center gap-1 border-b-[3px] text-base xl:max-2xl:text-[15px] cursor-pointer', moreActive ? 'border-brand text-brand' : 'border-transparent text-fg hover:text-brand')}>
-                <span className="sign-word">More</span> <ChevronDown className={cn('h-4 w-4 transition-transform', moreOpen && 'rotate-180')} aria-hidden />
-              </button>
-              {moreOpen && (
-                <div role="menu" className="absolute left-0 top-full z-30 mt-1 min-w-44 rounded-md border border-line bg-bg py-1 shadow-lg">
-                  {MORE.map(({ to, label }) => (
-                    <NavLink key={to} to={to} role="menuitem" className={({ isActive }) => cn('block px-4 py-2.5 text-base hover:bg-surface-2', isActive ? 'text-brand' : 'text-fg')}><span className="sign-word">{label}</span></NavLink>
-                  ))}
-                  {/* Below 2xl the bar has no room for these two, so they live here. */}
-                  <div className="mt-1 border-t border-line pt-1 2xl:hidden">
-                    <button type="button" role="menuitem" onClick={toggle} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-base hover:bg-surface-2 cursor-pointer">
-                      {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}
-                    </button>
-                    <button type="button" role="menuitem" onClick={handleSignOut} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-base hover:bg-surface-2 cursor-pointer">
-                      <LogOut className="h-4 w-4" aria-hidden /> Sign out
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
           </nav>
           <div className="ml-auto flex items-center gap-1">
-            <button onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className={cn(icon, 'max-sm:hidden lg:max-2xl:hidden')}>{theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}</button>
-            <button onClick={handleSignOut} aria-label="Sign out" title="Sign out" className={cn(icon, 'max-sm:hidden lg:max-2xl:hidden')}><LogOut className="h-[18px] w-[18px]" /></button>
+            <button onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className={cn(icon, barIcon)}>{theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}</button>
+            <button onClick={handleSignOut} aria-label="Sign out" title="Sign out" className={cn(icon, barIcon)}><LogOut className="h-[18px] w-[18px]" /></button>
             <label title="Scan a receipt" className={cn(icon, 'focus-within:outline-2 focus-within:outline-brand', scanning && 'pointer-events-none')}>
               {scanning ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Camera className="h-5 w-5" aria-hidden />}
               <span className="sr-only">{scanning ? 'Reading your receipt' : 'Scan a receipt'}</span>

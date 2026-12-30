@@ -1,7 +1,7 @@
 import { API } from '@/features/auth/authService';
 import type { Expense } from '@/features/expenses/expenseService';
 
-export type BankConnection = { id: number; name: string; needsLogin: boolean; lastSyncedAt: string | null };
+export type BankConnection = { id: number; name: string; needsLogin: boolean; lastSyncedAt: string | null; balancesAt?: string | null };
 export type BankStatus = { enabled: boolean; connections: BankConnection[] };
 /** `preparing`: the bank is still gathering history, so ask again shortly. */
 export type BankSync = { added: Expense[]; removed: number; preparing: boolean; connections: BankConnection[] };

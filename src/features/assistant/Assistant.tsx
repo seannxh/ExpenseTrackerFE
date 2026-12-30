@@ -10,6 +10,7 @@ import { budgetStatus, findInsights, weeklyCheckIn } from './insights';
 import { monthKey } from '@/shared/analytics';
 import { cn, formatDate, formatMoney } from '@/shared/utils';
 import { Button, Skeleton } from '@/shared/ui';
+import { useKeyboardSpace } from '@/shared/useKeyboardSpace';
 import { isDemo } from '@/demo/flag';
 
 type DraftStatus = 'pending' | 'saving' | 'saved' | 'cancelled';
@@ -42,12 +43,15 @@ function DraftSlip({ draft, onConfirm, onCancel }: { draft: Draft; onConfirm: ()
   );
 }
 
-/** Docked beside the ledger on wide screens, a full-height sheet elsewhere. */
+/** Docked beside the ledger on wide screens, a sheet at the side on smaller ones, and a chat popup over the page on phones. */
 export default memo(function Assistant({ open, onOpen, onClose }: { open: boolean; onOpen: () => void; onClose: () => void }) {
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Msg[]>([]);
   const [sending, setSending] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const askButton = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
   const { expenses, loading, reload, marks, setMarks, budgets } = useExpenses();
   const navigate = useNavigate();
   const insights = useMemo(() => {
@@ -60,7 +64,14 @@ export default memo(function Assistant({ open, onOpen, onClose }: { open: boolea
 
   useEffect(() => {
     if (messages.length) scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
-  }, [messages, sending]);
+  }, [messages, sending, open]);
+
+  useKeyboardSpace(open, panel);
+  useEffect(() => {
+    if (open) panel.current?.focus({ preventScroll: true });
+    else if (wasOpen.current) askButton.current?.focus({ preventScroll: true });
+    wasOpen.current = open;
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -120,17 +131,21 @@ export default memo(function Assistant({ open, onOpen, onClose }: { open: boolea
   return (
     <>
       {!open && (
-        <button onClick={onOpen} className="fixed bottom-5 right-4 z-30 flex h-13 items-center gap-2 rounded-lg bg-brand px-5 font-semibold text-brand-fg shadow-lg shadow-black/15 active:scale-[0.97] xl:hidden cursor-pointer">
+        <button ref={askButton} onClick={onOpen} className="fixed bottom-5 right-4 z-30 flex h-13 items-center gap-2 rounded-lg bg-brand px-5 font-semibold text-brand-fg shadow-lg shadow-black/15 active:scale-[0.97] xl:hidden cursor-pointer">
           <MessageCircle className="h-5 w-5" aria-hidden /> Ask Ledgerly
         </button>
       )}
-      <aside aria-label="Assistant" className={cn('fixed inset-y-0 right-0 z-40 w-full flex-col bg-surface-2 sm:w-[400px] xl:flex', open ? 'flex' : 'hidden')}>
-        <header className="flex h-18 shrink-0 items-center justify-between px-6">
-          <h2 className="text-xl font-bold">Worth a look</h2>
+      {open && <div aria-hidden onClick={onClose} className="fixed inset-0 z-40 bg-black/30 sm:hidden" />}
+      <aside ref={panel} tabIndex={-1} role={open ? 'dialog' : undefined} aria-label="Assistant" className={cn(
+        'fixed z-40 flex-col bg-surface-2 outline-none! sm:inset-y-0 sm:right-0 sm:w-[400px] xl:flex',
+        'max-sm:inset-x-3 max-sm:bottom-[calc(var(--kb,0px)+0.75rem)] max-sm:h-[min(34rem,calc(var(--vvh,100dvh)-1.5rem))] max-sm:origin-bottom-right max-sm:overflow-hidden max-sm:rounded-2xl max-sm:border max-sm:border-line max-sm:shadow-2xl max-sm:shadow-black/40',
+        open ? 'flex max-sm:animate-[pop-in_.2s_ease-out_both]' : 'hidden')}>
+        <header className="flex h-18 shrink-0 items-center justify-between px-6 max-sm:h-14 max-sm:border-b max-sm:border-line max-sm:pl-5 max-sm:pr-2">
+          <h2 className="text-xl font-bold max-sm:text-lg"><span className="sm:hidden">Ask Ledgerly</span><span className="max-sm:hidden">Worth a look</span></h2>
           <button onClick={onClose} aria-label="Close assistant" className="grid h-11 w-11 place-items-center rounded-md hover:bg-brand-soft xl:hidden cursor-pointer"><X className="h-5 w-5" /></button>
         </header>
 
-        <div ref={scroller} className="flex-1 overflow-y-auto overscroll-contain px-6 pb-6">
+        <div ref={scroller} className="flex-1 overflow-y-auto overscroll-contain px-6 pb-6 max-sm:px-5 max-sm:pt-4">
           {loading ? <Skeleton className="h-40" /> : insights.length ? (
             <ul className="space-y-6">
               {insights.map((s) => {
@@ -163,7 +178,7 @@ export default memo(function Assistant({ open, onOpen, onClose }: { open: boolea
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-line px-6 pb-5 pt-4">
+        <div className="shrink-0 border-t border-line px-6 pb-5 pt-4 max-sm:px-4 max-sm:pb-4 max-sm:pt-3">
           {messages.length === 0 && (
             <div className="mb-3 flex flex-col items-start">
               {SUGGESTIONS.map((s) => <button key={s} onClick={() => send(s)} className="min-h-10 text-left text-[15px] text-muted hover:text-fg cursor-pointer">{s}</button>)}
