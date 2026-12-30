@@ -23,6 +23,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem('theme', theme); } catch { /* ignore */ }
   }, [theme]);
 
+  // Follow a change made in another tab, or on the page around the demo.
+  useEffect(() => {
+    const follow = (e: StorageEvent) => { if (e.key === 'theme' && (e.newValue === 'light' || e.newValue === 'dark')) setTheme(e.newValue); };
+    window.addEventListener('storage', follow);
+    return () => window.removeEventListener('storage', follow);
+  }, []);
+
   const value = useMemo(() => ({ theme, toggle: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')) }), [theme]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

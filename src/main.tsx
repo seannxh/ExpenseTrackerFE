@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, MemoryRouter } from 'react-router-dom';
 import { Toaster } from 'sonner';
@@ -16,8 +16,12 @@ if (isDemo) {
   markSignedIn(demoEmail());
 }
 
-// The demo is hosted inside a frame that owns the address bar.
-const Router = isDemo ? MemoryRouter : BrowserRouter;
+/** The demo runs inside a frame that owns the address bar, so it keeps its page in memory. `#/net-worth` opens on that page. */
+function Router({ children }: { children: ReactNode }) {
+  return isDemo
+    ? <MemoryRouter initialEntries={[location.hash.slice(1) || '/']}>{children}</MemoryRouter>
+    : <BrowserRouter>{children}</BrowserRouter>;
+}
 
 function Root() {
   const { theme } = useTheme();

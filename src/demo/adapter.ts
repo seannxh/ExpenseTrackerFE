@@ -69,7 +69,7 @@ const goalView = (g: DemoGoal) => {
   return { ...g, percent, daysToGo: left > 0 ? Math.ceil((left * 30) / 600) : null, achievedAt: left <= 0 ? new Date().toISOString() : null };
 };
 db.goals = [
-  { id: 9101, title: 'Trip to Korea', targetAmount: 2400, savedAmount: 900, imageUrl: 'preset:trip' },
+  { id: 9101, title: 'Trip to Portugal', targetAmount: 2400, savedAmount: 900, imageUrl: 'preset:trip' },
   { id: 9102, title: 'New laptop', targetAmount: 1500, savedAmount: 1320, imageUrl: 'preset:laptop' },
 ];
 function netWorth() {

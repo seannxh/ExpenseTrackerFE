@@ -1,4 +1,6 @@
 import { clearSaved } from '@/shared/savedNumbers';
+import { storage } from '@/shared/storage';
+import { isDemo } from '@/demo/flag';
 
 /**
  * Lightweight client-side view of the signed-in user. The session lives in HttpOnly cookies this code can't read,
@@ -10,29 +12,30 @@ export type SessionUser = { name: string; email: string };
 const SESSION_KEY = 'sessionEmail';
 
 export const saveDisplayName = (name: string) => {
-  try { if (name.trim()) localStorage.setItem('displayName', name.trim()); } catch { /* ignore */ }
+  try { if (name.trim()) storage().setItem('displayName', name.trim()); } catch { /* ignore */ }
 };
 
 export const markSignedIn = (email: string) => {
   // Older versions kept JWTs here; make sure none are left behind.
-  ['token', 'refreshToken'].forEach((k) => localStorage.removeItem(k));
+  ['token', 'refreshToken'].forEach((k) => storage().removeItem(k));
   const who = email.trim().toLowerCase();
   // Another person signing in on this device never sees the last person's saved numbers.
   clearSaved(who);
-  localStorage.setItem(SESSION_KEY, who);
+  storage().setItem(SESSION_KEY, who);
 };
 
 export const clearSession = () => {
-  ['token', 'refreshToken', 'displayName', SESSION_KEY].forEach((k) => localStorage.removeItem(k));
+  if (isDemo) return; // the demo is always open as its sample person
+  ['token', 'refreshToken', 'displayName', SESSION_KEY].forEach((k) => storage().removeItem(k));
   clearSaved();
 };
 
-export const isSignedIn = () => !!localStorage.getItem(SESSION_KEY);
+export const isSignedIn = () => !!storage().getItem(SESSION_KEY);
 
 export const getSessionUser = (): SessionUser | null => {
-  const email = localStorage.getItem(SESSION_KEY);
+  const email = storage().getItem(SESSION_KEY);
   if (!email) return null;
-  const name = localStorage.getItem('displayName') || email.split('@')[0] || 'there';
+  const name = storage().getItem('displayName') || email.split('@')[0] || 'there';
   return { name, email };
 };
 

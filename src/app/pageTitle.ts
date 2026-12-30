@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 const TITLES: Record<string, string> = {
+  '/': 'Know what’s still yours to spend',
   '/dashboard': 'Overview',
   '/transactions': 'Transactions',
   '/deals': 'Deals',

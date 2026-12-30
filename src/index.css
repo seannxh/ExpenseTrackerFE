@@ -169,8 +169,21 @@ button, a { touch-action: manipulation; }
   animation: shimmer 1.4s infinite;
 }
 
+/* ---------- Landing page ---------- */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s ease-out, transform .7s cubic-bezier(.2,.8,.2,1); }
+.reveal.is-in { opacity: 1; transform: none; }
+@keyframes settle { from { transform: scale(1.07) } to { transform: none } }
+.anim-settle { animation: settle 1.8s cubic-bezier(.2,.8,.2,1) both; }
+/* A light passes down the receipt, then each detail it read appears. */
+@keyframes scan { 0% { top: 0; opacity: 0 } 10%, 85% { opacity: 1 } 100% { top: 100%; opacity: 0 } }
+.scan-beam { position: absolute; inset-inline: 0; top: 0; height: 3px; opacity: 0; background: var(--mark-edge); box-shadow: 0 0 18px 6px color-mix(in srgb, var(--mark-edge) 55%, transparent); }
+.is-in .scan-beam { animation: scan 1.5s ease-in-out .5s both; }
+.read-in { opacity: 0; }
+.is-in .read-in { animation: pop-in .35s ease-out both; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   .word-fall { animation: none; }
-  .coin-drop { display: none; }
+  .coin-drop, .scan-beam { display: none; }
+  .reveal, .read-in, .is-in .read-in { opacity: 1; transform: none; animation: none; }
 }

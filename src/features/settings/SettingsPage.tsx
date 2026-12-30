@@ -12,6 +12,7 @@ import PrivacySection from '@/features/profile/PrivacySection';
 import { useProfile } from './profile';
 import { getApiMessage, getFieldErrors } from '@/shared/errors';
 import { changePassword, deleteUser, logoutRemote, signout, updateUser } from '@/features/auth/authService';
+import { storage } from '@/shared/storage';
 import { formatMoney, initials } from '@/shared/utils';
 
 function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
@@ -41,7 +42,7 @@ function ProfileSection() {
     try {
       await updateUser({ name: draft.trim() });
       patch({ name: draft.trim() });
-      try { localStorage.setItem('displayName', draft.trim()); } catch { /* ignore */ }
+      try { storage().setItem('displayName', draft.trim()); } catch { /* ignore */ }
       toast.success('Profile updated');
     } catch (err) {
       setError(getFieldErrors(err).name || getApiMessage(err, 'Couldn’t update your profile.'));

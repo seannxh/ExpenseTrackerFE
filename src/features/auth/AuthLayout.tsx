@@ -15,7 +15,7 @@ export default function AuthLayout({ title, subtitle, children, footer }: { titl
   return (
     <div className="grid min-h-full lg:grid-cols-2">
       <main className="flex flex-col px-6 py-8 sm:px-12">
-        <Logo />
+        <Link to="/" aria-label="Ledgerly home" className="self-start"><Logo /></Link>
         <div className="m-auto w-full max-w-[400px] py-12">
           <h1 className="text-3xl font-extrabold tracking-tight"><FallingWords text={title} /></h1>
           <p className="mt-2 text-muted">{subtitle}</p>
