@@ -35,7 +35,7 @@ const deal = (id: number, authorUsername: string, title: string, store: string, 
 });
 let deals: Deal[] = [
   deal(11, 'maya_saves', 'Whole bean coffee, 2.5 lb bag', 'Corner Market', 'Groceries', 12.99, 50, { body: 'Usually about $19. They had a full shelf this morning, and it keeps fine in the freezer.', score: 42, commentCount: 2, city: 'Houston' }),
-  deal(12, 'priya_k', 'Three months of film streaming for the price of one', 'Lumen Films', 'Subscriptions', 15.99, 4 * 60, { body: 'For new accounts only. It renews at the full price, so set a reminder.', channel: 'ONLINE', score: 31, commentCount: 1, saved: true }),
+  deal(12, 'priya_k', 'Three months of film streaming for the price of one', 'Lumen Films', 'Subscriptions', 15.99, 4 * 60, { body: 'For new accounts only. It renews at the full price, so set a reminder.', channel: 'ONLINE', score: 31, commentCount: 2, saved: true }),
   deal(1, ME, 'Rotisserie chicken is still $4.99', 'Corner Market', 'Groceries', 4.99, 10 * DAY, { score: 18, commentCount: 1 }),
   deal(13, 'devon_budgets', 'Winter coats, half off', 'Hill & Thread', 'Clothing', 74, 26 * 60, { body: 'Last season’s colours. Returns are fine for 30 days.', score: 27 }),
   deal(14, 'grace_bikes', 'Free tune-up day for any bike', 'Spoke Shop', 'Transport', null, 2 * DAY, { body: 'Saturday only, first come first served.', score: 15 }),
@@ -47,8 +47,8 @@ let deals: Deal[] = [
 const photos = new Map<number, Blob>();
 let replies: Reply[] = ([
   [1, 11, 'devon_budgets', 'Picked up two, thanks!', 38], [2, 11, 'priya_k', 'Is it still there after lunch?', 20],
-  [3, 12, 'maya_saves', 'Worked for me just now.', 180], [4, 1, 'maya_saves', 'The best deal in the store.', 9 * DAY],
-] as const).map(([id, postId, authorUsername, body, m]) => ({ id, postId, parentId: null, body, status: 'VISIBLE', authorUsername, mine: false, createdAt: ago(m) }));
+  [3, 12, 'maya_saves', 'Worked for me just now.', 180], [5, 12, ME, 'Just used it. Thanks for the heads-up on the renewal.', 150], [4, 1, 'maya_saves', 'The best deal in the store.', 9 * DAY],
+] as const).map(([id, postId, authorUsername, body, m]) => ({ id, postId, parentId: null, body, status: 'VISIBLE', authorUsername, mine: authorUsername === ME, createdAt: ago(m) }));
 
 const shown = () => deals.filter((d) => !blocked.has(d.authorUsername));
 const page = (content: Deal[]) => ({ content, nextCursor: null, page: 0, totalPages: 1, last: true });

@@ -13,7 +13,7 @@ What the product does and how it all fits together:
 ---
 ## Live demo
 
-**[Open the demo](https://ledgerly-tracker-seven.vercel.app/demo/index.html)**, or sign in at
+**[Open the demo](https://ledgerly-tracker-seven.vercel.app/demo)**, or sign in at
 [ledgerly-tracker-seven.vercel.app](https://ledgerly-tracker-seven.vercel.app/login) with:
 
 | Username | Password |
