@@ -9,9 +9,9 @@ export const SITE = {
   /** Where people write with privacy questions or deletion requests. */
   contactEmail: 'ledgerlyai@ledgerly.com' as string | null,
   /** The day the privacy policy takes effect, written out, e.g. "January 15, 2027". */
-  privacyEffectiveDate: 'December 28, 2026' as string | null,
+  privacyEffectiveDate: 'December 30, 2026' as string | null,
   /** The company that sends Ledgerly's emails (password resets), e.g. "Amazon SES". */
-  emailProvider: 'Gmail' as string | null,
+  emailProvider: 'Brevo' as string | null,
   /** The company that hosts the database, e.g. "Amazon Web Services". */
   databaseHost: 'TiDB Cloud' as string | null,
   /** The youngest age allowed to use Ledgerly, e.g. "13" or "18". */

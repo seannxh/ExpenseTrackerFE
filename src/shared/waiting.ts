@@ -68,6 +68,7 @@ const TITLES: [RegExp, string][] = [
   [/auth\/signup$/, 'Creating your account'],
   [/auth\/logout$/, 'Signing you out'],
   [/auth\/forgot-password$/, 'Sending your reset link'],
+  [/auth\/(reset|change)-password$/, 'Saving your new password'],
   [/auth\/delete$/, 'Deleting your account'],
   [/receipts\/scan$/, 'Reading your receipt'],
   [/expenses\/(create|import)$/, 'Adding to your expenses'],
