@@ -152,7 +152,6 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (path === 'deals/blocked') return ok([]);
   if (path === 'deals/saved') return ok({ content: [], nextCursor: null, page: 0, totalPages: 0, last: true });
   if (path === 'deals/review/access') return ok({ reviewer: false });
-  if (path === 'watched-items' && method === 'get') return ok([]); // watching needs the real backend
   if (path === 'chat') return ok(reply(body.message), 500);
   // A made-up profile with a few assets, so the Profile page has something to show.
   // Made-up people for the Followers and Following lists on the demo profile.
