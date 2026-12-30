@@ -135,7 +135,7 @@ export default function DealsPage() {
         </div>
       </div>
 
-      <div className="sticky top-[104px] z-10 mt-6 flex items-center gap-2 border-b border-line bg-bg sm:top-18">
+      <div className="sticky top-16 z-10 mt-6 flex items-center gap-2 border-b border-line bg-bg sm:top-18">
         {(['new', 'top', 'saved'] as const).map((s) => (
           <button key={s} onClick={() => setSort(s)} aria-pressed={sort === s}
             className={cn('h-12 border-b-[3px] px-3 text-[15px] cursor-pointer', sort === s ? 'border-brand font-semibold text-brand' : 'border-transparent text-muted hover:text-fg')}>

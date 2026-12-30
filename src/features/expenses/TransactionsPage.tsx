@@ -119,11 +119,11 @@ export default function TransactionsPage() {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search description or category"
               aria-label="Search expenses" className={cn(control, 'border-line pl-9')} />
           </div>
-          <SelectMenu aria-label="Filter by category" value={category} onChange={setCategory} className="md:w-48"
+          <SelectMenu aria-label="Filter by category" value={category} onChange={setCategory} className="md:w-44"
             options={[{ value: 'all', label: 'All categories' }, ...categories]} />
           <SelectMenu aria-label="Sort" value={sort} onChange={(v) => setSort(v as typeof sort)} options={SORTS} className="md:w-40" />
-          <DateField label="From date" placeholder="From" value={from} onChange={setFrom} className="md:w-40" />
-          <DateField label="To date" placeholder="To" value={to} onChange={setTo} className="md:w-40" />
+          <DateField label="From date" placeholder="From" value={from} onChange={setFrom} className="md:w-36" />
+          <DateField label="To date" placeholder="To" value={to} onChange={setTo} className="md:w-36" />
           {(q || category !== 'all' || from || to) && (
             <Button variant="ghost" className="col-span-2 justify-self-start md:col-span-1" onClick={() => { setQ(''); setCategory('all'); setFrom(''); setTo(''); }}>Clear</Button>
           )}
