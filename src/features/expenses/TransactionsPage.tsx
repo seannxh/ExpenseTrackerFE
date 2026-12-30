@@ -42,6 +42,7 @@ export default function TransactionsPage() {
   const [to, setTo] = useState('');
   const [page, setPage] = useState(0);
   const [result, setResult] = useState<Page | null>(null);
+  const [shownFor, setShownFor] = useState<TransactionsQuery | null>(null); // the filters the rows on screen belong to
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const search = useSettled(q);
@@ -60,6 +61,7 @@ export default function TransactionsPage() {
     fetchTransactions(query, c.signal)
       .then((r) => {
         setResult(r);
+        setShownFor(query);
         if (r.page !== query.page) setPage(r.page); // e.g. the last row of the last page was deleted
       })
       .catch((err) => {
@@ -95,6 +97,7 @@ export default function TransactionsPage() {
   const last = Math.min(count, first + (result?.rows.length ?? 0) - 1);
   const totalPages = result?.totalPages ?? 1;
   const showError = error || loadError;
+  const changing = !!result && loading && shownFor !== query; // not when the same rows are only being refreshed
 
   return (
     <div className="space-y-6">
@@ -133,8 +136,8 @@ export default function TransactionsPage() {
         {invalidRange && <p className="border-b border-line bg-danger-soft px-4 py-2 text-sm text-danger">The end date must be on or after the start date.</p>}
         {showError && <p role="alert" className="border-b border-line bg-danger-soft px-4 py-2 text-sm text-danger">{showError}</p>}
         <div className="relative">
-        {result && loading && <Loading label="Updating the list" className="pointer-events-none absolute inset-x-0 top-0 z-10 min-h-48" />}
-        <div className={cn('transition-opacity', result && loading && 'opacity-25 delay-[400ms]')}>
+        {changing && <div className="pointer-events-none absolute inset-0 z-10"><Loading label="Updating the list" className="sticky top-1/3 min-h-48" /></div>}
+        <div className={cn('transition-opacity', changing && 'opacity-25 delay-[400ms]')}>
         <TransactionList
           items={invalidRange ? [] : result?.rows ?? []}
           loading={!result && loading}
