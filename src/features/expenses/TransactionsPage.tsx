@@ -114,7 +114,7 @@ export default function TransactionsPage() {
 
       <div>
         <div className="grid grid-cols-2 items-center gap-3 pb-6 md:flex md:flex-wrap">
-          <div className="relative col-span-2 min-w-52 flex-1">
+          <div className="relative col-span-2 min-w-52 flex-1 md:max-2xl:basis-full">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search description or category"
               aria-label="Search expenses" className={cn(control, 'border-line pl-9')} />

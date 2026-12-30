@@ -14,6 +14,7 @@ import FollowListSheet from './FollowListSheet';
 import { UploadAssetPhoto } from './AssetPhoto';
 import { useAssetPhoto } from './useAssetPhoto';
 import GoalsTab from './GoalsTab';
+import NetWorthChart from './NetWorthChart';
 import ProfileHighlights from './ProfileHighlights';
 import { cropPhoto } from './photos';
 import { fetchPhoto, follow, getShowcase, unfollow, uploadPhoto, type Asset, type FollowListKind, type ProfilePost, type Showcase } from './profileService';
@@ -148,6 +149,7 @@ export default function ProfilePage() {
         </Card>
       ) : (
         <>
+          {self && <NetWorthChart className="mt-6" startWith="all" saveToday refreshKey={data} />}
           {self && <ProfileHighlights goals={data.goals ?? []} onOpenGoals={() => setTab('goals')} />}
           <div role="tablist" className="sticky top-16 z-10 mt-6 flex gap-1 border-b border-line bg-bg sm:top-18">
             {tabs.filter((t) => t.show).map((t) => (

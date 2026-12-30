@@ -7,6 +7,7 @@ import { Footer } from '@/shared/Footer';
 import { Button } from '@/shared/ui';
 import Assistant from '@/features/assistant/Assistant';
 import { ExpensesProvider, useExpenses } from '@/features/expenses/expenses-context';
+import { AccountTheme } from './AccountTheme';
 import { preloadPages } from './preload';
 import { useTheme } from './theme';
 import { usePageTitle } from './pageTitle';
@@ -166,6 +167,7 @@ function Frame() {
 export default function AppShell() {
   return (
     <ProfileProvider>
+      <AccountTheme />
       <ExpensesProvider>
         <UnreadProvider>
           <Frame />
