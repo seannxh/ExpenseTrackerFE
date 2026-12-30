@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
-import { Card, Skeleton } from '@/shared/ui';
+import { Card } from '@/shared/ui';
+import { Loading } from '@/shared/PageLoader';
 import { cn } from '@/shared/utils';
 import { getPrivacy, updatePrivacy, type Privacy } from './profileService';
 
@@ -36,7 +37,7 @@ export default function PrivacySection() {
           <p className="mt-0.5 text-sm text-muted">Your profile is private. Only people you follow each other with can open it, and they only see what you turn on here. Each asset has its own switch on its page.</p>
         </div>
       </div>
-      {!p ? <Skeleton className="mt-5 h-40" /> : (
+      {!p ? <Loading label="Loading your privacy settings" className="h-40" /> : (
         <ul className="mt-5 divide-y divide-line rounded-lg border border-line">
           {ROWS.map(({ key, label }) => (
             <li key={key} className="flex items-center justify-between gap-4 px-4 py-3">

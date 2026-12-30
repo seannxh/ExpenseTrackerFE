@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Tag } from 'lucide-react';
 import { formatMoney } from '@/shared/utils';
+import { Loading } from '@/shared/PageLoader';
 import { getDeals, type Deal } from '@/features/deals/dealService';
 import { DealPhoto } from '@/features/deals/DealMedia';
 import GoalArt from './GoalArt';
@@ -44,6 +45,7 @@ export default function ProfileHighlights({ goals, onOpenGoals }: { goals: Goal[
         </section>
       )}
 
+      {deals === null && <Loading label="Looking for deals" />}
       {suggested.length > 0 && (
         <section>
           <div className="mb-2 flex items-center justify-between">

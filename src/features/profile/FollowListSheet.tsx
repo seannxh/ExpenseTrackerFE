@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Sheet, Skeleton } from '@/shared/ui';
+import { Button, Sheet } from '@/shared/ui';
+import { Loading } from '@/shared/PageLoader';
 import { getApiMessage } from '@/shared/errors';
 import { UserAvatar } from '@/features/social/Avatar';
 import { getFollowList, type FollowListKind, type FollowPerson } from './profileService';
@@ -60,7 +61,7 @@ export default function FollowListSheet({ username, kind, onClose }: {
               </li>
             ))}
           </ul>
-          {loading && <div className="space-y-2 pt-2"><Skeleton className="h-12" /><Skeleton className="h-12" /></div>}
+          {loading && <Loading />}
           {!last && !loading && (
             <Button variant="secondary" className="mt-4 w-full" onClick={() => load(page + 1)}>Load more</Button>
           )}

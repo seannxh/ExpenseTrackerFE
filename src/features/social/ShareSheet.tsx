@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Send } from 'lucide-react';
 import { Button, Input, Sheet } from '@/shared/ui';
+import { Loading } from '@/shared/PageLoader';
 import { getApiMessage } from '@/shared/errors';
 import { getFriends, sendMessage, type Person } from './socialService';
 import { handle } from './usernames';
@@ -41,7 +42,7 @@ export default function ShareSheet({ postId, postTitle, open, onClose }: { postI
 
   return (
     <Sheet open={open} onClose={onClose} title="Share with a friend" description={postTitle}>
-      {friends === null ? <p className="text-sm text-muted">Loading your friends…</p>
+      {friends === null ? <Loading label="Loading your friends" />
         : friends.length === 0 ? <p className="text-sm text-muted">Add friends on the Friends page to share deals with them.</p>
         : (
           <div className="space-y-4">

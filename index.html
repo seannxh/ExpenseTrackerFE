@@ -21,7 +21,18 @@
     <title>Ledgerly</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown if the first script takes a moment (see PageLoader). React replaces it. -->
+      <div id="boot" role="status" aria-label="Loading">
+        <svg class="loader-hop" width="48" height="48" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="var(--brand)" />
+          <path d="M9.5 7h4.5v13.5h8.5V25h-13z" fill="var(--brand-fg)" />
+          <circle cx="22" cy="10.5" r="3.5" fill="var(--mark-edge)" />
+        </svg>
+        <span class="loader-mark" translate="no">Ledgerly</span>
+        <span class="loader-track"></span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

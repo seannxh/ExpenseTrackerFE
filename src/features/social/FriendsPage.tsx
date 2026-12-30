@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Ban, Check, MessageCircle, Search, UserMinus, UserPlus, X } from 'lucide-react';
-import { Button, Card, ConfirmDialog, Input, Skeleton } from '@/shared/ui';
+import { Button, Card, ConfirmDialog, Input } from '@/shared/ui';
+import { Loading } from '@/shared/PageLoader';
 import { getApiMessage } from '@/shared/errors';
 import {
   acceptFriendRequest, blockPerson, cancelFriendRequest, declineFriendRequest, getFriendRequests, getFriends,
@@ -33,6 +34,7 @@ export default function FriendsPage() {
   const [requests, setRequests] = useState<FriendRequests>({ incoming: [], outgoing: [] });
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Person[]>([]);
+  const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
 
@@ -52,10 +54,11 @@ export default function FriendsPage() {
 
   const q = normalizeUsername(query);
   useEffect(() => {
+    setSearching(q.length >= 2);
     if (q.length < 2) { setResults([]); return; }
     const c = new AbortController();
     const t = window.setTimeout(() => {
-      searchPeople(q, c.signal).then(setResults).catch(() => { /* keep the last results */ });
+      searchPeople(q, c.signal).then(setResults).catch(() => { /* keep the last results */ }).finally(() => { if (!c.signal.aborted) setSearching(false); });
     }, 250);
     return () => { window.clearTimeout(t); c.abort(); };
   }, [q]);
@@ -112,7 +115,7 @@ export default function FriendsPage() {
           left={<Search className="h-4 w-4" aria-hidden />} onChange={(e) => setQuery(e.target.value)}
           hint={q.length > 0 && q.length < 2 ? 'Type at least 2 letters.' : undefined} />
         {q.length >= 2 && (
-          results.length === 0
+          results.length === 0 && searching ? <Loading label="Looking for people" /> : results.length === 0
             ? <p className="mt-4 text-sm text-muted">No one with a username starting with {handle(q)}.</p>
             : <ul className="mt-2 divide-y divide-line">{results.map((p) => <Row key={p.username} person={p}>{actionFor(p)}</Row>)}</ul>
         )}
@@ -135,7 +138,7 @@ export default function FriendsPage() {
       <Card className="p-6">
         <h2 className="text-base font-semibold">Your friends</h2>
         {friends === null ? (
-          <div className="mt-4 space-y-3"><Skeleton className="h-10" /><Skeleton className="h-10" /></div>
+          <Loading label="Loading your friends" />
         ) : friends.length === 0 ? (
           <p className="mt-2 text-sm text-muted">No friends yet. Search for someone’s @username above.</p>
         ) : (

@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Ban, Flag, Loader2, Trash2 } from 'lucide-react';
+import { Ban, Flag, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/ui';
+import { Loading } from '@/shared/PageLoader';
 import { getApiMessage } from '@/shared/errors';
 import { addReply, deleteReply, getReplies, type Reply } from './dealService';
 import { timeAgo } from './time';
@@ -56,7 +57,7 @@ export default function Replies({ postId, canReply, onCount, onReport, onBlock, 
     }
   };
 
-  if (replies === null) return <Loader2 className="my-3 h-4 w-4 animate-spin text-muted" aria-label="Loading replies" />;
+  if (replies === null) return <Loading label="Loading replies" />;
   const top = replies.filter((r) => !r.parentId || !replies.some((p) => p.id === r.parentId));
   const answers = (id: number) => replies.filter((r) => r.parentId === id);
 

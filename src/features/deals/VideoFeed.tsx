@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Ban, Bookmark, Flag, Heart, Loader2, MessageCircle, Send, Share2, Store, X } from 'lucide-react';
+import { Ban, Bookmark, Flag, Heart, MessageCircle, Send, Share2, Store, X } from 'lucide-react';
 import ShareSheet from '@/features/social/ShareSheet';
 import { toast } from 'sonner';
 import { Sheet } from '@/shared/ui';
+import { Loading } from '@/shared/PageLoader';
 import { cn, formatMoney } from '@/shared/utils';
 import { getApiMessage } from '@/shared/errors';
 import { getDeals, saveDeal, voteDeal, type Deal, type Target } from './dealService';
@@ -68,7 +69,7 @@ export default function VideoFeed({ onClose, onReport, onBlock, reloadKey }: Pro
         <X className="h-6 w-6" />
       </button>
       {deals === null ? (
-        <div className="grid h-full place-items-center"><Loader2 className="h-8 w-8 animate-spin" aria-label="Loading videos" /></div>
+        <Loading label="Loading videos" className="wait-card h-full" />
       ) : deals.length === 0 ? (
         <div className="grid h-full place-items-center px-6 text-center">
           <div>

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { BellRing, CalendarClock } from 'lucide-react';
 import { toast } from 'sonner';
-import { Card, Skeleton } from '@/shared/ui';
+import { Card } from '@/shared/ui';
+import { Loading } from '@/shared/PageLoader';
 import { updateUser } from '@/features/auth/authService';
 import { useProfile } from '@/features/settings/profile';
 import { cn, formatDate, formatMoney } from '@/shared/utils';
@@ -56,7 +57,7 @@ export default function AlertsSection() {
       )}
 
       <h3 className="mb-2 mt-6 text-sm font-semibold">Renewing in the next month</h3>
-      {upcoming === null ? <Skeleton className="h-16" /> : upcoming.length === 0 ? (
+      {upcoming === null ? <Loading label="Looking for renewals" /> : upcoming.length === 0 ? (
         <p className="text-sm text-muted">No repeating charges found yet. Ledgerly spots one after it charges you twice, about a month apart.</p>
       ) : (
         <ul className="divide-y divide-line rounded-lg border border-line">

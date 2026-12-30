@@ -111,10 +111,6 @@ export function Card({ className, children }: { className?: string; children: Re
   return <div className={cn('rounded-lg border border-line bg-surface', className)}>{children}</div>;
 }
 
-export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('skeleton', className)} aria-hidden />;
-}
-
 /* ---------------- Overlays ---------------- */
 function useEscape(onClose: () => void, active: boolean) {
   useEffect(() => {

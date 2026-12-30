@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Award, Camera, Lock, MessageCircle, Plus, Settings, UserCheck, UserPlus } from 'lucide-react';
-import { Button, Card, Sheet, Skeleton } from '@/shared/ui';
+import { Button, Card, Sheet } from '@/shared/ui';
+import { Loading, PageLoader } from '@/shared/PageLoader';
 import { getApiMessage } from '@/shared/errors';
 import { cn, formatDate, formatMoney, formatMoneyShort } from '@/shared/utils';
 import { getMyProfile } from '@/features/social/socialService';
@@ -71,7 +72,8 @@ export default function ProfilePage() {
   );
 
   if (failed) return <Card className="mx-auto max-w-3xl p-6 text-sm text-muted">We couldn’t find that profile.</Card>;
-  if (!data) return <div className="mx-auto max-w-3xl space-y-4"><Skeleton className="h-56 rounded-3xl" /><Skeleton className="h-32" />{own && mine.worth && <NetWorthSection mine={mine} onAdd={() => setAdding(true)} />}{addSheet}</div>;
+  if (!data && !(own && mine.worth)) return <PageLoader />;
+  if (!data) return <div className="mx-auto max-w-3xl"><Loading label="Loading your profile" className="h-56" /><NetWorthSection mine={mine} onAdd={() => setAdding(true)} />{addSheet}</div>;
 
   const self = data.followStatus === 'SELF';
   const iFollow = data.followStatus === 'MUTUAL' || data.followStatus === 'YOU_FOLLOW';

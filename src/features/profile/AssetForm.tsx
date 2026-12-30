@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Button, DateInput, Input, Select } from '@/shared/ui';
+import { Loading } from '@/shared/PageLoader';
 import { getApiMessage, getFieldErrors } from '@/shared/errors';
 import { cn, formatMoney } from '@/shared/utils';
 import { ASSET_TYPES, WALLET_CHAINS, assetType, canHaveLoan, isDebtType, payoffText, splitAddress } from './assets';
@@ -34,10 +35,12 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
   const [coin, setCoin] = useState<Pick<Coin, 'id' | 'symbol' | 'name'> | null>(asset?.coinId ? { id: asset.coinId, symbol: asset.coinSymbol ?? '', name: asset.name } : null);
   const [coinQuery, setCoinQuery] = useState('');
   const [coins, setCoins] = useState<Coin[]>([]);
+  const [searching, setSearching] = useState(false);
   useEffect(() => {
+    setSearching(coinQuery.trim().length >= 2);
     if (coinQuery.trim().length < 2) { setCoins([]); return; }
     const c = new AbortController();
-    const t = setTimeout(() => searchCoins(coinQuery.trim(), c.signal).then(setCoins).catch(() => setCoins([])), 300);
+    const t = setTimeout(() => searchCoins(coinQuery.trim(), c.signal).then(setCoins).catch(() => setCoins([])).finally(() => { if (!c.signal.aborted) setSearching(false); }), 300);
     return () => { clearTimeout(t); c.abort(); };
   }, [coinQuery]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -128,6 +131,7 @@ export default function AssetForm({ asset, onSaved }: { asset?: Asset; onSaved: 
           ) : (
             <>
               <Input label="Coin" placeholder="Search, like ETH or Solana" value={coinQuery} onChange={(e) => setCoinQuery(e.target.value)} error={errors.coinId} />
+              {searching && coins.length === 0 && <Loading label="Looking for coins" />}
               {coins.length > 0 && (
                 <ul className="mt-1 max-h-56 overflow-y-auto rounded-lg border border-line">
                   {coins.map((c) => (

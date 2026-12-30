@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, FileUp, Search } from 'lucide-react';
 import { Button } from '@/shared/ui';
+import { Loading } from '@/shared/PageLoader';
+import { during } from '@/shared/waiting';
 import { control, DateField, SelectMenu } from '@/shared/pickers';
 import TransactionList from './TransactionList';
 import { useExpenses } from './expenses-context';
@@ -40,6 +42,7 @@ export default function TransactionsPage() {
   const [to, setTo] = useState('');
   const [page, setPage] = useState(0);
   const [result, setResult] = useState<Page | null>(null);
+  const [shownFor, setShownFor] = useState<TransactionsQuery | null>(null); // the filters the rows on screen belong to
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const search = useSettled(q);
@@ -58,6 +61,7 @@ export default function TransactionsPage() {
     fetchTransactions(query, c.signal)
       .then((r) => {
         setResult(r);
+        setShownFor(query);
         if (r.page !== query.page) setPage(r.page); // e.g. the last row of the last page was deleted
       })
       .catch((err) => {
@@ -82,7 +86,7 @@ export default function TransactionsPage() {
       return;
     }
     try {
-      await downloadTransactionsCsv(query);
+      await during('Preparing your CSV', () => downloadTransactionsCsv(query));
     } catch (err) {
       toast.error(getApiMessage(err, 'Couldn’t export your transactions. Please try again.'));
     }
@@ -93,6 +97,7 @@ export default function TransactionsPage() {
   const last = Math.min(count, first + (result?.rows.length ?? 0) - 1);
   const totalPages = result?.totalPages ?? 1;
   const showError = error || loadError;
+  const changing = !!result && loading && shownFor !== query; // not when the same rows are only being refreshed
 
   return (
     <div className="space-y-6">
@@ -130,12 +135,17 @@ export default function TransactionsPage() {
         </div>
         {invalidRange && <p className="border-b border-line bg-danger-soft px-4 py-2 text-sm text-danger">The end date must be on or after the start date.</p>}
         {showError && <p role="alert" className="border-b border-line bg-danger-soft px-4 py-2 text-sm text-danger">{showError}</p>}
+        <div className="relative">
+        {changing && <div className="pointer-events-none absolute inset-0 z-10"><Loading label="Updating the list" className="sticky top-1/3 min-h-48" /></div>}
+        <div className={cn('transition-opacity', changing && 'opacity-25 delay-[400ms]')}>
         <TransactionList
           items={invalidRange ? [] : result?.rows ?? []}
           loading={!result && loading}
           byDay={sort === 'newest' || sort === 'oldest'}
           emptyHint={q || category !== 'all' || from || to ? 'Nothing matches those filters. Try widening them.' : undefined}
         />
+        </div>
+        </div>
         {count > 0 && (
           <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm text-muted">
             <span aria-live="polite">Showing {first}–{last} of {count}</span>

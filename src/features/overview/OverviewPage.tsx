@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Skeleton } from '@/shared/ui';
+import { Button } from '@/shared/ui';
+import { PageLoader } from '@/shared/PageLoader';
 import { CategoryBars, FamilyBar, MonthStrip, PaceChart } from './Charts';
 import Budgets from '@/features/budgets/Budgets';
 import TransactionList from '@/features/expenses/TransactionList';
@@ -64,6 +65,8 @@ export default function OverviewPage() {
   const isNow = month === thisMonth;
   const daysLeft = daysIn(month) - lastCountedDay(month) + 1; // counting today
 
+  if (loading) return <PageLoader />;
+
   const showCategory = (cat: string) =>
     setMarks({ label: `${cat} in ${name}`, ids: inMonth(expenses, month, lastCountedDay(month)).filter((e) => e.category === cat).flatMap((e) => (e.id === undefined ? [] : [e.id])) });
 
@@ -81,50 +84,46 @@ export default function OverviewPage() {
       )}
 
       <section aria-labelledby="headline" className="hero hero-bleed -mt-10 pb-10 pt-10">
-        {loading ? <Skeleton className="h-32 w-full max-w-lg" /> : (
-          <>
-            <h1 id="headline" className="tracking-tight">
-              <span className={`block text-[clamp(3rem,9vw,5.25rem)] font-extrabold leading-none tracking-[-0.045em] tabular-nums ${takeHome > 0 && left < 0 ? 'text-danger' : ''}`}>
-                {formatMoney(takeHome > 0 ? Math.abs(left) : d.spent)}
-              </span>
-              <span className="mt-3 block text-2xl font-semibold">
-                {takeHome <= 0 ? `spent in ${name}` : left < 0 ? `over your take-home in ${name}` : isNow ? `still yours to spend in ${name}` : `left over at the end of ${name}`}
-              </span>
-            </h1>
-            <p className="mt-4 max-w-2xl text-pretty text-[17px] leading-relaxed text-muted">
-              {takeHome > 0 ? <>You’ve spent {formatMoney(d.spent)} of your <TakeHome /></> : <><TakeHome /> to see how much you have left to spend</>}
-              {d.before > 0 && takeHome > 0 && (Math.abs(diff) < 1
-                ? <>, the same as {isNow ? `at this point in ${prevName}` : `in ${prevName}`}</>
-                : <>, which is {formatMoneyShort(Math.abs(diff))} {diff > 0 ? 'more' : 'less'} than {isNow ? `at this point in ${prevName}` : `in ${prevName}`}</>)}.
-              {isNow && takeHome > 0 && left > 0 && daysLeft > 1 && <> Spread over the {daysLeft} days left, that’s about {formatMoneyShort(left / daysLeft)} a day.</>}
-            </p>
-          </>
-        )}
-        <div className="mt-8">{loading ? <Skeleton className="h-64" /> : <PaceChart data={d.pace} month={month} takeHome={takeHome} />}</div>
+        <h1 id="headline" className="tracking-tight">
+          <span className={`block text-[clamp(3rem,9vw,5.25rem)] font-extrabold leading-none tracking-[-0.045em] tabular-nums ${takeHome > 0 && left < 0 ? 'text-danger' : ''}`}>
+            {formatMoney(takeHome > 0 ? Math.abs(left) : d.spent)}
+          </span>
+          <span className="mt-3 block text-2xl font-semibold">
+            {takeHome <= 0 ? `spent in ${name}` : left < 0 ? `over your take-home in ${name}` : isNow ? `still yours to spend in ${name}` : `left over at the end of ${name}`}
+          </span>
+        </h1>
+        <p className="mt-4 max-w-2xl text-pretty text-[17px] leading-relaxed text-muted">
+          {takeHome > 0 ? <>You’ve spent {formatMoney(d.spent)} of your <TakeHome /></> : <><TakeHome /> to see how much you have left to spend</>}
+          {d.before > 0 && takeHome > 0 && (Math.abs(diff) < 1
+            ? <>, the same as {isNow ? `at this point in ${prevName}` : `in ${prevName}`}</>
+            : <>, which is {formatMoneyShort(Math.abs(diff))} {diff > 0 ? 'more' : 'less'} than {isNow ? `at this point in ${prevName}` : `in ${prevName}`}</>)}.
+          {isNow && takeHome > 0 && left > 0 && daysLeft > 1 && <> Spread over the {daysLeft} days left, that’s about {formatMoneyShort(left / daysLeft)} a day.</>}
+        </p>
+        <div className="mt-8"><PaceChart data={d.pace} month={month} takeHome={takeHome} /></div>
       </section>
 
-      {!loading && <MonthNet name={name} now={d.net} before={d.netBefore} prevName={prevName} isNow={isNow} />}
+      <MonthNet name={name} now={d.net} before={d.netBefore} prevName={prevName} isNow={isNow} />
 
       <section aria-labelledby="where" className="space-y-8">
         <div>
           <h2 id="where" className="text-2xl font-bold tracking-tight">Where your money went</h2>
-          {!loading && d.families.length > 0 && <div className="mt-5"><FamilyBar data={d.families} /></div>}
+          {d.families.length > 0 && <div className="mt-5"><FamilyBar data={d.families} /></div>}
         </div>
         <div className="grid gap-x-14 gap-y-12 md:grid-cols-[1.25fr_1fr]">
           <div>
             <h3 className="text-lg font-bold">Top categories</h3>
             <p className="mb-4 mt-1 text-pretty text-[15px] text-muted">The small line shows where each one stood {isNow ? `at this point in ${prevName}` : `in ${prevName}`}. Pick a category to see what’s in it.</p>
-            {loading ? <Skeleton className="h-64" /> : d.cats.length ? <CategoryBars data={d.cats.slice(0, 7)} before={d.catsBefore} onSelect={showCategory} /> : <p className="text-muted">You haven’t recorded any spending in {name} yet.</p>}
+            {d.cats.length ? <CategoryBars data={d.cats.slice(0, 7)} before={d.catsBefore} onSelect={showCategory} /> : <p className="text-muted">You haven’t recorded any spending in {name} yet.</p>}
           </div>
           <div>
             <h3 className="text-lg font-bold">The last six months</h3>
             <p className="mb-4 mt-1 text-[15px] text-muted">Pick a month to look back at it.</p>
-            {loading ? <Skeleton className="h-32" /> : <MonthStrip months={d.months} selected={month} onSelect={(m) => { setMonth(m); setMarks(null); }} />}
+            <MonthStrip months={d.months} selected={month} onSelect={(m) => { setMonth(m); setMarks(null); }} />
           </div>
         </div>
       </section>
 
-      {!loading && <Budgets spent={new Map(d.cats.map((c) => [c.name, c.value]))} />}
+      <Budgets spent={new Map(d.cats.map((c) => [c.name, c.value]))} />
 
       <section ref={ledger} aria-labelledby="ledger" className="scroll-mt-24">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3" aria-live="polite">
@@ -143,7 +142,7 @@ export default function OverviewPage() {
             </>
           )}
         </div>
-        <TransactionList items={marks ? markedRows : d.recent} loading={loading} evidence={marks?.evidence} />
+        <TransactionList items={marks ? markedRows : d.recent} evidence={marks?.evidence} />
       </section>
     </div>
   );

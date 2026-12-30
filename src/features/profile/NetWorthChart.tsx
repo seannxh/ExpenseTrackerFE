@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts';
-import { Skeleton } from '@/shared/ui';
+import { Loading } from '@/shared/PageLoader';
 import { cn, formatDate, formatMoney, formatMoneyShort, parseDate, toISODate } from '@/shared/utils';
 import { useProfile } from '@/features/settings/profile';
 import { changeOverMonth, changeSinceStart, lineFrom, rangeStart, type DrawnPoint } from './netWorthHistory';
@@ -101,7 +101,7 @@ export default function NetWorthChart({ refreshKey, className }: { refreshKey: n
 
       <div className="mt-4">
         {failed ? <p className="text-sm text-muted">We couldn’t load the chart right now.</p>
-          : points === null ? <Skeleton className="h-48" />
+          : points === null ? <Loading label="Loading the chart" className="h-48" />
           : points.length < 2 ? (
             <div className="rounded-lg bg-surface-2 px-4 py-6 text-center">
               <p className="font-semibold">{!first || first.day >= today ? 'Tracking starts today' : `Tracking started ${formatDate(first.day)}`}{first && `, at ${formatMoney(first.net)}`}</p>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Landmark, Plus, RefreshCw } from 'lucide-react';
-import { Button, Card, Skeleton } from '@/shared/ui';
+import { Button, Card } from '@/shared/ui';
+import { Loading } from '@/shared/PageLoader';
 import { formatMoney } from '@/shared/utils';
 import AssetBubble from './AssetBubble';
 import EstimateNote from './EstimateNote';
@@ -13,7 +14,7 @@ import type { MyNetWorth } from './useNetWorth';
 export default function NetWorthSection({ mine, onAdd }: { mine: MyNetWorth; onAdd: () => void }) {
   const { worth, savedAt, failed } = mine;
   const crypto = worth?.assets.filter((a) => a.type === 'CRYPTO') ?? [];
-  if (!worth && !failed) return <Skeleton className="mt-6 h-96" />;
+  if (!worth && !failed) return <Loading label="Loading your net worth" className="mt-6 h-64" />;
   return (
     <div className="mt-6 space-y-6">
       {worth && (
