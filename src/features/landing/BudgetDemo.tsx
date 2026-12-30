@@ -23,7 +23,7 @@ export default function BudgetDemo() {
         <div className="h-4 overflow-hidden rounded-full bg-bg">
           <div className="h-full rounded-full transition-[width,background-color] duration-300" style={{ width: `${Math.min(100, (spent / LIMIT) * 100)}%`, background: over ? 'var(--danger)' : familyColor(categoryMeta(CATEGORY).family) }} />
         </div>
-        <span className="absolute -inset-y-1 left-[80%] w-[3px] bg-fg" aria-hidden />
+        <span className="absolute -top-1 left-[80%] h-6 w-[3px] bg-fg" aria-hidden />
         <p className="mt-2 pl-[80%] text-sm text-muted" aria-hidden><span className="-ml-3">80%</span></p>
       </div>
 

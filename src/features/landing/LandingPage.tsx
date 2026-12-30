@@ -89,7 +89,7 @@ export default function LandingPage() {
             <source media="(max-width: 767px)" srcSet={deskNarrow} />
             <img src={deskWide} alt="" fetchPriority="high" className="anim-settle absolute inset-y-0 right-0 -z-10 h-full w-full object-cover object-top md:w-4/5 md:object-left-top" />
           </picture>
-          <div aria-hidden className="absolute inset-0 -z-10 bg-[#1d110a]/70 md:bg-transparent md:bg-linear-to-r md:from-[#1d110a] md:from-20% md:via-[#1d110a]/60 md:via-50% md:to-transparent" />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-[#1d110a]/80 md:bg-transparent md:bg-linear-to-r md:from-[#1d110a] md:from-20% md:via-[#1d110a]/60 md:via-50% md:to-transparent" />
           <div className={cn(WRAP, 'pb-56 pt-16 sm:pt-24 md:pb-80 lg:pt-28')}>
             <h1 className="max-w-3xl text-[clamp(2.75rem,7vw,5.25rem)] font-extrabold leading-[1.02] tracking-[-0.035em]"><FallingWords text="Know what’s still yours to spend" /></h1>
             <p className="mt-6 max-w-xl text-pretty text-lg leading-relaxed text-[#ecd3bd] sm:text-xl">
@@ -167,7 +167,7 @@ export default function LandingPage() {
           </div>
         </section>
       </main>
-      <Footer className="border-t-0" />
+      <Footer className="border-t-0" width="max-w-[1240px]" />
     </div>
   );
 }
