@@ -20,11 +20,11 @@ export default function ShareDemo() {
         </div>
         <div className="mt-5 flex flex-wrap gap-2">
           <Button variant="secondary" aria-pressed={voted} onClick={() => setVoted(!voted)}><ArrowBigUp className={cn('h-5 w-5', voted && 'fill-current text-brand')} aria-hidden /> {voted ? 'Voted up' : 'Vote up'}</Button>
-          <Button onClick={() => setSent(!sent)}><Send className="h-4 w-4" aria-hidden /> {sent ? 'Take it back' : 'Send to a friend'}</Button>
+          <Button onClick={() => setSent(!sent)}><Send className="h-4 w-4" aria-hidden /> {sent ? 'Start over' : 'Send to a friend'}</Button>
         </div>
       </div>
       <p className="mt-5 text-sm text-muted">A sample post and chat.</p>
-      <div className="mt-3 min-h-52 space-y-3" role="log" aria-label="Sample chat">
+      <div className="mt-3 min-h-64 space-y-3" role="log" aria-label="Sample chat">
         <p className="flex items-center gap-2 text-sm text-muted"><UserAvatar username="maya" className="h-7 w-7 text-xs" /> @maya_saves</p>
         <p className="w-fit max-w-[80%] rounded-lg bg-bg px-4 py-2.5">Have you found decent coffee for less?</p>
         {sent && (

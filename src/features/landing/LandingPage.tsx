@@ -64,7 +64,7 @@ function HalfFeature({ title, demo, children }: { title: string; demo: ReactNode
     <Reveal className="flex flex-col">
       <h3 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{title}</h3>
       <p className="mb-6 mt-3 max-w-md text-lg leading-relaxed text-muted">{children}</p>
-      <div className="mt-auto">{demo}</div>
+      <div className="flex-1 *:h-full">{demo}</div>
     </Reveal>
   );
 }
