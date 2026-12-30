@@ -72,16 +72,16 @@ function Frame() {
     <div className="flex min-h-full flex-col overflow-x-clip xl:pr-[400px]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-bg focus:p-3">Skip to content</a>
       <header className="sign-nav sticky top-0 z-20 border-b border-line bg-bg">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-x-6 px-4 sm:h-18 sm:px-8 2xl:gap-x-10">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-x-6 px-4 sm:h-18 sm:px-8 xl:max-2xl:gap-x-4">
           <Logo />
-          <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:max-2xl:gap-4 2xl:gap-9">
+          <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:max-2xl:gap-3 2xl:gap-5 min-[1700px]:gap-8">
             {PRIMARY.map(({ to, label }) => (
-              <NavLink key={to} to={to} className={({ isActive }) => cn('flex h-18 shrink-0 items-center whitespace-nowrap border-b-[3px] text-[17px]', isActive ? 'border-brand text-brand' : 'border-transparent text-fg hover:text-brand')}>
+              <NavLink key={to} to={to} className={({ isActive }) => cn('flex h-18 shrink-0 items-center whitespace-nowrap border-b-[3px] text-[17px] xl:max-2xl:text-base', isActive ? 'border-brand text-brand' : 'border-transparent text-fg hover:text-brand')}>
                 <span className="sign-word">{label}</span>{badge(to)}
               </NavLink>
             ))}
             <div ref={moreRef} className="relative">
-              <button type="button" aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)} className={cn('flex h-18 items-center gap-1 border-b-[3px] text-[17px] cursor-pointer', moreActive ? 'border-brand text-brand' : 'border-transparent text-fg hover:text-brand')}>
+              <button type="button" aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)} className={cn('flex h-18 items-center gap-1 border-b-[3px] text-[17px] xl:max-2xl:text-base cursor-pointer', moreActive ? 'border-brand text-brand' : 'border-transparent text-fg hover:text-brand')}>
                 <span className="sign-word">More</span> <ChevronDown className={cn('h-4 w-4 transition-transform', moreOpen && 'rotate-180')} aria-hidden />
               </button>
               {moreOpen && (
