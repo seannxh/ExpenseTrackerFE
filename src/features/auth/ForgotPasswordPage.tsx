@@ -42,7 +42,7 @@ export default function ForgotPasswordPage() {
           <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-success-soft text-success"><MailCheck className="h-5 w-5" /></span>
           <p className="mt-4 font-medium">Check your inbox</p>
           <p className="mt-1.5 text-sm text-muted">
-            If an account exists for <span className="font-medium text-fg">{email}</span>, a reset link is on its way. It expires in 30 minutes.
+            If an account exists for <span className="font-medium text-fg">{email}</span>, a reset link is on its way. It works once and expires in 30 minutes. If you don’t see it, check your spam folder.
           </p>
           <Button variant="secondary" className="mt-5" onClick={() => setSent(false)}>Use a different email</Button>
         </div>
