@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Lock } from 'lucide-react';
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts';
+import { Area, AreaChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts';
 import { Card, Skeleton } from '@/shared/ui';
 import { cn, formatDate, formatMoney, formatMoneyShort, parseDate, toISODate } from '@/shared/utils';
 import { useProfile } from '@/features/settings/profile';
@@ -15,7 +15,7 @@ const RANGES: { id: HistoryRange; label: string }[] = [
 const tick = { fill: 'var(--muted)', fontSize: 12 };
 const time = (iso: string) => parseDate(iso).getTime();
 const shortDay = (t: number, withYear: boolean) =>
-  new Date(t).toLocaleDateString('en-US', withYear ? { month: 'short', year: '2-digit' } : { month: 'short', day: 'numeric' });
+  new Date(t).toLocaleDateString('en-US', withYear ? { month: 'short', year: 'numeric' } : { month: 'short', day: 'numeric' });
 
 function Change({ label, amount, missing }: { label: string; amount: number | null; missing: string }) {
   return (
@@ -58,6 +58,8 @@ export default function NetWorthChart({ refreshKey, startWith = 'month', saveTod
   const start = range === 'all' && joinedEarlier ? time(joined) : shown[0]?.t ?? 0;
   const end = shown[shown.length - 1]?.t ?? 0;
   const ticks = [0, 1, 2, 3].map((i) => start + ((end - start) * i) / 3);
+  // Wide enough to hold its label, so a short wait before tracking is just left blank.
+  const untracked = range === 'all' && joinedEarlier && time(first.day) - start > (end - start) * 0.35 ? time(first.day) : null;
   const longSpan = end - start > 300 * 86_400_000;
 
   const Tip = ({ active, payload }: TooltipProps<number, string>) => {
@@ -120,8 +122,9 @@ export default function NetWorthChart({ refreshKey, startWith = 'month', saveTod
                       </defs>
                       <XAxis dataKey="t" type="number" domain={[start, end]} ticks={ticks} tick={tick} tickLine={false} axisLine={{ stroke: 'var(--line)' }} tickFormatter={(t: number) => shortDay(t, longSpan)} minTickGap={16} />
                       <YAxis tick={tick} tickLine={false} axisLine={false} width={60} tickFormatter={(v: number) => formatMoneyShort(v)} domain={['auto', 'auto']} />
+                      {untracked && <ReferenceArea x1={start} x2={untracked} fill="var(--surface-2)" fillOpacity={0.6} label={{ value: 'Not tracked yet', fill: 'var(--muted)', fontSize: 13 }} />}
                       <Tooltip content={<Tip />} />
-                      <Area type="monotone" dataKey="net" stroke="var(--brand)" strokeWidth={2} fill="url(#nw-fill)" isAnimationActive={false} />
+                      <Area type="monotone" dataKey="net" stroke="var(--brand)" strokeWidth={2} fill="url(#nw-fill)" isAnimationActive={false} dot={shown.length < 15 ? { r: 3, fill: 'var(--brand)' } : false} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
