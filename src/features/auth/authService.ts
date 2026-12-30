@@ -1,7 +1,8 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { installGetCache } from '@/shared/getCache';
-import { clearSession, markSignedIn } from './session';
+import { clearSession, isSignedIn, markSignedIn } from './session';
 import { isDemo } from '@/demo/flag';
+import { during, setWaking, waitTitle } from '@/shared/waiting';
 
 /**
  * How sign-in works: the backend keeps a random session ID and refresh ID in HttpOnly cookies that page scripts
@@ -36,11 +37,41 @@ export type UpdateUserData = { name?: string; email?: string; password?: string;
 const READ_ONLY = ['get', 'head', 'options'];
 const hasCsrfCookie = () => document.cookie.split('; ').some((c) => c.startsWith('XSRF-TOKEN='));
 
+/** -------- Waking the server --------
+ * It sleeps after about 15 quiet minutes and takes a minute or two to start. A change sent to a sleeping server can
+ * time out halfway, so wake it with a harmless read first, and send the change once. */
+const NAP_MS = 10 * 60_000;
+const WAKE_FOR_MS = 150_000;
+const WAKE_AGAIN_MS = 4000;
+let answeredAt = 0;
+const mayBeAsleep = () => !isDemo && Date.now() - answeredAt > NAP_MS;
+
+/** Resolves once the server answers. Only a gateway saying "not up yet" is asked again; any other failure is passed on. */
+export const wakeServer = async () => {
+  if (!mayBeAsleep()) return;
+  const giveUpAt = Date.now() + WAKE_FOR_MS;
+  setWaking(true);
+  try {
+    for (;;) {
+      try {
+        await API.get('/auth/csrf');
+        return;
+      } catch (err) {
+        if (![502, 503, 504].includes((err as AxiosError).response?.status ?? 0) || Date.now() > giveUpAt) throw err;
+        await new Promise((r) => setTimeout(r, WAKE_AGAIN_MS));
+      }
+    }
+  } finally {
+    setWaking(false);
+  }
+};
+
 /** Before the first change request, ask the backend for a CSRF cookie so axios has something to copy. */
 API.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   const changesData = !READ_ONLY.includes((config.method ?? 'get').toLowerCase());
-  if (changesData && !isDemo && !hasCsrfCookie()) {
-    await API.get('/auth/csrf');
+  if (changesData && !isDemo) {
+    await wakeServer();
+    if (!hasCsrfCookie()) await API.get('/auth/csrf');
   }
   return config;
 });
@@ -55,8 +86,9 @@ let refreshing: Promise<unknown> | null = null;
 const refreshSession = () => (refreshing ??= API.post('/auth/refresh').finally(() => { refreshing = null; }));
 
 API.interceptors.response.use(
-  (r) => r,
+  (r) => { answeredAt = Date.now(); return r; },
   async (err: AxiosError) => {
+    if (err.response && err.response.status < 500) answeredAt = Date.now();
     const original = err.config as RetryConfig | undefined;
     // Credential/recovery calls report their own 401s; only refresh-and-retry for everything else.
     const isAuthCall = /\/auth\/(login|signup|refresh|oauth\/exchange|forgot-password|reset-password)/.test(String(original?.url ?? ''));
@@ -84,10 +116,20 @@ API.interceptors.response.use(
   },
 );
 
+/** Every change shows the loading screen if it takes a while, from here so that no button can be forgotten. */
+for (const method of ['post', 'put', 'patch', 'delete'] as const) {
+  const send = API[method] as (url: string, ...rest: unknown[]) => Promise<unknown>;
+  API[method] = ((url: string, ...rest: unknown[]) => {
+    const title = waitTitle(method, url);
+    return title ? during(title, () => send(url, ...rest)) : send(url, ...rest);
+  }) as never;
+}
+
 /** The session is gone for good (expired, signed out elsewhere, or a password change): go to the login page. */
 const signedOut = () => {
+  const wasSignedIn = isSignedIn(); // a late answer after pressing Sign out shouldn't pull them off the front page
   clearSession();
-  if (!isDemo && !/^\/(login|signup|forgot-password|reset-password|oauth2)/.test(window.location.pathname)) {
+  if (wasSignedIn && !isDemo && !/^\/(login|signup|forgot-password|reset-password|oauth2)/.test(window.location.pathname)) {
     window.location.assign('/login');
   }
 };
@@ -147,12 +189,13 @@ export const resetPassword = async (token: string, newPassword: string) =>
 export const changePassword = async (currentPassword: string, newPassword: string) =>
   (await API.post<{ message: string }>('/auth/change-password', { currentPassword, newPassword })).data;
 
-/** Revokes the session server-side and deletes the cookies (best effort: local sign-out must never be blocked by this). */
+/** Revokes the session server-side and deletes the cookies. Answers whether the server confirmed it. */
 export const logoutRemote = async (allDevices = false) => {
   try {
     await API.post('/auth/logout', { allDevices });
+    return true;
   } catch {
-    /* ignore: the local session is cleared regardless */
+    return false;
   }
 };
 

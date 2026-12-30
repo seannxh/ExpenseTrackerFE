@@ -72,6 +72,17 @@ function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) {
     }
   };
 
+  const remove = async () => {
+    if (!goal) return;
+    try {
+      await deleteGoal(goal.id);
+      toast.success('Goal removed');
+      onDone();
+    } catch (err) {
+      toast.error(getApiMessage(err, 'Couldn’t remove the goal.'));
+    }
+  };
+
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <Input label="What are you saving for?" placeholder="Trip to Korea" value={title} onChange={(e) => setTitle(e.target.value)} error={errors.title} />
@@ -93,7 +104,7 @@ function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) {
       <Input label="Or a photo link" placeholder="https://…" value={link} onChange={(e) => setLink(e.target.value)} error={errors.imageUrl} />
       <Button type="submit" loading={busy} className="w-full">{goal ? 'Save goal' : 'Add goal'}</Button>
       {goal && (
-        <Button type="button" variant="ghost" className="w-full text-danger" onClick={async () => { await deleteGoal(goal.id); toast.success('Goal removed'); onDone(); }}>Remove goal</Button>
+        <Button type="button" variant="ghost" className="w-full text-danger" onClick={remove}>Remove goal</Button>
       )}
     </form>
   );

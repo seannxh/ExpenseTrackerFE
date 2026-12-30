@@ -29,13 +29,14 @@ const TermsPage = lazy(() => import('@/features/legal/TermsPage'));
 const AboutPage = lazy(() => import('@/features/legal/AboutPage'));
 const NotFoundPage = lazy(() => import('@/features/legal/NotFoundPage'));
 
-export default function App() {
-  const signedIn = isSignedIn();
+/** Checks who is signed in each time it shows, so signing out lands on the front page and signing in never does. */
+const Front = () => (isSignedIn() ? <Navigate to="/dashboard" replace /> : <LandingPage />);
 
+export default function App() {
   return (
     <Suspense fallback={<PageLoader fullScreen />}>
     <Routes>
-      <Route path="/" element={signedIn ? <Navigate to="/dashboard" replace /> : <LandingPage />} />
+      <Route path="/" element={<Front />} />
       <Route path="/login" element={isDemo ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
       <Route path="/signup" element={isDemo ? <Navigate to="/dashboard" replace /> : <SignupPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />

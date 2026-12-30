@@ -1,5 +1,29 @@
+import type { MouseEvent } from 'react';
+import { toast } from 'sonner';
+import { getApiMessage } from '@/shared/errors';
+import { startWait } from '@/shared/waiting';
+import { wakeServer } from './authService';
 import { backendOrigin } from './session';
 import { isDemo } from '@/demo/flag';
+
+/** Google's page can take a moment to open. If it never does, give the sign-in page back. */
+const GIVE_UP_MS = 30_000;
+
+const goToGoogle = async (e: MouseEvent<HTMLAnchorElement>) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // opening it in a new tab works as usual
+  e.preventDefault();
+  const { href } = e.currentTarget;
+  const end = startWait('Taking you to Google');
+  try {
+    await wakeServer();
+    window.location.assign(href);
+    setTimeout(end, GIVE_UP_MS);
+    window.addEventListener('pageshow', end, { once: true }); // Back from Google can restore this page as it was
+  } catch (err) {
+    end();
+    toast.error(getApiMessage(err, 'We couldn’t reach Google sign-in. Please try again.'));
+  }
+};
 
 /** Starts the backend's Google OAuth flow; the backend redirects back to /oauth2/success with tokens. */
 export default function GoogleButton({ label }: { label: string }) {
@@ -7,6 +31,7 @@ export default function GoogleButton({ label }: { label: string }) {
   return (
     <a
       href={`${backendOrigin()}/oauth2/authorization/google`}
+      onClick={goToGoogle}
       className="inline-flex h-11 w-full items-center justify-center gap-3 rounded-md border border-line bg-surface text-sm font-medium transition-colors hover:bg-surface-2"
     >
       <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden>
