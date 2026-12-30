@@ -147,6 +147,12 @@ button, a { touch-action: manipulation; }
 @keyframes coin-drop { 0% { transform: translateY(-10px); opacity: 0 } 15% { opacity: 1 } 60%, 100% { transform: translateY(80px); opacity: 0 } }
 .coin-drop { animation: coin-drop 3.2s ease-in 1s infinite; }
 
+/* Navbar words: chunky letters like a painted shop sign, only here. Each word gives a little hop when you point at it. */
+.sign-nav { font-family: "Lilita One", "Libre Franklin", ui-sans-serif, system-ui, sans-serif; font-weight: 700; font-synthesis: none; letter-spacing: .015em; }
+.sign-nav .logo { font-family: var(--font-sans); letter-spacing: normal; }
+.sign-word { display: inline-block; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+:is(a, button):hover > .sign-word { transform: translateY(-2px) rotate(-3deg); }
+
 /* Logo: the tile tips a little when you point at it. The loader makes it hop. */
 .logo-mark { transition: transform .2s cubic-bezier(.2,.8,.2,1); }
 .logo:hover .logo-mark, a:focus-visible .logo-mark { transform: rotate(-8deg) scale(1.06); }
