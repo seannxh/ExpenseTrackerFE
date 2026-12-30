@@ -8,8 +8,13 @@ const SHOW_AFTER_MS = 400;
 /** A page's code and its numbers load one after the other: the second loader carries on where the first one stopped. */
 const CARRY_ON_MS = 200;
 
-const boot = typeof document === 'undefined' ? null : document.getElementById('boot'); // index.html draws the first one
-let showingUntil = boot && getComputedStyle(boot).opacity !== '0' ? Date.now() + 1000 : 0;
+let showingUntil = 0;
+
+/** The first loader is drawn by index.html, and is still there while React works out its first screen. */
+const bootShowing = () => {
+  const boot = document.getElementById('boot');
+  return boot !== null && getComputedStyle(boot).opacity !== '0';
+};
 
 /** True once a wait is long enough to notice. False while the coin jar screen is up, so there is only ever one. */
 function useNoticeable(startNow = false) {
@@ -24,10 +29,11 @@ function useNoticeable(startNow = false) {
 
 /**
  * Ledgerly's loader for a whole page, shown while its code or its first numbers are on the way: the mark, the
- * wordmark and a thin wood bar. It holds the page's height from the start. index.html has a copy for the moment before any script is here.
+ * wordmark and a thin wood bar. It holds the page's height from the start. index.html has a copy for the moment
+ * before any script is here.
  */
 export function PageLoader({ fullScreen = false }: { fullScreen?: boolean }) {
-  const [carryOn] = useState(() => Date.now() < showingUntil);
+  const [carryOn] = useState(() => Date.now() < showingUntil || bootShowing());
   const visible = useNoticeable(carryOn);
 
   useEffect(() => {
