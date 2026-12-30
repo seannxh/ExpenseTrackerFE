@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { DollarSign } from 'lucide-react';
+import { DollarSign, LogOut, Moon, Sun } from 'lucide-react';
 import { Button, Card, ConfirmDialog, Input, PasswordInput } from '@/shared/ui';
 import PasswordRules, { isStrongPassword } from '@/features/auth/PasswordRules';
 import { useExpenses } from '@/features/expenses/expenses-context';
@@ -12,6 +12,8 @@ import PrivacySection from '@/features/profile/PrivacySection';
 import { useProfile } from './profile';
 import { getApiMessage, getFieldErrors } from '@/shared/errors';
 import { changePassword, deleteUser, logoutRemote, signout, updateUser } from '@/features/auth/authService';
+import { useSignOut } from '@/features/auth/useSignOut';
+import { useTheme } from '@/app/theme';
 import { storage } from '@/shared/storage';
 import { formatMoney, initials } from '@/shared/utils';
 
@@ -95,6 +97,16 @@ function TakeHomeSection() {
   );
 }
 
+function AppearanceSection() {
+  const { theme, toggle } = useTheme();
+  const dark = theme === 'dark';
+  return (
+    <Section title="Appearance" description="Light or dark, on every device where you sign in.">
+      <Button variant="secondary" onClick={toggle}>{dark ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />} {dark ? 'Switch to light mode' : 'Switch to dark mode'}</Button>
+    </Section>
+  );
+}
+
 function PasswordSection() {
   const { profile } = useProfile();
   const navigate = useNavigate();
@@ -159,6 +171,7 @@ function PasswordSection() {
 
 function SessionSection() {
   const navigate = useNavigate();
+  const signOutHere = useSignOut();
   const [busy, setBusy] = useState(false);
 
   const signOutEverywhere = async () => {
@@ -173,8 +186,11 @@ function SessionSection() {
   };
 
   return (
-    <Section title="Sessions" description="Sign out of every device where you’re logged in, including this one.">
-      <Button variant="secondary" loading={busy} onClick={signOutEverywhere}>Sign out of all devices</Button>
+    <Section title="Sessions" description="Sign out here, or on every device where you’re logged in.">
+      <div className="flex flex-wrap gap-3">
+        <Button variant="secondary" disabled={busy} onClick={signOutHere}><LogOut className="h-4 w-4" aria-hidden /> Sign out</Button>
+        <Button variant="secondary" loading={busy} onClick={signOutEverywhere}>Sign out of all devices</Button>
+      </div>
     </Section>
   );
 }
@@ -219,6 +235,7 @@ export default function SettingsPage() {
       <ProfileSection />
       <UsernameSection />
       <TakeHomeSection />
+      <AppearanceSection />
       <BankSection />
       <AlertsSection />
       <PrivacySection />

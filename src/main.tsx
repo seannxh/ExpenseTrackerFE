@@ -20,7 +20,7 @@ if (isDemo) {
 
 if (isSignedIn()) preloadApp();
 
-/** The demo runs inside a frame that owns the address bar, so it keeps its page in memory. `#/net-worth` opens on that page. */
+/** The demo runs inside a frame that owns the address bar, so it keeps its page in memory. `#/profile` opens on that page. */
 function Router({ children }: { children: ReactNode }) {
   return isDemo
     ? <MemoryRouter initialEntries={[location.hash.slice(1) || '/']}>{children}</MemoryRouter>

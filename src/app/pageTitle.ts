@@ -8,7 +8,6 @@ const TITLES: Record<string, string> = {
   '/deals/review': 'Review queue',
   '/settings': 'Settings',
   '/profile': 'Profile',
-  '/net-worth': 'Net worth',
   '/login': 'Sign in',
   '/signup': 'Create your account',
   '/forgot-password': 'Reset your password',

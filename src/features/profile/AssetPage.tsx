@@ -91,7 +91,7 @@ export default function AssetPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <Link to="/net-worth" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-fg"><ArrowLeft className="h-4 w-4" aria-hidden /> Net worth</Link>
+      <Link to="/profile?tab=assets" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-fg"><ArrowLeft className="h-4 w-4" aria-hidden /> Profile</Link>
       <Card className="overflow-hidden">
         {picture && <img src={picture} alt={asset.name} referrerPolicy="no-referrer" className="aspect-[16/9] w-full object-cover" />}
         <div className="p-6">
@@ -162,7 +162,7 @@ export default function AssetPage() {
         onCancel={() => setConfirming(false)}
         onConfirm={async () => {
           setDeleting(true);
-          try { await deleteAsset(asset.id); toast.success('Deleted'); navigate('/net-worth'); }
+          try { await deleteAsset(asset.id); toast.success('Deleted'); navigate('/profile?tab=assets'); }
           catch (err) { toast.error(getApiMessage(err)); setDeleting(false); }
         }} />
     </div>

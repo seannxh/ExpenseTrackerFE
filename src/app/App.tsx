@@ -18,7 +18,6 @@ const TransactionsPage = lazy(() => import('@/features/expenses/TransactionsPage
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const ProfilePage = lazy(() => import('@/features/profile/ProfilePage'));
 const AssetPage = lazy(() => import('@/features/profile/AssetPage'));
-const NetWorthPage = lazy(() => import('@/features/profile/NetWorthPage'));
 const FriendsPage = lazy(() => import('@/features/social/FriendsPage'));
 const MessagesPage = lazy(() => import('@/features/social/MessagesPage'));
 const DealsPage = lazy(() => import('@/features/deals/DealsPage'));
@@ -55,7 +54,7 @@ export default function App() {
         <Route path="/messages/:username" element={<MessagesPage />} />
         {/* Price watch is gone, but its old links and emails may still be around. */}
         <Route path="/price-watch" element={<Navigate to="/dashboard" replace />} />
-        <Route path="/net-worth" element={<NetWorthPage />} />
+        <Route path="/net-worth" element={<Navigate to="/profile" replace />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/profile/assets/:id" element={<AssetPage />} />
         <Route path="/people/:username" element={<ProfilePage />} />

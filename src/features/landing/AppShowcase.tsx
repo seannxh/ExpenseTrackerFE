@@ -8,7 +8,7 @@ import { cn } from '@/shared/utils';
 const SCREENS = [
   { id: 'overview', label: 'Overview', path: '/dashboard', about: 'what’s left this month, how it compares with the last one, and what stands out' },
   { id: 'transactions', label: 'Transactions', path: '/transactions', about: 'every entry, with search, filters and a CSV export' },
-  { id: 'net-worth', label: 'Net worth', path: '/net-worth', about: 'what you own, what you owe, and how the total has moved' },
+  { id: 'profile', label: 'Profile', path: '/profile', about: 'your net worth, how it has moved, your goals, and what you own and owe' },
 ];
 
 /** Pictures of the demo, named screen-shape-theme. */
