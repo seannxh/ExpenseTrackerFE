@@ -1,9 +1,16 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { isSignedIn, THEME_UNSAVED_KEY } from '@/features/auth/session';
+import { storage } from '@/shared/storage';
 
-type Theme = 'light' | 'dark';
-type Ctx = { theme: Theme; toggle: () => void };
+export type Theme = 'light' | 'dark';
+type Ctx = { theme: Theme; toggle: () => void; setTheme: (theme: Theme) => void };
 
-const ThemeContext = createContext<Ctx>({ theme: 'light', toggle: () => {} });
+const ThemeContext = createContext<Ctx>({ theme: 'light', toggle: () => {}, setTheme: () => {} });
+
+/** A switch the account hasn't been told about yet. Until it has, this browser's choice counts, not the account's. */
+export const markThemeUnsaved = () => { try { storage().setItem(THEME_UNSAVED_KEY, '1'); } catch { /* storage unavailable */ } };
+export const themeSaved = () => { try { storage().removeItem(THEME_UNSAVED_KEY); } catch { /* storage unavailable */ } };
+export const themeIsUnsaved = () => { try { return storage().getItem(THEME_UNSAVED_KEY) !== null; } catch { return false; } };
 
 const initial = (): Theme => {
   const host = document.documentElement.dataset.theme; // set by the page hosting the demo
@@ -30,7 +37,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('storage', follow);
   }, []);
 
-  const value = useMemo(() => ({ theme, toggle: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')) }), [theme]);
+  const toggle = useCallback(() => {
+    if (isSignedIn()) markThemeUnsaved(); // AccountTheme passes it on
+    setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+  }, []);
+
+  const value = useMemo(() => ({ theme, toggle, setTheme }), [theme, toggle]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

@@ -164,6 +164,11 @@ export const updateUser = async (data: UpdateUserData): Promise<void> => {
   await API.put('/auth/update', data, { headers: { 'Content-Type': 'application/json' } });
 };
 
+/** Light or dark mode. The page has already changed colour, so this goes through `request`, which shows no loading screen. */
+export const saveTheme = async (theme: 'light' | 'dark'): Promise<void> => {
+  await API.request({ method: 'put', url: '/auth/update', data: { theme } });
+};
+
 export const deleteUser = async (): Promise<void> => {
   await API.delete('/auth/delete');
   clearSession();
@@ -183,6 +188,8 @@ export type Profile = {
   subscriptionAlerts?: boolean;
   /** Alerts only go to addresses the user has proven they own. */
   emailVerified?: boolean;
+  /** null: never chosen. Missing on older backends. */
+  theme?: 'light' | 'dark' | null;
 };
 
 export const getMe = async (signal?: AbortSignal) => (await API.get<Profile>('/auth/me', { signal })).data;

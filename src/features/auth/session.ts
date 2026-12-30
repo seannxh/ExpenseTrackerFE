@@ -10,6 +10,8 @@ import { isDemo } from '@/demo/flag';
 export type SessionUser = { name: string; email: string };
 
 const SESSION_KEY = 'sessionEmail';
+/** Belongs to whoever is signed in, so it goes when they do. The theme itself stays with the browser. */
+export const THEME_UNSAVED_KEY = 'themeUnsaved';
 
 export const saveDisplayName = (name: string) => {
   try { if (name.trim()) storage().setItem('displayName', name.trim()); } catch { /* ignore */ }
@@ -26,7 +28,7 @@ export const markSignedIn = (email: string) => {
 
 export const clearSession = () => {
   if (isDemo) return; // the demo is always open as its sample person
-  ['token', 'refreshToken', 'displayName', SESSION_KEY].forEach((k) => storage().removeItem(k));
+  ['token', 'refreshToken', 'displayName', SESSION_KEY, THEME_UNSAVED_KEY].forEach((k) => storage().removeItem(k));
   clearSaved();
 };
 

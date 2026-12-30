@@ -183,13 +183,13 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (photoOf && demoPhotos.has(Number(photoOf))) return ok(demoPhotos.get(Number(photoOf)));
   if (path === 'assets' && method === 'get') return ok(netWorth());
   if (path === 'assets/sync' || path === 'assets/crypto/refresh') return ok(netWorth());
-  // A made-up 60 days of net worth, ending at today's demo total, so the chart has a line to draw.
+  // Made-up net worth for every day since the demo person joined, ending at today's demo total.
   if (path === 'assets/history') {
-    const days = config.params?.range === 'month' ? 30 : 60;
+    const days = Math.round((Date.now() - Date.parse(db.profile.createdAt)) / 86_400_000) + 1;
     const today = netWorth().netWorth;
     return ok(Array.from({ length: days }, (_, i) => {
       const d = new Date(Date.now() - (days - 1 - i) * 86_400_000);
-      const net = Math.round(today - (days - 1 - i) * 85 + Math.sin(i / 3) * 400);
+      const net = Math.round(today - (days - 1 - i) * 85 + (Math.sin(i / 3) - Math.sin((days - 1) / 3)) * 400);
       return { day: d.toISOString().slice(0, 10), owned: net, owed: 0, net };
     }));
   }
