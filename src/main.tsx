@@ -6,6 +6,7 @@ import { Toaster } from 'sonner';
 import './index.css';
 import App from '@/app/App';
 import { ThemeProvider, useTheme } from '@/app/theme';
+import { WaitScreen } from '@/shared/WaitScreen';
 import { API } from '@/features/auth/authService';
 import { markSignedIn } from '@/features/auth/session';
 import { isDemo } from '@/demo/flag';
@@ -29,6 +30,7 @@ function Root() {
     <>
       <App />
       <Toaster theme={theme} position="bottom-left" mobileOffset={{ bottom: 88 }} style={{ fontFamily: 'inherit' }} closeButton />
+      <WaitScreen />
     </>
   );
 }

@@ -10,6 +10,7 @@ import { ExpensesProvider, useExpenses } from '@/features/expenses/expenses-cont
 import { useTheme } from './theme';
 import { usePageTitle } from './pageTitle';
 import { ProfileProvider } from '@/features/settings/profile';
+import { toast } from 'sonner';
 import { logoutRemote, signout } from '@/features/auth/authService';
 import { cn } from '@/shared/utils';
 import { Badge, UnreadProvider, useUnread } from '@/features/social/useUnread';
@@ -60,9 +61,10 @@ function Frame() {
   usePageTitle(pathname);
 
   const handleSignOut = async () => {
-    await logoutRemote(); // revoke the refresh token server-side (never blocks signing out)
-    signout();
-    navigate('/login', { replace: true });
+    const confirmed = await logoutRemote();
+    signout(); // this device forgets who signed in either way
+    navigate('/', { replace: true });
+    if (!confirmed) toast.warning('You’re signed out here, but we couldn’t reach the server to confirm it. On a shared computer, sign in and out once more.', { duration: 10000 });
   };
   const icon = 'grid h-11 w-11 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg cursor-pointer';
 

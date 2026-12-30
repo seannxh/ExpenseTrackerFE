@@ -18,6 +18,7 @@ import { useBank, type Bank } from '@/features/bank/useBank';
 import { isDemo } from '@/demo/flag';
 import { readSaved, writeSaved } from '@/shared/savedNumbers';
 import { storage } from '@/shared/storage';
+import { during } from '@/shared/waiting';
 
 /** A set of expenses to show on the overview. `evidence` tints them: the assistant is backing up a claim. */
 export type Marks = { label: string; ids: number[]; evidence?: boolean };
@@ -121,7 +122,7 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     if (month >= before) return;
     setLoadingEarlier(true);
     try {
-      const older = await getExpensesInRange({ startDate: firstDayOf(month), endDate: lastDayOf(shiftMonth(before, -1)) });
+      const older = await during('Finding earlier months', () => getExpensesInRange({ startDate: firstDayOf(month), endDate: lastDayOf(shiftMonth(before, -1)) }));
       fromRef.current = month;
       setLoadedFrom(month);
       setExpenses((cur) => mergeById(cur, older.map(normalize)));
@@ -173,7 +174,7 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const undo = useCallback(async (ids: number[]) => {
+  const undo = useCallback((ids: number[]) => during('Undoing that', async () => {
     try {
       for (let i = 0; i < ids.length; i += 8) await Promise.all(ids.slice(i, i + 8).map((id) => deleteExpense(id)));
       toast.success(ids.length === 1 ? 'Removed' : `Removed ${ids.length} expenses`);
@@ -182,10 +183,10 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     }
     setMarks(null);
     await load();
-  }, [load]);
+  }), [load]);
 
   /** A clear receipt saves itself. Anything uncertain opens the form, already filled in. */
-  const scan = useCallback(async (file: File) => {
+  const scan = useCallback((file: File) => during('Reading your receipt', async () => {
     setScanning(true);
     try {
       const { expense, needsReview } = await scanReceipt(file);
@@ -207,9 +208,9 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     } finally {
       setScanning(false);
     }
-  }, [load, undo]);
+  }), [load, undo]);
 
-  const runImport = async (rows: NewExpense[]) => {
+  const runImport = (rows: NewExpense[]) => during('Adding to your expenses', async () => {
     try {
       const { added, skipped } = await importExpenses(rows);
       await load();
@@ -223,7 +224,7 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
       toast.error(getApiMessage(err, 'Couldn’t import that file. Nothing was added.'));
       return false;
     }
-  };
+  });
 
   const cache = useCallback((v: number) => {
     try { storage().setItem(cacheKey, String(v)); } catch { /* ignore */ }
@@ -276,7 +277,7 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     expenses, loading, error, savedAt, takeHome, setTakeHome, marks, setMarks, budgets, setBudget, scan, scanning, bank,
     loadedFrom, hasEarlier, loadingEarlier, showFrom,
     openImport: () => setImporting(true),
-    reload: () => load(),
+    reload: () => during('Loading your expenses', () => load()),
     openAdd: () => setSheet({ open: true, editing: null }),
     openEdit: (e) => setSheet({ open: true, editing: e }),
     askDelete: setToDelete,

@@ -17,7 +17,8 @@ vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=abc' });
 vi.stubGlobal('window', { location: { pathname: '/dashboard', assign } });
 vi.stubEnv('VITE_API_URL', '/api');
 
-const { API } = await import('./authService');
+const { API, forgotPassword, logoutRemote } = await import('./authService');
+const { currentWait } = await import('@/shared/waiting');
 const { isSignedIn, markSignedIn } = await import('./session');
 
 /** Answers each request by its URL: a number is an HTTP error status, 'timeout' is no answer at all. */
@@ -28,6 +29,34 @@ const backend = (answers: Record<string, number | 'timeout'>): AxiosAdapter => a
   if (response.status >= 400) throw new AxiosError('failed', undefined, config, null, response);
   return response;
 };
+
+// First in the file: it needs a server that hasn't answered anything yet.
+describe('a sleeping server', () => {
+  it('is woken with a read, and the change is sent once', async () => {
+    vi.useFakeTimers();
+    const asked: string[] = [];
+    let naps = 2;
+    API.defaults.adapter = async (config) => {
+      asked.push(`${config.method} ${config.url}`);
+      return backend({ '/auth/csrf': naps-- > 0 ? 502 : 200 })(config);
+    };
+    const sent = forgotPassword('sean@example.com');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(currentWait()).toEqual({ title: 'Sending your reset link', waking: true });
+    await vi.advanceTimersByTimeAsync(10_000);
+    await sent;
+    expect(asked).toEqual(['get /auth/csrf', 'get /auth/csrf', 'get /auth/csrf', 'post /auth/forgot-password']);
+    expect(currentWait()).toEqual({ title: null, waking: false });
+    vi.useRealTimers();
+  });
+
+  it('says so when signing out could not be confirmed', async () => {
+    API.defaults.adapter = backend({ '/auth/logout': 500 });
+    expect(await logoutRemote()).toBe(false);
+    API.defaults.adapter = backend({});
+    expect(await logoutRemote()).toBe(true);
+  });
+});
 
 describe('refreshing an expired session', () => {
   beforeEach(() => {
@@ -48,5 +77,12 @@ describe('refreshing an expired session', () => {
     await expect(API.get('/auth/me')).rejects.toBeTruthy();
     expect(isSignedIn()).toBe(false);
     expect(assign).toHaveBeenCalledWith('/login');
+  });
+
+  it('leaves someone who just signed out on the front page', async () => {
+    store.clear();
+    API.defaults.adapter = backend({ '/unread': 401, '/auth/refresh': 401 });
+    await expect(API.get('/unread')).rejects.toBeTruthy();
+    expect(assign).not.toHaveBeenCalled();
   });
 });

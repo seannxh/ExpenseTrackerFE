@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { getApiMessage, getStatus } from '@/shared/errors';
 import { connectBank, disconnectBank, getBankStatus, getLinkToken, syncBanks, type BankConnection, type BankStatus } from './bankService';
 import { openPlaid } from './plaidLink';
+import { during } from '@/shared/waiting';
 
 const RETRY_MS = 5000;
 const RETRIES = 12; // a new bank can take a minute to hand over its history
@@ -76,7 +77,7 @@ export function useBank(reload: () => Promise<void>, onNew: (ids: number[]) => v
       if (!(await sync(true, true)) && !repair) toast.info('No purchases yet. New ones will appear here once your bank shares them.');
     }, 'Couldn’t connect your bank. Please try again.'),
     checkNow: () => run(async () => {
-      if (!(await sync(true))) toast.info('You’re up to date. Purchases show up once they’ve cleared.');
+      if (!(await during('Checking your bank', () => sync(true)))) toast.info('You’re up to date. Purchases show up once they’ve cleared.');
     }, 'Couldn’t check your bank. Please try again.'),
     disconnect: (c) => run(async () => {
       setStatus(await disconnectBank(c.id));

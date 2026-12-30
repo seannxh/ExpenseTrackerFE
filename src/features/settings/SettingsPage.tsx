@@ -163,9 +163,13 @@ function SessionSection() {
 
   const signOutEverywhere = async () => {
     setBusy(true);
-    await logoutRemote(true);
+    if (!(await logoutRemote(true))) {
+      toast.error('We couldn’t sign out your devices. Please try again.');
+      setBusy(false);
+      return;
+    }
     signout();
-    navigate('/login', { replace: true });
+    navigate('/', { replace: true });
   };
 
   return (

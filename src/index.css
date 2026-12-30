@@ -159,6 +159,10 @@ button, a { touch-action: manipulation; }
 .loader-mark { animation: breathe 1.4s ease-in-out infinite; }
 .loader-track { position: relative; display: block; width: 96px; height: 3px; overflow: hidden; border-radius: 3px; background: var(--brand-soft); }
 .loader-track::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: 3px; background: var(--brand); animation: slide-bar 1.1s ease-in-out infinite; }
+/* On the wood card the bar and coin are gold, and coins drop faster than on the sign-in page. */
+.wait-card .loader-track { background: #ffffff26; }
+.wait-card .loader-track::after { background: var(--mark-edge); }
+.wait-card .coin-drop { animation-duration: 1.7s; animation-delay: 0s; }
 .anim-slide { animation: slide-in-right .26s cubic-bezier(.2,.8,.2,1) both; }
 .anim-pop { animation: pop-in .2s ease-out both; }
 
@@ -185,5 +189,6 @@ button, a { touch-action: manipulation; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   .word-fall { animation: none; }
   .coin-drop, .scan-beam { display: none; }
+  .loader-track::after { width: 100%; animation: none; }
   .reveal, .read-in, .is-in .read-in { opacity: 1; transform: none; animation: none; }
 }
