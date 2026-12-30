@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Moon, Sun } from 'lucide-react';
+import { DEMO_URL, followDemoLink } from '@/demo/login';
 import { usePageTitle } from '@/app/pageTitle';
 import { useTheme } from '@/app/theme';
 import { FallingWords } from '@/shared/FallingWords';
@@ -115,14 +116,14 @@ export default function LandingPage() {
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link to="/signup" className={cn(BIG, ON_WOOD)}>Create an account <ArrowRight className="h-5 w-5" aria-hidden /></Link>
-              <button type="button" onClick={startDemo} className={cn(BIG, 'border border-white/45 hover:bg-white/10 focus-visible:outline-white')}>Try the live demo</button>
+              <a href={DEMO_URL} onClick={followDemoLink} className={cn(BIG, 'border border-white/45 hover:bg-white/10 focus-visible:outline-white')}>Try the demo</a>
             </div>
           </div>
         </section>
 
         <section id="demo" aria-label="Live demo" className={cn(WRAP, 'relative -mt-40 scroll-mt-24 md:-mt-56')}>
           <AppShowcase live={live} onStart={startDemo} />
-          <p className="mx-auto mt-6 max-w-2xl text-pretty text-center text-muted">This is the real app, running on a made-up person’s money. No account needed, and nothing you change is kept.</p>
+          <p className="mx-auto mt-6 max-w-2xl text-pretty text-center text-muted">This is the real app, running on a made-up person’s money. No account needed, and nothing you change is kept. <a href={DEMO_URL} onClick={followDemoLink} className="font-semibold text-brand underline underline-offset-4">Open the whole app</a></p>
         </section>
 
         <section id="about" aria-labelledby="about-title" className={cn(WRAP, 'scroll-mt-20 pt-24 sm:pt-32')}>

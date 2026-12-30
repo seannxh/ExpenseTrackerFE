@@ -1,11 +1,13 @@
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { isDemoTab } from '@/demo/flag';
 import { logoutRemote, signout } from './authService';
 
 /** Signs this device out and goes to the front page. */
 export function useSignOut() {
   const navigate = useNavigate();
   return async () => {
+    if (isDemoTab) { window.location.assign('/'); return; } // out of the demo, to the real front page
     const confirmed = await logoutRemote();
     signout(); // this device forgets who signed in either way
     navigate('/', { replace: true });

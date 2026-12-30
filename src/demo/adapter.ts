@@ -1,7 +1,8 @@
-import { AxiosError, type AxiosAdapter, type AxiosResponse } from 'axios';
+import { AxiosError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import type { Expense } from '@/features/expenses/expenseService';
 import { byCategory, inMonth, monthKey, monthName, shiftMonth, sum } from '@/shared/analytics';
 import { CATEGORIES, formatMoney, toISODate } from '@/shared/utils';
+import { mySocial, people } from './people';
 
 /* In-browser stand-in for the backend. Same routes and shapes; the "assistant" is a few pattern matches. */
 
@@ -32,13 +33,16 @@ function seed(now = new Date()): Row[] {
     for (const d of [1, 15]) if (at(d) <= today) rows.push({ id: nextId++, date: at(d), title: 'Paycheck from Northwind', amount: 1700, category: 'Paycheck', kind: 'INCOME' });
     if (back === 3) add(at(16), 'Winter coat', 148, 'Clothing');
     if (back === 3) rows.push(...(at(23) <= today ? [{ id: nextId++, date: at(23), title: 'Winter coat returned', amount: 148, category: 'Clothing', kind: 'REFUND' as const }] : []));
+    if (back === 2) { add(at(10), 'Running shoes', 89, 'Clothing'); rows.push({ id: nextId++, date: at(20), title: 'Running shoes returned', amount: 89, category: 'Clothing', kind: 'REFUND' }); }
     if (back === 1) add(at(21), 'Concert tickets', 84, 'Entertainment');
     if (back === 0) { add(at(9), 'Birthday dinner for Mei', 118.5, 'Dining Out'); add(at(2), 'Tapas with the team', 46.2, 'Dining Out'); }
   }
   return rows;
 }
 
-const db = { rows: seed(), profile: { id: 1, name: 'Sam Rivera', email: 'sam@example.com', oauthUser: false, createdAt: '2026-02-11T00:00:00Z', monthlyTakeHome: 3400, subscriptionAlerts: true, emailVerified: true },
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+
+const db = { rows: seed(), profile: { id: 1, name: 'Sam Rivera', email: 'sam@example.com', oauthUser: false, createdAt: daysAgo(322), monthlyTakeHome: 3400, subscriptionAlerts: true, emailVerified: true },
   budgets: [{ category: 'Dining Out', amount: 400 }, { category: 'Groceries', amount: 450 }],
   privacy: { photos: true, netWorth: false, spending: false, posts: true, comments: true },
   assets: [] as DemoAsset[], goals: [] as DemoGoal[] };
@@ -47,21 +51,21 @@ type DemoAsset = { id: number; type: string; name: string; value: number; loanBa
 const isDebt = (a: DemoAsset) => a.type === 'CREDIT_CARD' || a.type === 'LOAN';
 const withEquity = (a: DemoAsset): DemoAsset => ({ ...a, debt: isDebt(a), equity: isDebt(a) ? -a.value : a.value - (a.loanBalance ?? 0) });
 db.assets = [
-  { id: 9001, type: 'CASH', name: 'Savings', value: 8200, showOnProfile: false },
-  { id: 9002, type: 'RETIREMENT', name: 'Roth IRA', value: 14350, showOnProfile: false },
-  { id: 9003, type: 'VEHICLE', name: 'Car', value: 21000, loanBalance: 9400, interestRate: 5.9, paymentsLeft: 30, showOnProfile: false },
-].map(withEquity);
+  { id: 9001, type: 'CASH', name: 'Savings', value: 4900, source: 'PLAID' },
+  { id: 9004, type: 'INVESTMENT', name: 'Stocks and index funds', value: 9850, source: 'PLAID' },
+  { id: 9002, type: 'RETIREMENT', name: 'Roth IRA', value: 7800, source: 'PLAID' },
+  { id: 9003, type: 'VEHICLE', name: 'Car', value: 21000, loanBalance: 8760, interestRate: 5.9, paymentsLeft: 28 },
+  { id: 9005, type: 'CREDIT_CARD', name: 'Rewards card', value: 640, source: 'PLAID' },
+].map((a) => withEquity({ showOnProfile: false, ...(a.source ? { valuedAt: daysAgo(0) } : {}), ...a }));
+/** Two made-up logins. There's no bank behind them, so a sync only moves the time. */
+let bank = [{ id: 1, name: 'Maple Street Bank' }, { id: 2, name: 'Northwind Investments' }].map((b) => ({ ...b, needsLogin: false, lastSyncedAt: daysAgo(0.1), balancesAt: daysAgo(0.1) }));
+const readBank = () => { bank = bank.map((b) => ({ ...b, lastSyncedAt: daysAgo(0), balancesAt: daysAgo(0) })); return bank; };
 type DemoGoal = { id: number; title: string; targetAmount: number; savedAmount: number; imageUrl: string };
 const DEMO_BADGES = [
   { id: 'dreamer', name: 'Dreamer', description: 'Set a savings goal' },
   { id: 'in-the-green', name: 'In the green', description: 'Saved money last month' },
   { id: 'streak-3', name: '3-month streak', description: 'Saved three months in a row' },
   { id: 'twenty', name: '20% club', description: 'Saved a fifth of a month’s income' },
-];
-const DEMO_POSTS = [
-  { id: 1, title: 'Costco rotisserie chicken still $4.99', store: 'Costco', price: 4.99, hasImage: false, createdAt: '2026-12-20T15:00:00Z' },
-  { id: 2, title: 'AirPods Pro 2 at $169', store: 'Target', price: 169, hasImage: false, createdAt: '2026-12-18T15:00:00Z' },
-  { id: 3, title: 'Free coffee with the app on Fridays', store: 'Starbucks', price: null, hasImage: false, createdAt: '2026-12-12T15:00:00Z' },
 ];
 const goalView = (g: DemoGoal) => {
   const percent = Math.min(100, Math.floor((g.savedAmount / g.targetAmount) * 100));
@@ -72,6 +76,18 @@ db.goals = [
   { id: 9101, title: 'Trip to Portugal', targetAmount: 2400, savedAmount: 900, imageUrl: 'preset:trip' },
   { id: 9102, title: 'New laptop', targetAmount: 1500, savedAmount: 1320, imageUrl: 'preset:laptop' },
 ];
+/** This month so far, the way the Overview counts it: money in, minus spending. */
+function thisMonth() {
+  const rows = inMonth(db.rows, monthKey(new Date())) as Row[];
+  const income = rows.filter((r) => r.kind === 'INCOME').reduce((s, r) => s + r.amount, 0);
+  const spent = rows.reduce((s, r) => s + (r.kind === 'INCOME' ? 0 : r.kind === 'REFUND' ? -r.amount : r.amount), 0);
+  const saved = Math.round((income - spent) * 100) / 100;
+  return { monthIncome: income, monthSpending: spent, monthSaved: saved, percentSaved: income ? Math.max(0, Math.floor((saved / income) * 100)) : 0 };
+}
+/** Thrown for anything that needs the real server. `message` is what the visitor reads. */
+const refuse = (config: InternalAxiosRequestConfig, message = 'This isn’t available in the demo.') =>
+  new AxiosError('Not in demo', 'ERR_BAD_REQUEST', config, null, { data: { message }, status: 400, statusText: 'Bad Request', headers: {}, config } as AxiosResponse);
+
 function netWorth() {
   const owned = db.assets.filter((a) => !isDebt(a)).reduce((s, a) => s + a.value, 0);
   const owed = db.assets.reduce((s, a) => s + (isDebt(a) ? a.value : a.loanBalance ?? 0), 0);
@@ -134,7 +150,11 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (path === 'expenses/create') { const row = { ...body, id: nextId++ }; db.rows.push(row); return ok(row); }
   if (id && method === 'put') { db.rows = db.rows.map((r) => (r.id === id ? { ...body, id } : r)); return ok({ ...body, id }); }
   if (id && method === 'delete') { db.rows = db.rows.filter((r) => r.id !== id); return ok('Expense deleted'); }
-  if (path === 'bank') return ok({ enabled: false, connections: [] });
+  if (path === 'bank') return ok({ enabled: true, connections: bank });
+  if (path === 'bank/sync') return ok({ added: [], removed: 0, preparing: false, connections: readBank() }, 400);
+  // Stops here, before the page asks for Plaid's sign-in window.
+  if (path === 'bank/link-token') throw refuse(config, 'The demo can’t link a real bank. Its two accounts are made up.');
+  if (/^bank\/\d+$/.test(path) && method === 'delete') { bank = bank.filter((b) => b.id !== Number(path.slice(5))); return ok({ enabled: true, connections: bank }); }
   if (path === 'budgets') {
     if (method === 'put') db.budgets = [...db.budgets.filter((b) => b.category !== body.category), ...(body.amount > 0 ? [body] : [])].sort((a, b) => a.category.localeCompare(b.category));
     return ok(db.budgets);
@@ -147,24 +167,13 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     db.rows.push(...added);
     return ok({ added, skipped: body.expenses.length - added.length });
   }
-  // The deals board is shared with other people, so the demo shows it empty.
-  if (path === 'deals' && method === 'get') return ok({ content: [], nextCursor: null, page: 0, totalPages: 0, last: true });
-  if (path === 'deals/blocked') return ok([]);
-  if (path === 'deals/saved') return ok({ content: [], nextCursor: null, page: 0, totalPages: 0, last: true });
-  if (path === 'deals/review/access') return ok({ reviewer: false });
   if (path === 'chat') return ok(reply(body.message), 500);
-  // A made-up profile with a few assets, so the Profile page has something to show.
-  // Made-up people for the Followers and Following lists on the demo profile.
-  const followList = path.match(/^people\/sam_rivera\/(followers|following)$/)?.[1];
-  if (followList) {
-    const people = followList === 'followers'
-      ? [{ username: 'maya_saves', iFollow: true }, { username: 'devon_budgets', iFollow: false }, { username: 'priya_k', iFollow: true }]
-      : [{ username: 'maya_saves', iFollow: true }, { username: 'priya_k', iFollow: true }];
-    return ok({ people, page: 0, last: true });
-  }
+  const form = config.data instanceof FormData ? config.data : undefined;
+  const social = people(method, path, body, config.params, form);
+  if (social !== undefined) return ok(social);
   if (path === 'people/sam_rivera/showcase') {
     return ok({ username: 'sam_rivera', followStatus: 'SELF', visible: true, netWorth: netWorth().netWorth, assets: db.assets,
-      posts: DEMO_POSTS, comments: [], privacy: db.privacy, followers: 128, following: 96, percentSaved: 22,
+      ...mySocial(), privacy: db.privacy, percentSaved: thisMonth().percentSaved,
       level: { number: 3, name: 'Stacker', nextAt: 800 }, badges: DEMO_BADGES, goals: db.goals.map(goalView), avatarPhoto: false, coverPhoto: false });
   }
   // Uploaded home and car photos stay in this browser tab only.
@@ -182,7 +191,8 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   }
   if (photoOf && demoPhotos.has(Number(photoOf))) return ok(demoPhotos.get(Number(photoOf)));
   if (path === 'assets' && method === 'get') return ok(netWorth());
-  if (path === 'assets/sync' || path === 'assets/crypto/refresh') return ok(netWorth());
+  if (path === 'assets/sync') { readBank(); return ok(netWorth(), 400); }
+  if (path === 'assets/crypto/refresh') return ok(netWorth());
   // Made-up net worth for every day since the demo person joined, ending at today's demo total.
   if (path === 'assets/history') {
     const days = Math.round((Date.now() - Date.parse(db.profile.createdAt)) / 86_400_000) + 1;
@@ -197,17 +207,14 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   const assetId = path.match(/^assets\/(\d+)$/)?.[1];
   if (assetId && method === 'put') { const a = withEquity({ ...body, id: Number(assetId) }); db.assets = db.assets.map((x) => (x.id === a.id ? a : x)); return ok(a); }
   if (assetId && method === 'delete') { db.assets = db.assets.filter((x) => x.id !== Number(assetId)); return ok(null); }
-  if (/^assets\/\d+\/revalue$/.test(path)) {
-    const response = { data: { message: 'Home estimates need the real backend.' }, status: 503, statusText: 'Unavailable', headers: {}, config } as AxiosResponse;
-    throw new AxiosError('Not in demo', 'ERR_BAD_RESPONSE', config, null, response);
-  }
+  if (/^assets\/\d+\/revalue$/.test(path)) throw refuse(config, 'Home estimates need the real server, so the demo doesn’t have them.');
   if (path === 'crypto/search') {
     const all = [{ id: 'bitcoin', name: 'Bitcoin', symbol: 'BTC', thumb: null }, { id: 'ethereum', name: 'Ethereum', symbol: 'ETH', thumb: null }, { id: 'solana', name: 'Solana', symbol: 'SOL', thumb: null }];
     const q = String(config.params?.q ?? '').toLowerCase();
     return ok(all.filter((c) => c.name.toLowerCase().includes(q) || c.symbol.toLowerCase().includes(q)));
   }
   if (path === 'progress') {
-    return ok({ monthIncome: 3400, monthSpending: 2650, monthSaved: 750, percentSaved: 22, monthlyPace: 600, streakMonths: 3,
+    return ok({ ...thisMonth(), monthlyPace: 600, streakMonths: 3,
       goalsHit: 0, points: 466, level: { number: 3, name: 'Stacker', nextAt: 800 }, badges: DEMO_BADGES });
   }
   if (path === 'goals' && method === 'get') return ok(db.goals.map(goalView));
@@ -218,41 +225,18 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (path === 'profile/privacy') { if (method === 'put') Object.assign(db.privacy, body); return ok(db.privacy); }
   if (path === 'auth/me') return ok(db.profile);
   if (path === 'alerts/subscriptions') {
-    const soon = (days: number) => toISODate(new Date(Date.now() + days * 86_400_000));
-    return ok([
-      { title: 'Netflix', amount: 15.49, category: 'Subscriptions', nextCharge: soon(2) },
-      { title: 'Spotify', amount: 11.99, category: 'Subscriptions', nextCharge: soon(9) },
-      { title: 'Planet Fitness', amount: 24.99, category: 'Gym', nextCharge: soon(17) },
-    ]);
+    // The same subscriptions as in the transactions, each on its next day of the month.
+    const today = new Date();
+    return ok(MONTHLY.filter(([, , , category]) => category === 'Subscriptions' || category === 'Gym').map(([day, title, amount, category]) => ({
+      title, amount, category, nextCharge: toISODate(new Date(today.getFullYear(), today.getMonth() + (day <= today.getDate() ? 1 : 0), day)),
+    })).sort((x, y) => x.nextCharge.localeCompare(y.nextCharge)));
   }
+  if (path === 'auth/update' && (body.password || (body.email && body.email !== db.profile.email))) throw refuse(config, 'The demo’s email and password stay as they are.');
+  if (path === 'auth/change-password' || path === 'auth/delete') throw refuse(config, 'The demo account can’t be changed or deleted.');
   if (path === 'auth/update') { Object.assign(db.profile, body); return ok(db.profile); }
   if (/^auth\/(login|signup|refresh)$/.test(path)) return ok({ email: db.profile.email });
   if (path === 'auth/logout') return ok({ message: 'Signed out' });
-  // Friends and messages need other people, so the demo shows an empty social side.
   if (path === 'profile') return ok({ username: 'sam_rivera', canChangeUsernameAt: null, usernameChangeDays: 30 });
   if (path === 'profile/username-check') return ok({ username: config.params?.username, available: true, message: null });
-  // Two made-up chats, so the Messages page has something to show. Nothing is sent anywhere.
-  if (path === 'messages' && method === 'get') {
-    const ago = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
-    return ok([
-      { username: 'maya_saves', preview: 'That grocery deal is still on!', lastFromMe: false, lastMessageAt: ago(12), unread: 1, canMessage: true },
-      { username: 'devon_budgets', preview: 'Thanks, I set up the savings goal', lastFromMe: true, lastMessageAt: ago(60 * 26), unread: 0, canMessage: true },
-    ]);
-  }
-  const demoChat = path.match(/^messages\/with\/([^/]+)$/)?.[1];
-  if (demoChat && method === 'get') {
-    const ago = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
-    const lines: [boolean, string, number][] = demoChat === 'maya_saves'
-      ? [[false, 'Did you see the coffee beans at Costco?', 50], [true, 'No, how much?', 45], [false, '$12.99 for 2.5 lb this week', 44], [false, 'That grocery deal is still on!', 12]]
-      : [[false, 'How do you keep track of your emergency fund?', 60 * 27], [true, 'I made a goal for it on Ledgerly', 60 * 26], [true, 'Thanks, I set up the savings goal', 60 * 26]];
-    const after = Number(config.params?.after ?? 0);
-    const messages = lines.map(([mine, body, m], i) => ({ id: i + 1, mine, body, sharedPost: null, createdAt: ago(m) })).filter((x) => x.id > after);
-    return ok({ username: demoChat, canMessage: true, messages, hasOlder: false });
-  }
-  if (/^messages\/with\/[^/]+\/read$/.test(path)) return ok(null);
-  if (path === 'people' || path === 'friends' || path === 'messages') return ok([]);
-  if (path === 'friends/requests') return ok({ incoming: [], outgoing: [] });
-  if (path === 'messages/unread') return ok({ messages: 0, friendRequests: 0 });
-  const response = { data: { message: 'This isn’t available in the demo.' }, status: 400, statusText: 'Bad Request', headers: {}, config } as AxiosResponse;
-  throw new AxiosError('Not in demo', 'ERR_BAD_REQUEST', config, null, response);
+  throw refuse(config);
 };
