@@ -79,7 +79,7 @@ export function WaitScreen() {
           <p className="mt-5 min-h-10 text-sm text-muted">
             {long && (waking
               ? 'The server was asleep. Waking it up can take a minute or two.'
-              : 'Still working on it. Your page is right where you left it.')}
+              : 'Still working on it. This one is taking a little longer.')}
           </p>
         </div>
       )}
