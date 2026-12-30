@@ -11,24 +11,31 @@ import { cn } from '@/shared/utils';
 import AppShowcase from './AppShowcase';
 import AssistantDemo from './AssistantDemo';
 import BudgetDemo from './BudgetDemo';
+import GoalDemo from './GoalDemo';
+import NetWorthDemo from './NetWorthDemo';
+import PriceDropDemo from './PriceDropDemo';
 import ReceiptDemo from './ReceiptDemo';
+import RenewalsDemo from './RenewalsDemo';
 import { Reveal } from './Reveal';
+import ShareDemo from './ShareDemo';
+import WaysInDemo from './WaysInDemo';
 import { reducedMotion } from './useSeen';
 import deskNarrow from './images/desk-900.webp';
 import deskWide from './images/desk-1900.webp';
 
 const WRAP = 'mx-auto w-full max-w-[1240px] px-4 sm:px-8';
 const BIG = 'inline-flex h-13 items-center justify-center gap-2 rounded-md px-6 text-base font-semibold transition-[background-color,transform] duration-150 active:scale-[0.97] cursor-pointer';
+const SECTION_TITLE = 'max-w-3xl text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] sm:text-6xl';
 /** On walnut, the light and dark modes share the same cream button. */
 const ON_WOOD = 'bg-[#f9f1dc] text-[#2b1d13] hover:bg-white focus-visible:outline-white';
 
 const REST = [
-  ['Statement import', 'Bring in a statement file from your bank. It’s read on your own device, and you choose which rows to keep.'],
+  ['Statement import', 'Bring in a CSV file from your bank or card. It’s read on your own device, and you choose which rows to keep.'],
   ['Refunds and paychecks', 'A refund comes off the category you bought it in. A paycheck never counts as spending.'],
-  ['Net worth', 'Savings, retirement, a car, a home and crypto on one side, loans and cards on the other, and a line that shows the change.'],
-  ['Savings goals', 'Set a target and watch the bar fill. Only you can see your goals.'],
-  ['Price watch', 'Note what you paid and any lower price you spot. Ledgerly works out what to ask the store for, and by when.'],
-  ['Deals board', 'Deals posted by other people who use Ledgerly. They see your username, never your name or your spending.'],
+  ['Month against month', 'See today next to the same day last month, which kinds of spending moved, and how the last six months went.'],
+  ['Loans worked out', 'Enter what’s on the loan papers. Ledgerly works out the payment, the balance today and how long is left.'],
+  ['Crypto at today’s price', 'Add a coin by amount, or by its public wallet address, and it counts toward your net worth.'],
+  ['A private profile', 'Only people you follow each other with can open it, and you choose what it shows.'],
 ];
 
 const YOURS = [
@@ -47,6 +54,17 @@ function Feature({ title, flip, demo, children }: { title: string; flip?: boolea
         <div className="mt-4 max-w-md space-y-3 text-lg leading-relaxed text-muted">{children}</div>
       </div>
       <div className="lg:col-span-7">{demo}</div>
+    </Reveal>
+  );
+}
+
+/** A shorter feature for a pair side by side: words on top, the demo under them. */
+function HalfFeature({ title, demo, children }: { title: string; demo: ReactNode; children: ReactNode }) {
+  return (
+    <Reveal className="flex flex-col">
+      <h3 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{title}</h3>
+      <p className="mb-6 mt-3 max-w-md text-lg leading-relaxed text-muted">{children}</p>
+      <div className="flex-1 *:h-full">{demo}</div>
     </Reveal>
   );
 }
@@ -70,6 +88,7 @@ export default function LandingPage() {
           <Link to="/" aria-label="Ledgerly home"><Logo /></Link>
           <nav aria-label="On this page" className="ml-6 hidden items-center gap-8 text-[15px] text-muted md:flex">
             <a href="#demo" className="hover:text-fg">Demo</a>
+            <a href="#about" className="hover:text-fg">What it is</a>
             <a href="#features" className="hover:text-fg">Features</a>
             <a href="#your-data" className="hover:text-fg">Your data</a>
           </nav>
@@ -107,12 +126,26 @@ export default function LandingPage() {
           <p className="mx-auto mt-6 max-w-2xl text-pretty text-center text-muted">This is the real app, running on a made-up person’s money. No account needed, and nothing you change is kept.</p>
         </section>
 
+        <section id="about" aria-labelledby="about-title" className={cn(WRAP, 'scroll-mt-20 pt-24 sm:pt-32')}>
+          <Reveal className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-6">
+              <h2 id="about-title" className={SECTION_TITLE}>A spending tracker that starts with your pay</h2>
+              <div className="mt-6 max-w-lg space-y-4 text-lg leading-relaxed text-muted">
+                <p>Ledgerly is a web app for looking after your own money. Tell it what you take home in a month, add what you spend, and it keeps one figure up front: what’s still yours to spend.</p>
+                <p>It’s for people who want to know where the month stands without running a spreadsheet. Add a purchase whichever way is easiest, and look back whenever you wonder where the money went.</p>
+                <p>It works in the browser on your phone or computer, so there’s nothing to install.</p>
+              </div>
+            </div>
+            <div className="lg:col-span-6"><WaysInDemo /></div>
+          </Reveal>
+        </section>
+
         <section id="features" aria-labelledby="features-title" className={cn(WRAP, 'scroll-mt-20 py-24 sm:py-32')}>
-          <h2 id="features-title" className="max-w-3xl text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] sm:text-6xl">Less bookkeeping, more knowing</h2>
+          <h2 id="features-title" className={SECTION_TITLE}>Less bookkeeping, more knowing</h2>
           <div className="mt-16 space-y-24 sm:mt-20 sm:space-y-32">
             <Feature title="Ask, and see the proof" demo={<AssistantDemo />}>
               <p>Ask about your spending in plain words. The answer comes with the exact expenses it was added up from, so you can check it.</p>
-              <p>Tell it what you spent and it drafts the entry for you.</p>
+              <p>Tell it what you spent and it drafts the entry for you. It also speaks up by itself when a purchase is bigger than usual, or a category is climbing.</p>
             </Feature>
             <Feature title="A warning while it still helps" flip demo={<BudgetDemo />}>
               <p>Set a monthly limit for a category. Ledgerly speaks up at 80%, and again if you go over.</p>
@@ -121,6 +154,36 @@ export default function LandingPage() {
             <Feature title="The receipt does the typing" demo={<ReceiptDemo />}>
               <p>Take a photo. Ledgerly reads the store, the amount and the date, and picks a category.</p>
               <p>A clear receipt saves itself, with Undo close by. If the date is hard to read, you get the form filled in to check.</p>
+            </Feature>
+          </div>
+        </section>
+
+        <section aria-labelledby="longer-title" className="border-y border-line bg-surface-2">
+          <div className={cn(WRAP, 'py-24 sm:py-32')}>
+            <h2 id="longer-title" className={SECTION_TITLE}>Then look past this month</h2>
+            <div className="mt-16 space-y-24 sm:mt-20 sm:space-y-32">
+              <Feature title="Everything you own, minus what you owe" flip demo={<NetWorthDemo />}>
+                <p>Put your savings, retirement, car, home and crypto on one side, and your loans and cards on the other. Ledgerly keeps the total, and a chart of how it moves.</p>
+                <p>A home can fill in its own estimate from the address. A car or a house can carry its loan with it, so you see the part that’s really yours.</p>
+              </Feature>
+              <div className="grid gap-x-12 gap-y-20 md:grid-cols-2">
+                <HalfFeature title="A date for the thing you’re saving for" demo={<GoalDemo />}>Name a goal and what it costs. Ledgerly looks at what you put aside each month and tells you when you’ll get there. Only you can see it.</HalfFeature>
+                <HalfFeature title="Know what renews before it does" demo={<RenewalsDemo />}>When the same charge comes back a month later, Ledgerly notices and lists what’s due in the next month, so you can cancel what you don’t use.</HalfFeature>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="less-title" className={cn(WRAP, 'py-24 sm:py-32')}>
+          <h2 id="less-title" className={SECTION_TITLE}>Pay less for the same things</h2>
+          <div className="mt-16 space-y-24 sm:mt-20 sm:space-y-32">
+            <Feature title="Get the difference back" demo={<PriceDropDemo />}>
+              <p>Some stores refund the difference when a price drops soon after you buy. Watch a purchase, and if you see it cheaper, type in the new price.</p>
+              <p>Ledgerly tells you what to ask for and the last day to ask. It starts from the usual rules at Target, Best Buy, Amazon and Walmart, and you can set the date from your own receipt.</p>
+            </Feature>
+            <Feature title="Pass a good price along" flip demo={<ShareDemo />}>
+              <p>The deals board is where people who use Ledgerly post prices worth knowing. Vote, reply, or save one for later.</p>
+              <p>Add friends by their @username to message them and send a deal straight into the chat. People see your username, never your name or email.</p>
             </Feature>
           </div>
         </section>
