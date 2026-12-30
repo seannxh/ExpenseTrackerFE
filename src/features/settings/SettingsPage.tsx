@@ -9,6 +9,7 @@ import BankSection from '@/features/bank/BankSection';
 import UsernameSection from '@/features/social/UsernameSection';
 import AlertsSection from '@/features/alerts/AlertsSection';
 import PrivacySection from '@/features/profile/PrivacySection';
+import { PageLoader } from '@/shared/PageLoader';
 import { useProfile } from './profile';
 import { getApiMessage, getFieldErrors } from '@/shared/errors';
 import { changePassword, deleteUser, logoutRemote, signout, updateUser } from '@/features/auth/authService';
@@ -226,6 +227,8 @@ function DangerSection() {
 }
 
 export default function SettingsPage() {
+  const { loading } = useProfile();
+  if (loading) return <PageLoader />;
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>

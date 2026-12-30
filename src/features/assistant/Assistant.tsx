@@ -9,7 +9,8 @@ import { getApiMessage } from '@/shared/errors';
 import { budgetStatus, findInsights, weeklyCheckIn } from './insights';
 import { monthKey } from '@/shared/analytics';
 import { cn, formatDate, formatMoney } from '@/shared/utils';
-import { Button, Skeleton } from '@/shared/ui';
+import { Button } from '@/shared/ui';
+import { Loading } from '@/shared/PageLoader';
 import { useKeyboardSpace } from '@/shared/useKeyboardSpace';
 import { isDemo } from '@/demo/flag';
 
@@ -146,7 +147,7 @@ export default memo(function Assistant({ open, onOpen, onClose }: { open: boolea
         </header>
 
         <div ref={scroller} className="flex-1 overflow-y-auto overscroll-contain px-6 pb-6 max-sm:px-5 max-sm:pt-4">
-          {loading ? <Skeleton className="h-40" /> : insights.length ? (
+          {loading ? <p className="text-muted">Looking through your expenses…</p> : insights.length ? (
             <ul className="space-y-6">
               {insights.map((s) => {
                 const on = marks?.label === s.title;
@@ -174,7 +175,7 @@ export default memo(function Assistant({ open, onOpen, onClose }: { open: boolea
                   {m.drafts?.map((draft, n) => <DraftSlip key={n} draft={draft} onConfirm={() => confirmDraft(i, n)} onCancel={() => setDraftStatus(i, n, 'cancelled')} />)}
                 </div>
               )))}
-            {sending && <p className="text-[15px] text-muted">Looking through your expenses…</p>}
+            {sending && <div><p className="text-[15px] text-muted">Looking through your expenses…</p><Loading label="Thinking" className="mt-3 min-h-14 justify-start" /></div>}
           </div>
         </div>
 

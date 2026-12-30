@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ArrowLeft, ImageIcon, RefreshCw } from 'lucide-react';
-import { Button, Card, ConfirmDialog, Skeleton } from '@/shared/ui';
+import { Button, Card, ConfirmDialog } from '@/shared/ui';
+import { PageLoader } from '@/shared/PageLoader';
 import { getApiMessage } from '@/shared/errors';
 import { cn, formatDate, formatMoney } from '@/shared/utils';
 import { assetType, payoffText } from './assets';
@@ -30,7 +31,7 @@ export default function AssetPage() {
     return () => c.abort();
   }, [id]);
 
-  if (asset === undefined) return <div className="mx-auto max-w-3xl"><Skeleton className="h-64" /></div>;
+  if (asset === undefined) return <PageLoader />;
   if (asset === null) return <Card className="mx-auto max-w-3xl p-6 text-sm text-muted">We couldn’t find that asset. <Link to="/profile" className="font-semibold text-brand">Back to your profile</Link></Card>;
 
   const { icon: Icon, label } = assetType(asset.type);

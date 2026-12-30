@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { AtSign } from 'lucide-react';
 import { Button, Card, Input } from '@/shared/ui';
+import { Loading } from '@/shared/PageLoader';
 import { getApiMessage } from '@/shared/errors';
 import { changeUsername, checkUsername, getMyProfile, type MyProfile } from './socialService';
 import { friendlyDate, normalizeUsername, usernameProblem } from './usernames';
@@ -62,6 +63,7 @@ export default function UsernameSection() {
     <Card className="p-6">
       <h2 className="text-base font-semibold">Username</h2>
       <p className="mb-5 mt-0.5 text-sm text-muted">Other people see your @username, never your name or email.</p>
+      {!profile && !problem ? <Loading label="Loading your username" /> : (
       <form onSubmit={onSubmit} className="flex flex-col gap-4 sm:flex-row sm:items-start sm:[&>button]:mt-[26px]">
       <div className="flex-1">
         <Input label="Username" value={draft} maxLength={21} autoCapitalize="none" autoCorrect="off" spellCheck={false}
@@ -70,6 +72,7 @@ export default function UsernameSection() {
       </div>
       <Button type="submit" loading={saving} disabled={!changed || !!problem || locked}>Save username</Button>
       </form>
+      )}
     </Card>
   );
 }

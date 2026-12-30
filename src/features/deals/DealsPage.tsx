@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ImagePlus, Loader2, PenSquare, PlaySquare, ShieldCheck, UserX, X } from 'lucide-react';
+import { ImagePlus, PenSquare, PlaySquare, ShieldCheck, UserX, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button, ConfirmDialog, DateInput, Input, Select, Sheet, Skeleton } from '@/shared/ui';
+import { Button, ConfirmDialog, DateInput, Input, Select, Sheet } from '@/shared/ui';
+import { Loading, PageLoader } from '@/shared/PageLoader';
 import { SelectMenu } from '@/shared/pickers';
 import { CATEGORIES, cn } from '@/shared/utils';
 import { getApiMessage, getFieldErrors } from '@/shared/errors';
@@ -149,7 +150,7 @@ export default function DealsPage() {
       </div>
 
       {loading ? (
-        <div className="space-y-6 py-6" aria-busy>{[0, 1, 2].map((i) => <Skeleton key={i} className="h-36 w-full" />)}</div>
+        <PageLoader />
       ) : error ? (
         <div className="py-12 text-center">
           <p className="text-muted">{error}</p>
@@ -181,7 +182,7 @@ export default function DealsPage() {
           {!last ? (
             <div className="py-6 text-center">
               {/* Scrolling loads more by itself; the button is there for keyboards and if scrolling doesn't. */}
-              <Button variant="secondary" loading={more} onClick={loadMore}>Show more</Button>
+              {more ? <Loading label="Loading more deals" /> : <Button variant="secondary" onClick={loadMore}>Show more</Button>}
             </div>
           ) : deals.length > 10 && (
             <p className="py-8 text-center text-sm text-muted">You’re all caught up.</p>
@@ -392,7 +393,7 @@ function BlockedSheet({ open, onClose, onChanged }: { open: boolean; onClose: ()
   return (
     <Sheet open={open} onClose={onClose} title="People you blocked" description="You don’t see deals from these people.">
       {people === null ? (
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted" aria-label="Loading" />
+        <Loading />
       ) : people.length === 0 ? (
         <p className="text-muted">You haven’t blocked anyone.</p>
       ) : (

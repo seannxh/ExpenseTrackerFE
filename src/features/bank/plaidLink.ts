@@ -1,3 +1,5 @@
+import { during } from '@/shared/waiting';
+
 type Institution = { institution_id: string; name: string } | null;
 type Handler = { open: () => void; destroy: () => void };
 type Plaid = {
@@ -30,7 +32,7 @@ function loadPlaid(): Promise<Plaid> {
 
 /** Opens Plaid's own sign-in window. We never see the bank password. Resolves to null if the user closes it. */
 export async function openPlaid(token: string): Promise<LinkResult | null> {
-  const plaid = await loadPlaid();
+  const plaid = await during('Connecting your bank', loadPlaid);
   return new Promise((resolve, reject) => {
     const handler = plaid.create({
       token,

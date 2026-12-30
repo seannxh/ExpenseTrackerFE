@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, FileUp, Search } from 'lucide-react';
 import { Button } from '@/shared/ui';
+import { Loading } from '@/shared/PageLoader';
+import { during } from '@/shared/waiting';
 import { control, DateField, SelectMenu } from '@/shared/pickers';
 import TransactionList from './TransactionList';
 import { useExpenses } from './expenses-context';
@@ -82,7 +84,7 @@ export default function TransactionsPage() {
       return;
     }
     try {
-      await downloadTransactionsCsv(query);
+      await during('Preparing your CSV', () => downloadTransactionsCsv(query));
     } catch (err) {
       toast.error(getApiMessage(err, 'Couldn’t export your transactions. Please try again.'));
     }
@@ -130,12 +132,17 @@ export default function TransactionsPage() {
         </div>
         {invalidRange && <p className="border-b border-line bg-danger-soft px-4 py-2 text-sm text-danger">The end date must be on or after the start date.</p>}
         {showError && <p role="alert" className="border-b border-line bg-danger-soft px-4 py-2 text-sm text-danger">{showError}</p>}
+        <div className="relative">
+        {result && loading && <Loading label="Updating the list" className="pointer-events-none absolute inset-x-0 top-0 z-10 min-h-48" />}
+        <div className={cn('transition-opacity', result && loading && 'opacity-25 delay-[400ms]')}>
         <TransactionList
           items={invalidRange ? [] : result?.rows ?? []}
           loading={!result && loading}
           byDay={sort === 'newest' || sort === 'oldest'}
           emptyHint={q || category !== 'all' || from || to ? 'Nothing matches those filters. Try widening them.' : undefined}
         />
+        </div>
+        </div>
         {count > 0 && (
           <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm text-muted">
             <span aria-live="polite">Showing {first}–{last} of {count}</span>

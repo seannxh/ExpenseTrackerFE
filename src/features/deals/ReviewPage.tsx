@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Button, Skeleton } from '@/shared/ui';
+import { Button } from '@/shared/ui';
+import { PageLoader } from '@/shared/PageLoader';
 import { getApiMessage, getStatus } from '@/shared/errors';
 import { decide, getReviewQueue, type QueueItem } from './dealService';
 import { timeAgo } from './time';
@@ -40,7 +41,7 @@ export default function ReviewPage() {
       <h1 className="mt-2 text-3xl font-bold tracking-tight">Review queue</h1>
       <p className="mt-1 text-[15px] text-muted">Deals and replies the checker held or removed, or that three people reported.</p>
       {items === null ? (
-        <Skeleton className="mt-6 h-40 w-full" />
+        <PageLoader />
       ) : denied ? (
         <p className="mt-6 text-muted">Only reviewers can open this page.</p>
       ) : items.length === 0 ? (

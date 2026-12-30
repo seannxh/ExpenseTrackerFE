@@ -1,5 +1,6 @@
 import { ArrowDownLeft, Pencil, Trash2, Undo2 } from 'lucide-react';
-import { Button, Skeleton } from '@/shared/ui';
+import { Button } from '@/shared/ui';
+import { Loading } from '@/shared/PageLoader';
 import { useExpenses } from './expenses-context';
 import { categoryMeta, cn, familyColor, formatDate, formatMoney, parseDate, toISODate } from '@/shared/utils';
 import { sum } from '@/shared/analytics';
@@ -20,13 +21,7 @@ export default function TransactionList({ items, loading, emptyHint, byDay = tru
 }) {
   const { openEdit, askDelete, openAdd } = useExpenses();
 
-  if (loading) {
-    return (
-      <div className="space-y-5 py-4" aria-label="Loading expenses">
-        {Array.from({ length: 5 }).map((_, i) => <div key={i} className="flex justify-between"><Skeleton className="h-5 w-48" /><Skeleton className="h-5 w-20" /></div>)}
-      </div>
-    );
-  }
+  if (loading) return <Loading label="Loading expenses" className="min-h-72" />;
 
   if (items.length === 0) {
     return (

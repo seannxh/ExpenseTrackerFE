@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ArrowLeft, Ban, Flag, MessageCircle, Send } from 'lucide-react';
-import { Button, Card, ConfirmDialog, Select, Sheet, Skeleton } from '@/shared/ui';
+import { Button, Card, ConfirmDialog, Select, Sheet } from '@/shared/ui';
+import { Loading } from '@/shared/PageLoader';
+import { during } from '@/shared/waiting';
 import { getApiMessage, getStatus } from '@/shared/errors';
 import { cn } from '@/shared/utils';
 import {
@@ -41,7 +43,7 @@ function NoChats() {
 }
 
 function ConversationList({ rows, active }: { rows: ConversationRow[] | null; active?: string }) {
-  if (rows === null) return <div className="space-y-3 p-4"><Skeleton className="h-12" /><Skeleton className="h-12" /></div>;
+  if (rows === null) return <Loading label="Loading your chats" className="h-48" />;
   if (rows.length === 0) return <NoChats />;
   return (
     <ul className="divide-y divide-line">
@@ -158,7 +160,7 @@ function ChatView({ username }: { username: string }) {
     const first = messages?.[0]?.id;
     if (!first) return;
     try {
-      const chat = await getChat(username, { before: first });
+      const chat = await during('Finding earlier messages', () => getChat(username, { before: first }));
       setMessages((m) => [...chat.messages, ...(m ?? [])]);
       setHasOlder(chat.hasOlder);
     } catch (err) {
@@ -206,7 +208,7 @@ function ChatView({ username }: { username: string }) {
       </header>
 
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4" aria-live="polite">
-        {messages === null && <Skeleton className="h-10 w-2/3" />}
+        {messages === null && <Loading label="Loading this chat" className="h-full" />}
         {hasOlder && <div className="text-center"><Button size="sm" variant="secondary" onClick={loadOlder}>Load earlier messages</Button></div>}
         {messages?.length === 0 && <p className="text-center text-sm text-muted">Say hi to {handle(username)}.</p>}
         {messages?.map((m) => (
