@@ -80,7 +80,7 @@ export default function NetWorthChart({ refreshKey, startWith = 'month', saveTod
           <h2 className="text-lg font-bold">Net worth over time</h2>
           <p className="mt-0.5 text-sm text-muted">
             {joined && <>You joined {formatDate(joined)}. </>}
-            {joinedEarlier && <>Tracking started {formatDate(first.day)}. </>}
+            {joinedEarlier && points!.length > 1 && <>Tracking started {formatDate(first.day)}. </>}
             <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" aria-hidden />Only you can see this.</span>
           </p>
         </div>
@@ -101,7 +101,7 @@ export default function NetWorthChart({ refreshKey, startWith = 'month', saveTod
           : points === null ? <Skeleton className="h-48" />
           : points.length < 2 ? (
             <div className="rounded-lg bg-surface-2 px-4 py-6 text-center">
-              <p className="font-semibold">{!first || first.day === today ? 'Tracking starts today' : `Tracking started ${formatDate(first.day)}`}{first && `, at ${formatMoney(first.net)}`}</p>
+              <p className="font-semibold">{!first || first.day >= today ? 'Tracking starts today' : `Tracking started ${formatDate(first.day)}`}{first && `, at ${formatMoney(first.net)}`}</p>
               <p className="mx-auto mt-1 max-w-sm text-pretty text-sm text-muted">Ledgerly saves your net worth once a day from here on. Come back in a few days to see it move.</p>
             </div>
           ) : (
