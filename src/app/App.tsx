@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { PageLoader } from '@/shared/PageLoader';
+import { OpeningDone } from './OpeningDone';
 import RequireAuth from './RequireAuth';
 import { isSignedIn } from '@/features/auth/session';
 import LandingPage from '@/features/landing/LandingPage';
@@ -33,6 +34,7 @@ const Front = () => (isSignedIn() ? <Navigate to="/dashboard" replace /> : <Land
 export default function App() {
   return (
     <Suspense fallback={<PageLoader fullScreen />}>
+    <OpeningDone />
     <Routes>
       <Route path="/" element={<Front />} />
       <Route path="/login" element={isDemo ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
