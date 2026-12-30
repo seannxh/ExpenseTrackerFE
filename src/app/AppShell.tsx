@@ -17,6 +17,8 @@ import { refreshBalances } from '@/features/bank/balances';
 import { arrived } from '@/shared/waiting';
 import { useDismiss } from '@/shared/useDismiss';
 import { cn } from '@/shared/utils';
+import { DemoBar } from '@/demo/DemoBar';
+import { isDemoTab } from '@/demo/flag';
 import { Badge, UnreadProvider, useUnread } from '@/features/social/useUnread';
 
 // Side by side from lg up; on small screens they're in the menu button.
@@ -100,6 +102,7 @@ function Frame() {
   return (
     <div className="flex min-h-full flex-col overflow-x-clip xl:pr-[400px]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-bg focus:p-3">Skip to content</a>
+      {isDemoTab && <DemoBar onLeave={handleSignOut} />}
       <header className="sign-nav sticky top-0 z-20 border-b border-line bg-bg">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-x-6 px-4 sm:h-18 sm:px-8 xl:max-2xl:gap-x-4">
           <Logo />

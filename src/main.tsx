@@ -1,6 +1,6 @@
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, MemoryRouter } from 'react-router-dom';
+import { BrowserRouter, HashRouter, MemoryRouter } from 'react-router-dom';
 import { Toaster } from 'sonner';
 
 import './index.css';
@@ -10,7 +10,7 @@ import { WaitScreen } from '@/shared/WaitScreen';
 import { API } from '@/features/auth/authService';
 import { isSignedIn, markSignedIn } from '@/features/auth/session';
 import { preloadApp } from '@/app/preload';
-import { isDemo } from '@/demo/flag';
+import { isDemo, isDemoTab } from '@/demo/flag';
 
 if (isDemo) {
   const { demoAdapter, demoEmail } = await import('@/demo/adapter');
@@ -20,11 +20,14 @@ if (isDemo) {
 
 if (isSignedIn()) preloadApp();
 
-/** The demo runs inside a frame that owns the address bar, so it keeps its page in memory. `#/profile` opens on that page. */
+/**
+ * In a tab of its own the demo keeps its page after the #, so Back, reload and copied links work. In a frame it keeps
+ * the page in memory, because Back belongs to the page around it. `#/profile` opens on that page either way.
+ */
 function Router({ children }: { children: ReactNode }) {
-  return isDemo
-    ? <MemoryRouter initialEntries={[location.hash.slice(1) || '/']}>{children}</MemoryRouter>
-    : <BrowserRouter>{children}</BrowserRouter>;
+  if (isDemoTab) return <HashRouter>{children}</HashRouter>;
+  if (isDemo) return <MemoryRouter initialEntries={[location.hash.slice(1) || '/']}>{children}</MemoryRouter>;
+  return <BrowserRouter>{children}</BrowserRouter>;
 }
 
 function Root() {

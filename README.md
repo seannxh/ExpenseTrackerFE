@@ -11,19 +11,17 @@ What the product does and how it all fits together:
 [System design](https://github.com/seannxh/ExpenseTrackerBE/blob/main/docs/SYSTEM_DESIGN.md) (in the API repository).
 
 ---
-## Username: user@testing.com
-## Password: User123!
+## Live demo
 
-## 🌐 Live Demo
+**[Open the demo](https://ledgerly-tracker-seven.vercel.app/demo/index.html)**, or sign in at
+[ledgerly-tracker-seven.vercel.app](https://ledgerly-tracker-seven.vercel.app/login) with:
 
-**Frontend (S3 Hosting)**  
-http://expensefrontendreal.s3-website-us-east-1.amazonaws.com
+| Username | Password |
+|---|---|
+| `demo` | `ledgerly` |
 
-**Backend API (AWS EB)**  
-http://expensetracker-env.eba-2mpjph9f.us-east-2.elasticbeanstalk.com
-
-**Swagger UI (if enabled)**  
-http://expensetracker-env.eba-2mpjph9f.us-east-2.elasticbeanstalk.com/swagger-ui/index.html
+It's the real app on sample data: six months of spending, budgets, goals, linked accounts, net worth, friends and
+deals. The data lives in your browser tab, so change anything you like. Reloading starts it over.
 
 ---
 

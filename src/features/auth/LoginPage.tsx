@@ -7,6 +7,7 @@ import AuthLayout from './AuthLayout';
 import GoogleButton from './GoogleButton';
 import { Button, Input, PasswordInput } from '@/shared/ui';
 import { isDemo } from '@/demo/flag';
+import { DEMO_LOGIN, isDemoLogin, isDemoUsername, openDemo } from '@/demo/login';
 import { login } from './authService';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -22,12 +23,17 @@ export default function LoginPage() {
   useEffect(preloadApp, []); // while they type
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/dashboard';
 
-  const emailErr = touched.email && !EMAIL_RE.test(email) ? 'Enter a valid email address' : '';
+  const emailErr = touched.email && !EMAIL_RE.test(email) && !isDemoUsername(email) ? 'Enter a valid email address' : '';
   const passErr = touched.password && !password ? 'Enter your password' : '';
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setTouched({ email: true, password: true });
+    if (isDemoUsername(email) && password) {
+      if (isDemoLogin(email, password)) openDemo();
+      else setError(`The demo’s password is “${DEMO_LOGIN.password}”.`);
+      return;
+    }
     if (!EMAIL_RE.test(email) || !password) return;
     setLoading(true);
     setError('');
@@ -81,6 +87,14 @@ export default function LoginPage() {
           {loading ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
+
+      <section aria-label="Demo login" className="mt-6 rounded-lg border border-line bg-surface-2 p-4">
+        <p className="font-semibold">Just looking around?</p>
+        <p className="mt-1 text-pretty text-sm text-muted">
+          Use <strong className="text-fg">{DEMO_LOGIN.username}</strong> as the email and <strong className="text-fg">{DEMO_LOGIN.password}</strong> as the password, or go straight in. It’s all sample data.
+        </p>
+        <Button type="button" variant="secondary" onClick={openDemo} className="mt-3 w-full">Try the demo</Button>
+      </section>
     </AuthLayout>
   );
 }
