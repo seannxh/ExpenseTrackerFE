@@ -17,6 +17,7 @@ import ImportSheet from '@/features/import/ImportSheet';
 import { useBank, type Bank } from '@/features/bank/useBank';
 import { isDemo } from '@/demo/flag';
 import { readSaved, writeSaved } from '@/shared/savedNumbers';
+import { storage } from '@/shared/storage';
 
 /** A set of expenses to show on the overview. `evidence` tints them: the assistant is backing up a claim. */
 export type Marks = { label: string; ids: number[]; evidence?: boolean };
@@ -81,7 +82,7 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
   // Local copy keyed per user: shows instantly, and keeps working if the server can't store it yet.
   const cacheKey = `takeHome:${getSessionUser()?.email ?? ''}`;
   const [takeHome, setTakeHomeState] = useState<number>(() => {
-    try { return Number(localStorage.getItem(cacheKey) ?? localStorage.getItem('takeHome')) || 0; } catch { return 0; }
+    try { return Number(storage().getItem(cacheKey) ?? storage().getItem('takeHome')) || 0; } catch { return 0; }
   });
 
   const [loadedFrom, setLoadedFrom] = useState(firstLoadFrom);
@@ -153,9 +154,9 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     for (const s of budgetStatus(expenses, budgets, month)) {
       const key = `budgetAlert:${getSessionUser()?.email ?? ''}:${s.category}`;
       let told = 0;
-      try { const [m, l] = (localStorage.getItem(key) ?? '').split('|'); told = m === month ? Number(l) || 0 : 0; } catch { /* ignore */ }
+      try { const [m, l] = (storage().getItem(key) ?? '').split('|'); told = m === month ? Number(l) || 0 : 0; } catch { /* ignore */ }
       if (s.level > told) toast.warning(s.text, { id: key, duration: 8000 });
-      if (s.level !== told) try { localStorage.setItem(key, `${month}|${s.level}`); } catch { /* ignore */ }
+      if (s.level !== told) try { storage().setItem(key, `${month}|${s.level}`); } catch { /* ignore */ }
     }
   }, [expenses, budgets, loading]);
 
@@ -225,7 +226,7 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
   };
 
   const cache = useCallback((v: number) => {
-    try { localStorage.setItem(cacheKey, String(v)); } catch { /* ignore */ }
+    try { storage().setItem(cacheKey, String(v)); } catch { /* ignore */ }
   }, [cacheKey]);
 
   // The account is the source of truth once the profile has loaded.

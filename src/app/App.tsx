@@ -4,6 +4,8 @@ import { PageLoader } from '@/shared/PageLoader';
 import RequireAuth from './RequireAuth';
 import { isSignedIn } from '@/features/auth/session';
 import AppShell from './AppShell';
+import LandingPage from '@/features/landing/LandingPage';
+import { isDemo } from '@/demo/flag';
 import LoginPage from '@/features/auth/LoginPage';
 import SignupPage from '@/features/auth/SignupPage';
 
@@ -33,9 +35,9 @@ export default function App() {
   return (
     <Suspense fallback={<PageLoader fullScreen />}>
     <Routes>
-      <Route path="/" element={<Navigate to={signedIn ? '/dashboard' : '/login'} replace />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/" element={signedIn ? <Navigate to="/dashboard" replace /> : <LandingPage />} />
+      <Route path="/login" element={isDemo ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
+      <Route path="/signup" element={isDemo ? <Navigate to="/dashboard" replace /> : <SignupPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/oauth2/success" element={<OAuthSuccess />} />
