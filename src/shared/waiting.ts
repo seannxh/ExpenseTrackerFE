@@ -2,16 +2,20 @@
  * What the app is waiting on the server for. Anything that changes data starts a wait here, and WaitScreen shows it
  * if it takes long enough to notice.
  */
-type Wait = { title: string };
-export type Waiting = { title: string | null; /** The server was asleep and is starting up. */ waking: boolean };
+type Wait = { title: string; atOnce?: boolean };
+export type Waiting = {
+  title: string | null;
+  /** Show the screen now instead of giving the wait a moment to finish first. */ atOnce: boolean;
+  /** The server was asleep and is starting up. */ waking: boolean;
+};
 
 let waits: Wait[] = [];
-let state: Waiting = { title: null, waking: false };
+let state: Waiting = { title: null, atOnce: false, waking: false };
 const listeners = new Set<() => void>();
 
 const update = (change: Partial<Waiting>) => {
   const next = { ...state, ...change };
-  if (next.title === state.title && next.waking === state.waking) return;
+  if (next.title === state.title && next.atOnce === state.atOnce && next.waking === state.waking) return;
   state = next;
   listeners.forEach((tell) => tell());
 };
@@ -24,10 +28,10 @@ export const subscribe = (listener: () => void) => {
 export const setWaking = (waking: boolean) => update({ waking });
 
 /** Starts a wait and returns the function that ends it. The one that started first names the screen. */
-export const startWait = (title: string) => {
-  const wait = { title };
+export const startWait = (title: string, atOnce = false) => {
+  const wait: Wait = { title, atOnce };
   waits.push(wait);
-  const show = () => update({ title: waits[0]?.title ?? null });
+  const show = () => update({ title: waits[0]?.title ?? null, atOnce: waits.some((w) => w.atOnce) });
   show();
   return () => {
     waits = waits.filter((w) => w !== wait);
@@ -39,6 +43,21 @@ export const startWait = (title: string) => {
 export const during = async <T,>(title: string, work: () => Promise<T>): Promise<T> => {
   const end = startWait(title);
   try { return await work(); } finally { end(); }
+};
+
+/** Signing in is one wait, from the button (or from coming back from Google) until the first page has its numbers. */
+const ARRIVE_WITHIN_MS = 20_000; // a page that never says it's ready can't keep the screen up
+let endArrival: (() => void) | null = null;
+let tooLong: ReturnType<typeof setTimeout> | undefined;
+
+export const startArriving = (title: string, atOnce = false) => { endArrival ??= startWait(title, atOnce); };
+/** Signed in: the first page is loading. */
+export const nearlyThere = () => { if (endArrival) tooLong = setTimeout(arrived, ARRIVE_WITHIN_MS); };
+/** The first page is ready, or signing in didn't work. */
+export const arrived = () => {
+  clearTimeout(tooLong);
+  endArrival?.();
+  endArrival = null;
 };
 
 /** Runs by itself, already shows its result before the server answers, or (chat) has its own place to say it's thinking. */

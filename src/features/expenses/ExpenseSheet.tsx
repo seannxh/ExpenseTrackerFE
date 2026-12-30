@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { DollarSign } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button, Input, Select, Sheet } from '@/shared/ui';
+import { Button, DateInput, Input, Select, Sheet } from '@/shared/ui';
 import { createExpense, updateExpense, type EntryKind, type Expense } from './expenseService';
 import { CATEGORIES, INCOME_SOURCES, cn, toISODate } from '@/shared/utils';
 import { roundMoney } from '@/shared/money';
@@ -99,11 +99,8 @@ export default function ExpenseSheet({ open, editing, note, onClose, onSaved }: 
           onChange={(e) => setTitle(e.target.value)} error={show('title')} />
         <Input label="Amount" inputMode="decimal" placeholder="0.00" value={amount}
           onChange={(e) => setAmount(e.target.value)} error={show('amount')} left={<DollarSign className="h-4 w-4" />} />
-        <Select label={income ? 'Source' : kind === 'REFUND' ? 'Category it was bought in' : 'Category'} value={category} onChange={(e) => setCategory(e.target.value)}>
-          {options.map((c) => <option key={c} value={c}>{c}</option>)}
-        </Select>
-        <Input label="Date" type="date" value={date} max="9999-12-31"
-          onChange={(e) => setDate(e.target.value)} error={show('date')} />
+        <Select label={income ? 'Source' : kind === 'REFUND' ? 'Category it was bought in' : 'Category'} value={category} onChange={setCategory} options={options} />
+        <DateInput label="Date" value={date} required onChange={setDate} error={show('date')} />
 
         <div className="flex gap-3 pt-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cancel</Button>

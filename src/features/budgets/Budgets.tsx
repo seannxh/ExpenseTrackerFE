@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Pencil } from 'lucide-react';
-import { Button } from '@/shared/ui';
+import { Button, Select } from '@/shared/ui';
 import { useExpenses } from '@/features/expenses/expenses-context';
 import { CATEGORIES, categoryMeta, familyColor, formatMoney } from '@/shared/utils';
 import { addMoney } from '@/shared/money';
@@ -34,11 +34,7 @@ export default function Budgets({ spent }: { spent: Map<string, number> }) {
       </div>
       {form && (
         <form onSubmit={submit} className="mt-5 flex flex-wrap items-end gap-3 rounded-lg bg-surface-2 p-4">
-          <label className="text-sm font-medium">Category
-            <select value={form.category} disabled={form.editing} onChange={(e) => setForm({ ...form, category: e.target.value })} className="mt-1 block h-11 rounded-md border border-line bg-surface px-3 text-base">
-              {(form.editing ? [form.category] : free).map((c) => <option key={c}>{c}</option>)}
-            </select>
-          </label>
+          <div className="w-full sm:w-52"><Select label="Category" value={form.category} disabled={form.editing} onChange={(category) => setForm({ ...form, category })} options={form.editing ? [form.category] : free} /></div>
           <label className="text-sm font-medium">Monthly limit
             <input autoFocus inputMode="decimal" autoComplete="off" value={form.amount} placeholder="200" onChange={(e) => setForm({ ...form, amount: e.target.value })} className="mt-1 block h-11 w-32 rounded-md border border-line bg-surface px-3 text-base" />
           </label>

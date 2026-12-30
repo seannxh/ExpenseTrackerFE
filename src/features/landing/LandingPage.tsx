@@ -211,7 +211,7 @@ export default function LandingPage() {
           </Reveal>
         </section>
 
-        <section className="hero">
+        <section className="hero when-near">
           <div className={cn(WRAP, 'flex flex-col items-start gap-10 py-20 sm:py-24 md:flex-row md:items-center md:justify-between')}>
             <div>
               <h2 className="max-w-xl text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] sm:text-5xl">Start with this month</h2>

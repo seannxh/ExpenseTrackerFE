@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentWait, during, startWait, waitTitle } from './waiting';
+import { arrived, currentWait, during, nearlyThere, startArriving, startWait, waitTitle } from './waiting';
 
 describe('waiting', () => {
   it('keeps the first name until everything has finished', () => {
@@ -16,6 +16,20 @@ describe('waiting', () => {
   it('ends when the work fails', async () => {
     await expect(during('Saving', () => Promise.reject(new Error('no')))).rejects.toThrow('no');
     expect(currentWait().title).toBeNull();
+  });
+});
+
+describe('signing in', () => {
+  it('is one screen from start to finish, whatever is asked for on the way', async () => {
+    startArriving('Signing you in', true);
+    startArriving('Signing you in'); // the request itself joins the screen that is already up
+    expect(currentWait()).toMatchObject({ title: 'Signing you in', atOnce: true });
+    await during('Saving', async () => expect(currentWait().title).toBe('Signing you in'));
+    nearlyThere();
+    expect(currentWait().title).toBe('Signing you in');
+    arrived();
+    arrived();
+    expect(currentWait()).toMatchObject({ title: null, atOnce: false });
   });
 });
 

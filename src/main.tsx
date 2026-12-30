@@ -8,7 +8,8 @@ import App from '@/app/App';
 import { ThemeProvider, useTheme } from '@/app/theme';
 import { WaitScreen } from '@/shared/WaitScreen';
 import { API } from '@/features/auth/authService';
-import { markSignedIn } from '@/features/auth/session';
+import { isSignedIn, markSignedIn } from '@/features/auth/session';
+import { preloadApp } from '@/app/preload';
 import { isDemo } from '@/demo/flag';
 
 if (isDemo) {
@@ -16,6 +17,8 @@ if (isDemo) {
   API.defaults.adapter = demoAdapter;
   markSignedIn(demoEmail());
 }
+
+if (isSignedIn()) preloadApp();
 
 /** The demo runs inside a frame that owns the address bar, so it keeps its page in memory. `#/net-worth` opens on that page. */
 function Router({ children }: { children: ReactNode }) {

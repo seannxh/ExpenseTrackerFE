@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { getApiMessage } from '@/shared/errors';
 import { Mail } from 'lucide-react';
+import { preloadApp } from '@/app/preload';
 import AuthLayout from './AuthLayout';
 import GoogleButton from './GoogleButton';
 import { Button, Input, PasswordInput } from '@/shared/ui';
@@ -18,6 +19,7 @@ export default function LoginPage() {
   const oauthFailed = useSearchParams()[0].get('error') === 'oauth';
   const [error, setError] = useState(oauthFailed ? 'Google sign-in didn’t complete. Please try again.' : '');
   const navigate = useNavigate();
+  useEffect(preloadApp, []); // while they type
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/dashboard';
 
   const emailErr = touched.email && !EMAIL_RE.test(email) ? 'Enter a valid email address' : '';

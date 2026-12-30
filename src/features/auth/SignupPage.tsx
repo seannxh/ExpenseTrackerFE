@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, User } from 'lucide-react';
+import { preloadApp } from '@/app/preload';
 import AuthLayout from './AuthLayout';
 import GoogleButton from './GoogleButton';
 import PasswordRules, { isStrongPassword } from './PasswordRules';
@@ -21,6 +22,7 @@ export default function SignupPage() {
   const [error, setError] = useState('');
   const [serverFields, setServerFields] = useState<Record<string, string>>({});
   const navigate = useNavigate();
+  useEffect(preloadApp, []); // while they type
 
   const errors: Record<string, string> = {
     name: name.trim().length < 2 ? 'Enter your name (at least 2 characters)' : '',

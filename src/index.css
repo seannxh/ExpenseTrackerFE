@@ -123,9 +123,14 @@ button, a { touch-action: manipulation; }
   color: var(--fg); background-color: var(--hero); background-image: var(--hero-grain);
 }
 /* Runs the block (grain included) to both edges of its column's container. */
-.hero-bleed {
-  border-image: var(--hero-grain) fill 0 / 0 / 0 100vmax;
-  clip-path: inset(0 -100vmax);
+.hero-bleed { margin-inline: -1rem; padding-inline: 1rem; } /* up to the column's own padding: nothing extra to paint on a phone */
+@media (width >= 40rem) { .hero-bleed { margin-inline: -2rem; padding-inline: 2rem; } }
+@media (width >= 64rem) {
+  .hero-bleed {
+    margin-inline: 0; padding-inline: 0;
+    border-image: var(--hero-grain) fill 0 / 0 / 0 100vmax;
+    clip-path: inset(0 -100vmax);
+  }
 }
 
 /* Expenses the assistant is showing as evidence. The only place this tint is used. */
@@ -151,7 +156,7 @@ button, a { touch-action: manipulation; }
 .sign-nav { font-family: "Lilita One", "Libre Franklin", ui-sans-serif, system-ui, sans-serif; font-weight: 700; font-synthesis: none; letter-spacing: .015em; }
 .sign-nav .logo { font-family: var(--font-sans); letter-spacing: normal; }
 .sign-word { display: inline-block; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
-:is(a, button):hover > .sign-word { transform: translateY(-2px) rotate(-3deg); }
+@media (hover: hover) { :is(a, button):hover > .sign-word { transform: translateY(-2px) rotate(-3deg); } }
 
 /* Logo: the tile tips a little when you point at it. The loader makes it hop. */
 .logo-mark { transition: transform .2s cubic-bezier(.2,.8,.2,1); }
@@ -180,6 +185,8 @@ button, a { touch-action: manipulation; }
 }
 
 /* ---------- Landing page ---------- */
+/* The last block's coin keeps dropping, so the browser leaves the block alone until it is near the screen. */
+.when-near { content-visibility: auto; contain-intrinsic-size: auto 600px; }
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s ease-out, transform .7s cubic-bezier(.2,.8,.2,1); }
 .reveal.is-in { opacity: 1; transform: none; }
 @keyframes settle { from { transform: scale(1.07) } to { transform: none } }

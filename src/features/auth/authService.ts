@@ -2,7 +2,7 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { installGetCache } from '@/shared/getCache';
 import { clearSession, isSignedIn, markSignedIn } from './session';
 import { isDemo } from '@/demo/flag';
-import { during, setWaking, waitTitle } from '@/shared/waiting';
+import { arrived, during, nearlyThere, setWaking, startArriving, waitTitle } from '@/shared/waiting';
 
 /**
  * How sign-in works: the backend keeps a random session ID and refresh ID in HttpOnly cookies that page scripts
@@ -138,12 +138,19 @@ const signedOut = () => {
 
 /** Login, signup and Google sign-in all end the same way: remember who signed in (not the IDs). */
 const signIn = async (path: '/auth/login' | '/auth/signup' | '/auth/oauth/exchange', body: object, fallbackEmail = '') => {
-  const res = await API.post<AuthResponse>(path, body, {
-    headers: { 'Content-Type': 'application/json' },
-  });
-  const email = res.data?.email || fallbackEmail;
-  markSignedIn(email);
-  return { email };
+  startArriving(waitTitle('post', path) ?? 'Signing you in');
+  try {
+    const res = await API.post<AuthResponse>(path, body, {
+      headers: { 'Content-Type': 'application/json' },
+    });
+    const email = res.data?.email || fallbackEmail;
+    markSignedIn(email);
+    nearlyThere();
+    return { email };
+  } catch (err) {
+    arrived();
+    throw err;
+  }
 };
 
 export const login = (credentials: LoginCredentials) => signIn('/auth/login', credentials, credentials.email);

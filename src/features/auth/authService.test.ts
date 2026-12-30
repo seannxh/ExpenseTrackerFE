@@ -42,11 +42,11 @@ describe('a sleeping server', () => {
     };
     const sent = forgotPassword('sean@example.com');
     await vi.advanceTimersByTimeAsync(0);
-    expect(currentWait()).toEqual({ title: 'Sending your reset link', waking: true });
+    expect(currentWait()).toMatchObject({ title: 'Sending your reset link', waking: true });
     await vi.advanceTimersByTimeAsync(10_000);
     await sent;
     expect(asked).toEqual(['get /auth/csrf', 'get /auth/csrf', 'get /auth/csrf', 'post /auth/forgot-password']);
-    expect(currentWait()).toEqual({ title: null, waking: false });
+    expect(currentWait()).toMatchObject({ title: null, waking: false });
     vi.useRealTimers();
   });
 
