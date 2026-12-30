@@ -6,7 +6,6 @@ const TITLES: Record<string, string> = {
   '/transactions': 'Transactions',
   '/deals': 'Deals',
   '/deals/review': 'Review queue',
-  '/price-watch': 'Price watch',
   '/settings': 'Settings',
   '/profile': 'Profile',
   '/net-worth': 'Net worth',

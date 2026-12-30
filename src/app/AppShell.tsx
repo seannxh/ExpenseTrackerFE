@@ -27,7 +27,6 @@ const PRIMARY = [
 ] as const;
 const MORE = [
   { to: '/net-worth', label: 'Net worth' },
-  { to: '/price-watch', label: 'Price watch' },
   { to: '/settings', label: 'Settings' },
 ] as const;
 const NAV = [...PRIMARY, ...MORE];

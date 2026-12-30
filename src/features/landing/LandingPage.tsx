@@ -13,7 +13,6 @@ import AssistantDemo from './AssistantDemo';
 import BudgetDemo from './BudgetDemo';
 import GoalDemo from './GoalDemo';
 import NetWorthDemo from './NetWorthDemo';
-import PriceDropDemo from './PriceDropDemo';
 import ReceiptDemo from './ReceiptDemo';
 import RenewalsDemo from './RenewalsDemo';
 import { Reveal } from './Reveal';
@@ -177,11 +176,7 @@ export default function LandingPage() {
         <section aria-labelledby="less-title" className={cn(WRAP, 'py-24 sm:py-32')}>
           <h2 id="less-title" className={SECTION_TITLE}>Pay less for the same things</h2>
           <div className="mt-16 space-y-24 sm:mt-20 sm:space-y-32">
-            <Feature title="Get the difference back" demo={<PriceDropDemo />}>
-              <p>Some stores refund the difference when a price drops soon after you buy. Watch a purchase, and if you see it cheaper, type in the new price.</p>
-              <p>Ledgerly tells you what to ask for and the last day to ask. It starts from the usual rules at Target, Best Buy, Amazon and Walmart, and you can set the date from your own receipt.</p>
-            </Feature>
-            <Feature title="Pass a good price along" flip demo={<ShareDemo />}>
+            <Feature title="Pass a good price along" demo={<ShareDemo />}>
               <p>The deals board is where people who use Ledgerly post prices worth knowing. Vote, reply, or save one for later.</p>
               <p>Add friends by their @username to message them and send a deal straight into the chat. People see your username, never your name or email.</p>
             </Feature>
