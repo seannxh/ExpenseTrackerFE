@@ -7,6 +7,7 @@ import { Footer } from '@/shared/Footer';
 import { Button } from '@/shared/ui';
 import Assistant from '@/features/assistant/Assistant';
 import { ExpensesProvider, useExpenses } from '@/features/expenses/expenses-context';
+import { preloadPages } from './preload';
 import { useTheme } from './theme';
 import { usePageTitle } from './pageTitle';
 import { ProfileProvider } from '@/features/settings/profile';
@@ -98,6 +99,7 @@ function Frame() {
   useDismiss(moreOpen, () => setMoreOpen(false), moreRef);
   const moreActive = MORE.some(({ to }) => pathname.startsWith(to));
   usePageTitle(pathname);
+  useEffect(preloadPages, []);
 
   const handleSignOut = async () => {
     const confirmed = await logoutRemote();
