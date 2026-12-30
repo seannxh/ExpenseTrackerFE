@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { Logo } from '@/shared/Logo';
 import { FallingWords } from '@/shared/FallingWords';
 import { CoinJarArt } from '@/shared/Illustrations';
@@ -15,7 +16,10 @@ export default function AuthLayout({ title, subtitle, children, footer }: { titl
   return (
     <div className="grid min-h-full lg:grid-cols-2">
       <main className="flex flex-col px-6 py-8 sm:px-12">
-        <Link to="/" aria-label="Ledgerly home" className="self-start"><Logo /></Link>
+        <div className="flex items-center justify-between gap-4">
+          <Link to="/" aria-label="Ledgerly home"><Logo /></Link>
+          <Link to="/" className="inline-flex h-11 items-center gap-1.5 rounded-md px-3 text-[15px] font-semibold text-muted hover:bg-surface-2 hover:text-fg"><ArrowLeft className="h-4 w-4" aria-hidden /> Back to home</Link>
+        </div>
         <div className="m-auto w-full max-w-[400px] py-12">
           <h1 className="text-3xl font-extrabold tracking-tight"><FallingWords text={title} /></h1>
           <p className="mt-2 text-muted">{subtitle}</p>
