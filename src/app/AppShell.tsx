@@ -71,30 +71,30 @@ function Frame() {
   return (
     <div className="flex min-h-full flex-col overflow-x-clip xl:pr-[400px]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-bg focus:p-3">Skip to content</a>
-      <header className="sticky top-0 z-20 border-b border-line bg-bg">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-x-6 px-4 sm:h-18 sm:px-8 2xl:gap-x-10">
+      <header className="sign-nav sticky top-0 z-20 border-b border-line bg-bg">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-x-6 px-4 sm:h-18 sm:px-8 xl:max-2xl:gap-x-4">
           <Logo />
-          <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:max-2xl:gap-4 2xl:gap-9">
+          <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:max-2xl:gap-3 2xl:gap-5 min-[1700px]:gap-8">
             {PRIMARY.map(({ to, label }) => (
-              <NavLink key={to} to={to} className={({ isActive }) => cn('flex h-18 shrink-0 items-center whitespace-nowrap border-b-[3px] text-[15px]', isActive ? 'border-brand font-semibold text-brand' : 'border-transparent text-muted hover:text-fg')}>
-                {label}{badge(to)}
+              <NavLink key={to} to={to} className={({ isActive }) => cn('flex h-18 shrink-0 items-center whitespace-nowrap border-b-[3px] text-[17px] xl:max-2xl:text-base', isActive ? 'border-brand text-brand' : 'border-transparent text-fg hover:text-brand')}>
+                <span className="sign-word">{label}</span>{badge(to)}
               </NavLink>
             ))}
             <div ref={moreRef} className="relative">
-              <button type="button" aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)} className={cn('flex h-18 items-center gap-1 border-b-[3px] text-[15px] cursor-pointer', moreActive ? 'border-brand font-semibold text-brand' : 'border-transparent text-muted hover:text-fg')}>
-                More <ChevronDown className={cn('h-4 w-4 transition-transform', moreOpen && 'rotate-180')} aria-hidden />
+              <button type="button" aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)} className={cn('flex h-18 items-center gap-1 border-b-[3px] text-[17px] xl:max-2xl:text-base cursor-pointer', moreActive ? 'border-brand text-brand' : 'border-transparent text-fg hover:text-brand')}>
+                <span className="sign-word">More</span> <ChevronDown className={cn('h-4 w-4 transition-transform', moreOpen && 'rotate-180')} aria-hidden />
               </button>
               {moreOpen && (
                 <div role="menu" className="absolute left-0 top-full z-30 mt-1 min-w-44 rounded-md border border-line bg-bg py-1 shadow-lg">
                   {MORE.map(({ to, label }) => (
-                    <NavLink key={to} to={to} role="menuitem" className={({ isActive }) => cn('block px-4 py-2.5 text-[15px] hover:bg-surface-2', isActive ? 'font-semibold text-brand' : 'text-fg')}>{label}</NavLink>
+                    <NavLink key={to} to={to} role="menuitem" className={({ isActive }) => cn('block px-4 py-2.5 text-[17px] hover:bg-surface-2', isActive ? 'text-brand' : 'text-fg')}><span className="sign-word">{label}</span></NavLink>
                   ))}
                   {/* Below 2xl the bar has no room for these two, so they live here. */}
                   <div className="mt-1 border-t border-line pt-1 2xl:hidden">
-                    <button type="button" role="menuitem" onClick={toggle} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-[15px] hover:bg-surface-2 cursor-pointer">
+                    <button type="button" role="menuitem" onClick={toggle} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-[17px] hover:bg-surface-2 cursor-pointer">
                       {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}
                     </button>
-                    <button type="button" role="menuitem" onClick={handleSignOut} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-[15px] hover:bg-surface-2 cursor-pointer">
+                    <button type="button" role="menuitem" onClick={handleSignOut} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-[17px] hover:bg-surface-2 cursor-pointer">
                       <LogOut className="h-4 w-4" aria-hidden /> Sign out
                     </button>
                   </div>
@@ -110,7 +110,7 @@ function Frame() {
               <span className="sr-only">{scanning ? 'Reading your receipt' : 'Scan a receipt'}</span>
               <input type="file" accept="image/*" disabled={scanning} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { navigate('/dashboard'); scan(f); } }} />
             </label>
-            <Button onClick={openAdd} className="ml-2 whitespace-nowrap"><Plus className="h-4 w-4" aria-hidden /> <span>Add<span className="hidden sm:inline lg:max-2xl:hidden"> expense</span></span></Button>
+            <Button onClick={openAdd} className="ml-2 whitespace-nowrap text-[17px]!"><Plus className="h-4 w-4" aria-hidden /> <span>Add<span className="hidden sm:inline lg:max-2xl:hidden"> expense</span></span></Button>
             <button type="button" onClick={() => setMenuOpen((o) => !o)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="mobile-nav" className={cn(icon, 'ml-1 lg:hidden')}>
               {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -119,16 +119,16 @@ function Frame() {
         {menuOpen && (
           <nav id="mobile-nav" aria-label="Main" className="border-t border-line px-4 py-2 sm:px-8 lg:hidden">
             {NAV.map(({ to, label }) => (
-              <NavLink key={to} to={to} className={({ isActive }) => cn('flex items-center rounded-md px-3 py-3 text-[15px] hover:bg-surface-2', isActive ? 'font-semibold text-brand' : 'text-fg')}>
-                {label}{badge(to)}
+              <NavLink key={to} to={to} className={({ isActive }) => cn('flex items-center rounded-md px-3 py-3 text-[17px] hover:bg-surface-2', isActive ? 'text-brand' : 'text-fg')}>
+                <span className="sign-word">{label}</span>{badge(to)}
               </NavLink>
             ))}
             {/* On phones the bar only has room for scan, add and this menu, so these two move here. */}
             <div className="mt-1 flex gap-2 border-t border-line pt-2 sm:hidden">
-              <button type="button" onClick={toggle} className="flex flex-1 items-center gap-2 rounded-md px-3 py-3 text-[15px] hover:bg-surface-2 cursor-pointer">
+              <button type="button" onClick={toggle} className="flex flex-1 items-center gap-2 rounded-md px-3 py-3 text-[17px] hover:bg-surface-2 cursor-pointer">
                 {theme === 'dark' ? <Sun className="h-[18px] w-[18px]" aria-hidden /> : <Moon className="h-[18px] w-[18px]" aria-hidden />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}
               </button>
-              <button type="button" onClick={handleSignOut} className="flex flex-1 items-center gap-2 rounded-md px-3 py-3 text-[15px] hover:bg-surface-2 cursor-pointer">
+              <button type="button" onClick={handleSignOut} className="flex flex-1 items-center gap-2 rounded-md px-3 py-3 text-[17px] hover:bg-surface-2 cursor-pointer">
                 <LogOut className="h-[18px] w-[18px]" aria-hidden /> Sign out
               </button>
             </div>

@@ -83,21 +83,21 @@ export default function LandingPage() {
   return (
     <div className="flex min-h-full flex-col overflow-x-clip">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-bg focus:p-3">Skip to content</a>
-      <header className="sticky top-0 z-20 border-b border-line bg-bg">
+      <header className="sign-nav sticky top-0 z-20 border-b border-line bg-bg">
         <div className={cn(WRAP, 'flex h-16 items-center gap-6 sm:h-18')}>
           <Link to="/" aria-label="Ledgerly home"><Logo /></Link>
-          <nav aria-label="On this page" className="ml-6 hidden items-center gap-8 text-[15px] text-muted md:flex">
-            <a href="#demo" className="hover:text-fg">Demo</a>
-            <a href="#about" className="hover:text-fg">What it is</a>
-            <a href="#features" className="hover:text-fg">Features</a>
-            <a href="#your-data" className="hover:text-fg">Your data</a>
+          <nav aria-label="On this page" className="ml-6 hidden items-center gap-8 text-lg md:flex">
+            <a href="#demo" className="hover:text-brand"><span className="sign-word">Demo</span></a>
+            <a href="#about" className="hover:text-brand"><span className="sign-word">What it is</span></a>
+            <a href="#features" className="hover:text-brand"><span className="sign-word">Features</span></a>
+            <a href="#your-data" className="hover:text-brand"><span className="sign-word">Your data</span></a>
           </nav>
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
             <button type="button" onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className="hidden h-11 w-11 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg cursor-pointer sm:grid">
               {theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
             </button>
-            <Link to="/login" className="inline-flex h-11 items-center rounded-md px-3 text-[15px] font-semibold hover:bg-surface-2">Sign in</Link>
-            <Link to="/signup" className="inline-flex h-11 items-center rounded-md bg-brand px-4 text-[15px] font-semibold text-brand-fg hover:bg-brand-hover">Sign up</Link>
+            <Link to="/login" className="inline-flex h-11 items-center rounded-md px-3 text-lg hover:bg-surface-2"><span className="sign-word">Sign in</span></Link>
+            <Link to="/signup" className="inline-flex h-11 items-center rounded-md bg-brand px-4 text-lg text-brand-fg hover:bg-brand-hover"><span className="sign-word">Sign up</span></Link>
           </div>
         </div>
       </header>
