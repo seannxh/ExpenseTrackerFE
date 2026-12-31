@@ -10,6 +10,9 @@ deserves a second look. It uses the [ExpenseTracker API](https://github.com/sean
 What the product does and how it all fits together:
 [System design](https://github.com/seannxh/ExpenseTrackerBE/blob/main/docs/SYSTEM_DESIGN.md) (in the API repository).
 
+The AI chat got **29 of 30** right on its test questions:
+[Eval score](https://github.com/seannxh/ExpenseTrackerBE#eval-score) (in the API repository) says what they check and how far to trust it.
+
 ---
 ## Live demo
 
