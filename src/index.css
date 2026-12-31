@@ -172,6 +172,9 @@ button, a { touch-action: manipulation; }
 #boot .loader-mark { font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: -.025em; color: var(--brand); }
 .loader-track { position: relative; display: block; width: 96px; height: 3px; overflow: hidden; border-radius: 3px; background: var(--brand-soft); }
 .loader-track::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: 3px; background: var(--brand); animation: slide-bar 1.1s ease-in-out infinite; }
+/* Inside a message bubble while it is being sent. */
+.loader-track-small { width: 32px; height: 2px; background: color-mix(in srgb, currentColor 30%, transparent); }
+.loader-track-small::after { background: currentColor; }
 /* On the wood card the bar and coin are gold, and coins drop faster than on the sign-in page. */
 .wait-card .loader-track { background: #ffffff26; }
 .wait-card .loader-track::after { background: var(--mark-edge); }

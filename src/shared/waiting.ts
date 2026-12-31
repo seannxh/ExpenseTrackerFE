@@ -60,8 +60,8 @@ export const arrived = () => {
   endArrival = null;
 };
 
-/** Runs by itself, already shows its result before the server answers, or (chat) has its own place to say it's thinking. */
-const QUIET = /auth\/refresh$|messages\/with\/.+\/read$|crypto\/refresh$|bank\/sync$|deals\/\d+\/(vote|save)$|profile\/privacy$|(^|\/)chat$/;
+/** Runs by itself, already shows its result before the server answers, or (chats) shows its wait where the message goes. */
+const QUIET = /auth\/refresh$|messages\/with\/.+\/read$|crypto\/refresh$|bank\/sync$|deals\/\d+\/(vote|save)$|profile\/privacy$|(^|\/)(chat|messages)$/;
 
 const TITLES: [RegExp, string][] = [
   [/auth\/(login|oauth\/exchange)$/, 'Signing you in'],
@@ -76,7 +76,6 @@ const TITLES: [RegExp, string][] = [
   [/assets\/sync$/, 'Updating your balances'],
   [/revalue$/, 'Working out an estimate'],
   [/assets\/\d+\/photo$/, 'Looking for a photo'],
-  [/(^|\/)messages$/, 'Sending your message'],
   [/report$/, 'Sending your report'],
 ];
 

@@ -44,7 +44,11 @@ type Ctx = {
   budgets: Budget[];
   /** Resolves to false when it couldn't be saved (the user has already been told). */
   setBudget: (category: string, amount: number) => Promise<boolean>;
+  /** Loads the expenses again without covering the page. */
+  refresh: () => Promise<void>;
   scan: (file: File) => Promise<void>;
+  /** The same scan for the chat, which shows the wait and the result itself. Null: the form is open to check the date. */
+  scanQuietly: (file: File) => Promise<Expense | null>;
   scanning: boolean;
   openImport: () => void;
   openAdd: () => void;
@@ -61,6 +65,10 @@ export const useExpenses = () => {
   if (!ctx) throw new Error('useExpenses must be used inside <ExpensesProvider>');
   return ctx;
 };
+
+/** Why a receipt couldn't be read: our own words for a photo the browser can't open, or what the server said. */
+export const receiptProblem = (err: unknown) =>
+  (err instanceof Error && !('isAxiosError' in err) && err.message) || getApiMessage(err, 'Couldn’t read that receipt. Try again, or add it by hand.');
 
 const normalize = (e: Expense): Expense => ({ ...e, amount: roundMoney(Number(e.amount)), title: e.title ?? '', category: e.category || 'Other' });
 
@@ -185,17 +193,29 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     await load();
   }), [load]);
 
-  /** A clear receipt saves itself. Anything uncertain opens the form, already filled in. */
-  const scan = useCallback((file: File) => during('Reading your receipt', async () => {
+  /** A clear receipt saves itself. Anything uncertain opens the form, already filled in, and answers null. */
+  const takeReceipt = useCallback(async (file: File, quiet: boolean) => {
     setScanning(true);
     try {
-      const { expense, needsReview } = await scanReceipt(file);
+      const { expense, needsReview } = await scanReceipt(file, quiet);
       if (needsReview) {
         setSheet({ open: true, editing: expense, note: 'The date on the receipt wasn’t clear, so check it before saving.' });
-        return;
+        return null;
       }
-      const saved = normalize(await createExpense(expense));
+      const saved = normalize(await createExpense(expense, quiet));
       await load();
+      return saved;
+    } finally {
+      setScanning(false);
+    }
+  }, [load]);
+
+  const scanQuietly = useCallback((file: File) => takeReceipt(file, true), [takeReceipt]);
+
+  const scan = useCallback((file: File) => during('Reading your receipt', async () => {
+    try {
+      const saved = await takeReceipt(file, false);
+      if (!saved) return;
       setMarks({ label: 'From your receipt', ids: [saved.id!] });
       toast.success(`Saved ${saved.title}, ${formatMoney(saved.amount)}`, {
         duration: 10000,
@@ -203,12 +223,9 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
         cancel: { label: 'Edit', onClick: () => setSheet({ open: true, editing: saved }) },
       });
     } catch (err) {
-      const plain = err instanceof Error && !('isAxiosError' in err) ? err.message : '';
-      toast.error(plain || getApiMessage(err, 'Couldn’t read that receipt. Try again, or add it by hand.'));
-    } finally {
-      setScanning(false);
+      toast.error(receiptProblem(err));
     }
-  }), [load, undo]);
+  }), [takeReceipt, undo]);
 
   const runImport = (rows: NewExpense[]) => during('Adding to your expenses', async () => {
     try {
@@ -274,14 +291,14 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
   };
 
   const value = useMemo<Ctx>(() => ({
-    expenses, loading, error, savedAt, takeHome, setTakeHome, marks, setMarks, budgets, setBudget, scan, scanning, bank,
+    expenses, loading, error, savedAt, takeHome, setTakeHome, marks, setMarks, budgets, setBudget, scan, scanQuietly, scanning, bank, refresh,
     loadedFrom, hasEarlier, loadingEarlier, showFrom,
     openImport: () => setImporting(true),
     reload: () => during('Loading your expenses', () => load()),
     openAdd: () => setSheet({ open: true, editing: null }),
     openEdit: (e) => setSheet({ open: true, editing: e }),
     askDelete: setToDelete,
-  }), [expenses, loading, error, savedAt, takeHome, setTakeHome, marks, load, budgets, setBudget, scan, scanning, bank,
+  }), [expenses, loading, error, savedAt, takeHome, setTakeHome, marks, load, budgets, setBudget, scan, scanQuietly, scanning, bank, refresh,
     loadedFrom, hasEarlier, loadingEarlier, showFrom]);
 
   return (

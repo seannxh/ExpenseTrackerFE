@@ -37,13 +37,13 @@ describe('waitTitle', () => {
   it('names what is happening', () => {
     expect(waitTitle('post', '/auth/login')).toBe('Signing you in');
     expect(waitTitle('post', '/auth/logout')).toBe('Signing you out');
-    expect(waitTitle('post', 'messages')).toBe('Sending your message');
+    expect(waitTitle('post', 'messages/4/report')).toBe('Sending your report');
     expect(waitTitle('put', 'goals/3')).toBe('Saving');
     expect(waitTitle('delete', 'goals/3')).toBe('Removing it');
   });
 
   it('stays out of the way of background work and instant taps', () => {
-    for (const url of ['/auth/refresh', 'messages/with/maya/read', 'assets/crypto/refresh', 'bank/sync', 'deals/4/vote', 'deals/4/save', 'profile/privacy', 'chat']) {
+    for (const url of ['/auth/refresh', 'messages/with/maya/read', 'assets/crypto/refresh', 'bank/sync', 'deals/4/vote', 'deals/4/save', 'profile/privacy', 'chat', 'messages']) {
       expect(waitTitle('post', url)).toBeNull();
     }
   });

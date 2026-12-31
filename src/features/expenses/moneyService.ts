@@ -27,11 +27,11 @@ async function shrink(file: File): Promise<Blob> {
 }
 
 /** Reads a receipt. Saves nothing; `needsReview` means the date was not legible. */
-export async function scanReceipt(file: File): Promise<{ expense: NewExpense; needsReview: boolean }> {
+export async function scanReceipt(file: File, quiet = false): Promise<{ expense: NewExpense; needsReview: boolean }> {
   const form = new FormData();
   form.append('image', await shrink(file), 'receipt.jpg');
   form.append('timezone', Intl.DateTimeFormat().resolvedOptions().timeZone);
-  const res = await API.post('receipts/scan', form, { headers: { 'Content-Type': 'multipart/form-data' } });
+  const res = await API.post('receipts/scan', form, { headers: { 'Content-Type': 'multipart/form-data' }, quiet });
   return res.data;
 }
 

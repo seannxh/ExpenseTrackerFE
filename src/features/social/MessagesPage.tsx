@@ -4,13 +4,13 @@ import { toast } from 'sonner';
 import { ArrowLeft, Ban, Flag, MessageCircle, Send } from 'lucide-react';
 import { Button, Card, ConfirmDialog, Select, Sheet } from '@/shared/ui';
 import { Loading } from '@/shared/PageLoader';
-import { during } from '@/shared/waiting';
 import { getApiMessage, getStatus } from '@/shared/errors';
 import { cn } from '@/shared/utils';
 import {
   blockPerson, CHAT_POLL_MS, getChat, getConversations, markChatRead, REPORT_REASONS, reportMessage, sendMessage,
   type ConversationRow, type Message, type ReportReason,
 } from './socialService';
+import { mergeMessages, settleArrived, type Outgoing } from './outbox';
 import { handle, messageTime } from './usernames';
 import { UserAvatar } from './Avatar';
 import { SharedPostCard } from './SharedPostCard';
@@ -98,6 +98,26 @@ function ReportSheet({ message, onClose }: { message: Message | null; onClose: (
   );
 }
 
+/** Your message while it's on its way: there at once, with its own small sign of what's happening to it. */
+function OutgoingMessage({ message, onRetry, onRemove }: { message: Outgoing; onRetry: () => void; onRemove: () => void }) {
+  const failed = message.error !== null;
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <div className={cn('max-w-[80%] rounded-2xl px-3.5 py-2', failed ? 'border border-danger bg-surface text-fg' : 'bg-brand text-brand-fg')}>
+        <p className="whitespace-pre-wrap break-words text-[15px]">{message.body}</p>
+        {!failed && <p className="flex h-4 items-center gap-2 text-[11px] text-brand-fg/80">Sending <span className="loader-track loader-track-small" aria-hidden /></p>}
+      </div>
+      {failed && (
+        <p role="alert" className="max-w-[80%] text-right text-xs text-danger">
+          Not sent. {message.error}{' '}
+          <button onClick={onRetry} className="min-h-8 px-1 font-semibold underline underline-offset-2 cursor-pointer">Try again</button>
+          <button onClick={onRemove} className="min-h-8 px-1 font-semibold underline underline-offset-2 cursor-pointer">Remove</button>
+        </p>
+      )}
+    </div>
+  );
+}
+
 function ChatView({ username }: { username: string }) {
   const navigate = useNavigate();
   const { refresh: refreshBadge } = useUnread();
@@ -105,12 +125,15 @@ function ChatView({ username }: { username: string }) {
   const [canMessage, setCanMessage] = useState(true);
   const [hasOlder, setHasOlder] = useState(false);
   const [draft, setDraft] = useState('');
-  const [sending, setSending] = useState(false);
+  const [outgoing, setOutgoing] = useState<Outgoing[]>([]);
+  const [findingOlder, setFindingOlder] = useState(false);
   const [reporting, setReporting] = useState<Message | null>(null);
   const [blockOpen, setBlockOpen] = useState(false);
   const [missing, setMissing] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
   const lastId = useRef(0);
+  const nextKey = useRef(0);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   // Only messages that are really on screen count as read: the tab is visible and this chat isn't hidden.
   const readUpTo = useRef(0);
@@ -125,21 +148,26 @@ function ChatView({ username }: { username: string }) {
     return () => document.removeEventListener('visibilitychange', markReadIfSeen);
   }, [markReadIfSeen]);
 
+  const known = useRef(new Set<number>());
+  // Only the message list scrolls, never the page around it.
+  const showLatest = () => window.setTimeout(() => { const list = bottom.current?.parentElement; if (list) list.scrollTop = list.scrollHeight; }, 0);
+
   const addNewer = useCallback((incoming: Message[]) => {
-    if (incoming.length === 0) return;
-    setMessages((m) => {
-      const known = new Set((m ?? []).map((x) => x.id));
-      return [...(m ?? []), ...incoming.filter((x) => !known.has(x.id))];
-    });
-    lastId.current = Math.max(lastId.current, ...incoming.map((x) => x.id));
+    const arrived = incoming.filter((x) => !known.current.has(x.id));
+    if (incoming.length > 0) lastId.current = Math.max(lastId.current, ...incoming.map((x) => x.id));
+    if (arrived.length === 0) return;
+    arrived.forEach((x) => known.current.add(x.id));
+    setMessages((m) => mergeMessages(m ?? [], arrived));
+    setOutgoing((o) => settleArrived(o, arrived));
     markReadIfSeen();
-    window.setTimeout(() => bottom.current?.scrollIntoView({ block: 'end' }), 0);
+    showLatest();
   }, [markReadIfSeen]);
 
   // First load, then ask for anything newer every few seconds while the tab is visible.
   useEffect(() => {
     lastId.current = 0;
     readUpTo.current = 0;
+    known.current = new Set();
     setMessages(null);
     setMissing(false);
     const c = new AbortController();
@@ -159,28 +187,52 @@ function ChatView({ username }: { username: string }) {
   const loadOlder = async () => {
     const first = messages?.[0]?.id;
     if (!first) return;
+    setFindingOlder(true);
     try {
-      const chat = await during('Finding earlier messages', () => getChat(username, { before: first }));
+      const chat = await getChat(username, { before: first });
+      chat.messages.forEach((x) => known.current.add(x.id));
       setMessages((m) => [...chat.messages, ...(m ?? [])]);
       setHasOlder(chat.hasOlder);
     } catch (err) {
       toast.error(getApiMessage(err));
+    } finally {
+      setFindingOlder(false);
     }
   };
 
-  const send = async (e: FormEvent) => {
+  /** One at a time, so several quick messages arrive in the order they were written. */
+  const deliver = ({ key, body }: Outgoing) => {
+    queue.current = queue.current.then(async () => {
+      try {
+        const sent = await sendMessage(username, body);
+        setOutgoing((o) => o.filter((x) => x.key !== key));
+        // lastId stays where it was, so the next look still finds what your friend wrote in the meantime.
+        if (!known.current.has(sent.id)) {
+          known.current.add(sent.id);
+          setMessages((m) => mergeMessages(m ?? [], [sent]));
+          showLatest();
+        }
+      } catch (err) {
+        setOutgoing((o) => o.map((x) => (x.key === key ? { ...x, error: getApiMessage(err, 'Please try again.') } : x)));
+        showLatest();
+      }
+    });
+  };
+
+  const send = (e: FormEvent) => {
     e.preventDefault();
-    const text = draft.trim();
-    if (!text) return;
-    setSending(true);
-    try {
-      addNewer([await sendMessage(username, text)]);
-      setDraft('');
-    } catch (err) {
-      toast.error(getApiMessage(err, 'Couldn’t send that message.'));
-    } finally {
-      setSending(false);
-    }
+    const body = draft.trim();
+    if (!body) return;
+    const message = { key: ++nextKey.current, body, error: null };
+    setOutgoing((o) => [...o, message]);
+    setDraft('');
+    showLatest();
+    deliver(message);
+  };
+
+  const retry = (message: Outgoing) => {
+    setOutgoing((o) => o.map((x) => (x.key === message.key ? { ...x, error: null } : x)));
+    deliver(message);
   };
 
   const block = async () => {
@@ -209,8 +261,9 @@ function ChatView({ username }: { username: string }) {
 
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4" aria-live="polite">
         {messages === null && <Loading label="Loading this chat" className="h-full" />}
-        {hasOlder && <div className="text-center"><Button size="sm" variant="secondary" onClick={loadOlder}>Load earlier messages</Button></div>}
-        {messages?.length === 0 && <p className="text-center text-sm text-muted">Say hi to {handle(username)}.</p>}
+        {findingOlder && <Loading label="Finding earlier messages" className="min-h-9" />}
+        {hasOlder && !findingOlder && <div className="text-center"><Button size="sm" variant="secondary" onClick={loadOlder}>Load earlier messages</Button></div>}
+        {messages?.length === 0 && outgoing.length === 0 && <p className="text-center text-sm text-muted">Say hi to {handle(username)}.</p>}
         {messages?.map((m) => (
           <div key={m.id} className={cn('group flex items-end gap-1', m.mine ? 'justify-end' : 'justify-start')}>
             <div className={cn('max-w-[80%] space-y-2 rounded-2xl px-3.5 py-2', m.mine ? 'bg-brand text-brand-fg' : 'bg-surface-2 text-fg')}>
@@ -226,6 +279,9 @@ function ChatView({ username }: { username: string }) {
             )}
           </div>
         ))}
+        {outgoing.map((m) => (
+          <OutgoingMessage key={m.key} message={m} onRetry={() => retry(m)} onRemove={() => setOutgoing((o) => o.filter((x) => x.key !== m.key))} />
+        ))}
         <div ref={bottom} />
       </div>
 
@@ -236,7 +292,7 @@ function ChatView({ username }: { username: string }) {
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
             className="max-h-40 min-h-11 flex-1 resize-none rounded-md border border-line bg-surface px-3 py-2.5 text-base text-fg focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/40 sm:text-sm" />
-          <Button type="submit" loading={sending} disabled={!draft.trim()} aria-label="Send"><Send className="h-4 w-4" aria-hidden /></Button>
+          <Button type="submit" disabled={!draft.trim()} aria-label="Send"><Send className="h-4 w-4" aria-hidden /></Button>
         </form>
       ) : (
         <p className="border-t border-line p-4 text-center text-sm text-muted">You’re not friends with {handle(username)} anymore, so you can’t send messages.</p>
