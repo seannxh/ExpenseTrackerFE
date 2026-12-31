@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Camera } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import { PageLoader } from '@/shared/PageLoader';
 import { CategoryBars, FamilyBar, MonthStrip, PaceChart } from './Charts';
 import Budgets from '@/features/budgets/Budgets';
+import { ReceiptButton } from '@/features/expenses/ReceiptButton';
 import TransactionList from '@/features/expenses/TransactionList';
 import { useExpenses } from '@/features/expenses/expenses-context';
 import { byCategory, byFamily, daysIn, inMonth, lastCountedDay, monthKey, monthName, monthNet, pace, shiftMonth, sum } from '@/shared/analytics';
@@ -32,7 +34,7 @@ function TakeHome() {
 }
 
 export default function OverviewPage() {
-  const { expenses, loading, error, reload, takeHome, marks, setMarks, savedAt } = useExpenses();
+  const { expenses, loading, error, reload, takeHome, marks, setMarks, savedAt, scan, scanning } = useExpenses();
   const thisMonth = monthKey(new Date());
   const [month, setMonth] = useState(thisMonth);
   const ledger = useRef<HTMLElement>(null);
@@ -99,6 +101,10 @@ export default function OverviewPage() {
             : <>, which is {formatMoneyShort(Math.abs(diff))} {diff > 0 ? 'more' : 'less'} than {isNow ? `at this point in ${prevName}` : `in ${prevName}`}</>)}.
           {isNow && takeHome > 0 && left > 0 && daysLeft > 1 && <> Spread over the {daysLeft} days left, that’s about {formatMoneyShort(left / daysLeft)} a day.</>}
         </p>
+        <ReceiptButton name="Snap a receipt" onPhoto={scan} disabled={scanning}
+          className="mt-6 inline-flex h-12 items-center gap-2.5 rounded-md bg-brand px-5 font-semibold text-brand-fg shadow-sm transition-[background-color,transform] hover:bg-brand-hover active:scale-[0.97] max-sm:w-full max-sm:justify-center">
+          <Camera className="h-5 w-5" aria-hidden /> Snap a receipt
+        </ReceiptButton>
         <div className="mt-8"><PaceChart data={d.pace} month={month} takeHome={takeHome} /></div>
       </section>
 

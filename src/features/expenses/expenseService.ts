@@ -61,9 +61,10 @@ export const getExpenseById = async (id: number) => {
 };
 
 // POST /api/expenses/create
-export const createExpense = async (expense: Omit<Expense, 'id'>) => {
+export const createExpense = async (expense: Omit<Expense, 'id'>, quiet = false) => {
   const res = await API.post<Expense>('expenses/create', expense, {
     headers: { 'Content-Type': 'application/json' },
+    quiet,
   });
   return res.data;
 };
@@ -77,8 +78,8 @@ export const updateExpense = async (id: number, expense: Omit<Expense, 'id'>) =>
 };
 
 // DELETE /api/expenses/{id}
-export const deleteExpense = async (id: number) => {
-  await API.delete(`expenses/${id}`);
+export const deleteExpense = async (id: number, quiet = false) => {
+  await API.delete(`expenses/${id}`, { quiet });
 };
 
 export const getSummaryByCategory = async (params?: {

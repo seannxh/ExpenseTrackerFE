@@ -116,11 +116,19 @@ API.interceptors.response.use(
   },
 );
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** This change shows its wait where it happens, such as in the chat, so the loading screen stays away. */
+    quiet?: boolean;
+  }
+}
+
 /** Every change shows the loading screen if it takes a while, from here so that no button can be forgotten. */
 for (const method of ['post', 'put', 'patch', 'delete'] as const) {
   const send = API[method] as (url: string, ...rest: unknown[]) => Promise<unknown>;
   API[method] = ((url: string, ...rest: unknown[]) => {
-    const title = waitTitle(method, url);
+    const config = rest[method === 'delete' ? 0 : 1] as { quiet?: boolean } | undefined;
+    const title = config?.quiet ? null : waitTitle(method, url);
     return title ? during(title, () => send(url, ...rest)) : send(url, ...rest);
   }) as never;
 }

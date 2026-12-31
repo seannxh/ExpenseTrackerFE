@@ -86,3 +86,15 @@ describe('refreshing an expired session', () => {
     expect(assign).not.toHaveBeenCalled();
   });
 });
+
+describe('the loading screen', () => {
+  it('covers a change, but not one that shows its own wait', async () => {
+    const titles: (string | null)[] = [];
+    API.defaults.adapter = async (config) => { titles.push(currentWait().title); return backend({})(config); };
+    await API.post('expenses/create', {});
+    await API.post('expenses/create', {}, { quiet: true });
+    await API.delete('expenses/4', { quiet: true });
+    await API.post('messages', { to: 'maya', body: 'hi' });
+    expect(titles).toEqual(['Adding to your expenses', null, null, null]);
+  });
+});

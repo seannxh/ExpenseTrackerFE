@@ -7,6 +7,7 @@ import { Footer } from '@/shared/Footer';
 import { Button } from '@/shared/ui';
 import Assistant from '@/features/assistant/Assistant';
 import { ExpensesProvider, useExpenses } from '@/features/expenses/expenses-context';
+import { ReceiptButton } from '@/features/expenses/ReceiptButton';
 import { AccountTheme } from './AccountTheme';
 import { preloadPages } from './preload';
 import { useTheme } from './theme';
@@ -116,11 +117,9 @@ function Frame() {
           <div className="ml-auto flex items-center gap-1">
             <button onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className={cn(icon, barIcon)}>{theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}</button>
             <button onClick={handleSignOut} aria-label="Sign out" title="Sign out" className={cn(icon, barIcon)}><LogOut className="h-[18px] w-[18px]" /></button>
-            <label title="Scan a receipt" className={cn(icon, 'focus-within:outline-2 focus-within:outline-brand', scanning && 'pointer-events-none')}>
+            <ReceiptButton name="Scan a receipt" onPhoto={(photo) => { navigate('/dashboard'); scan(photo); }} disabled={scanning} className={icon}>
               {scanning ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Camera className="h-5 w-5" aria-hidden />}
-              <span className="sr-only">{scanning ? 'Reading your receipt' : 'Scan a receipt'}</span>
-              <input type="file" accept="image/*" disabled={scanning} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { navigate('/dashboard'); scan(f); } }} />
-            </label>
+            </ReceiptButton>
             <Button onClick={openAdd} className="ml-2 whitespace-nowrap text-base!"><Plus className="h-4 w-4" aria-hidden /> <span>Add<span className="hidden sm:inline lg:max-2xl:hidden"> expense</span></span></Button>
             <PhoneMenu theme={theme} onTheme={toggle} onSignOut={handleSignOut} />
           </div>
