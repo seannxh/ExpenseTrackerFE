@@ -102,7 +102,7 @@ export default function OverviewPage() {
           {isNow && takeHome > 0 && left > 0 && daysLeft > 1 && <> Spread over the {daysLeft} days left, that’s about {formatMoneyShort(left / daysLeft)} a day.</>}
         </p>
         <ReceiptButton name="Snap a receipt" onPhoto={scan} disabled={scanning}
-          className="mt-6 inline-flex h-12 items-center gap-2.5 rounded-md bg-brand px-5 font-semibold text-brand-fg shadow-sm transition-[background-color,transform] hover:bg-brand-hover active:scale-[0.97] max-sm:w-full max-sm:justify-center">
+          className="mt-6 inline-flex h-12 items-center gap-2.5 rounded-md bg-[#fbf1dc] px-5 font-semibold text-[#4a2716] shadow-sm transition-[background-color,transform] hover:bg-white active:scale-[0.97] max-sm:w-full max-sm:justify-center">
           <Camera className="h-5 w-5" aria-hidden /> Snap a receipt
         </ReceiptButton>
         <div className="mt-8"><PaceChart data={d.pace} month={month} takeHome={takeHome} /></div>
