@@ -13,8 +13,8 @@ export type ChatReply = { reply: string; drafts: DraftExpense[]; cited: number[]
 
 /**
  * Sends a message (plus recent history, so follow-ups like "yes, add it" make sense)
- * to the expense agent. Uses the shared axios client so the JWT and token refresh
- * behave like every other call.
+ * to the expense agent. Uses the shared axios client so the session cookie and its
+ * renewal behave like every other call.
  */
 export async function sendChatMessage(message: string, history: ChatTurn[] = [], signal?: AbortSignal): Promise<ChatReply> {
   const { data } = await API.post<BackendResponse>(
