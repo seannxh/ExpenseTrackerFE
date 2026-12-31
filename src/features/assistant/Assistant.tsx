@@ -15,7 +15,8 @@ import { useKeyboardSpace } from '@/shared/useKeyboardSpace';
 import { isDemo } from '@/demo/flag';
 
 type DraftStatus = 'pending' | 'saving' | 'saved' | 'cancelled';
-type Msg = { role: 'user' | 'assistant'; content: string; cited?: Marks; drafts?: { expense: DraftExpense; status: DraftStatus }[] };
+/** `failed`: why this message didn't go through. It stays in the chat, ready to send again. */
+type Msg = { role: 'user' | 'assistant'; content: string; failed?: string; cited?: Marks; drafts?: { expense: DraftExpense; status: DraftStatus }[] };
 type Draft = NonNullable<Msg['drafts']>[number];
 
 const SUGGESTIONS = ['How much did I spend on dining out?', 'What are my biggest categories?', 'I spent $12 on lunch'];
@@ -83,13 +84,14 @@ export default memo(function Assistant({ open, onOpen, onClose }: { open: boolea
 
   const point = (m: Marks) => { setMarks(m); navigate('/dashboard'); onClose(); };
 
-  const send = async (text: string) => {
+  const send = async (text: string, again?: Msg) => {
     const message = text.trim();
     if (!message || sending) return;
     // Recent turns, so follow-ups like "yes, add it" make sense.
-    const history: ChatTurn[] = messages.slice(-MAX_HISTORY).map(({ role, content }) => ({ role, content }));
-    setMessages((m) => [...m, { role: 'user', content: message }]);
-    setInput('');
+    const history: ChatTurn[] = messages.filter((m) => !m.failed).slice(-MAX_HISTORY).map(({ role, content }) => ({ role, content }));
+    const mine: Msg = { role: 'user', content: message };
+    setMessages((m) => [...m.filter((x) => x !== again), mine]);
+    if (!again) setInput('');
     setSending(true);
     try {
       const { reply, drafts, cited } = await sendChatMessage(message, history);
@@ -101,7 +103,8 @@ export default memo(function Assistant({ open, onOpen, onClose }: { open: boolea
       }]);
     } catch (err) {
       console.error('[chat] error', err);
-      setMessages((m) => [...m, { role: 'assistant', content: getApiMessage(err, 'That didn’t go through. Try sending it again.') }]);
+      const failed = getApiMessage(err, 'Please try again.');
+      setMessages((m) => m.map((x) => (x === mine ? { ...x, failed } : x)));
     } finally {
       setSending(false);
     }
@@ -167,7 +170,17 @@ export default memo(function Assistant({ open, onOpen, onClose }: { open: boolea
 
           <div className="mt-8 space-y-5" role="log" aria-live="polite">
             {messages.map((m, i) => (m.role === 'user'
-              ? <p key={i} className="ml-10 w-fit max-w-full justify-self-end break-words rounded-lg bg-brand px-4 py-2.5 text-[15px] text-brand-fg">{m.content}</p>
+              ? (
+                <div key={i} className="ml-10 flex flex-col items-end gap-1">
+                  <p className={cn('w-fit max-w-full break-words rounded-lg px-4 py-2.5 text-[15px]', m.failed ? 'border border-danger bg-bg' : 'bg-brand text-brand-fg')}>{m.content}</p>
+                  {m.failed && (
+                    <p role="alert" className="text-right text-xs text-danger">
+                      Not sent. {m.failed}{' '}
+                      <button onClick={() => send(m.content, m)} disabled={sending} className="min-h-8 px-1 font-semibold underline underline-offset-2 cursor-pointer">Try again</button>
+                    </p>
+                  )}
+                </div>
+              )
               : (
                 <div key={i} className="text-[15px] leading-relaxed">
                   <p className="whitespace-pre-wrap break-words">{m.content}</p>
