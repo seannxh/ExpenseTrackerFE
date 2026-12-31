@@ -35,6 +35,8 @@ React 19, TypeScript, Vite, Tailwind CSS 4, React Router, Axios, Recharts, Vites
 - Record spending from a receipt photo, a bank or card CSV, a chat message or a form
 - Monthly budgets with notices at 80% and when over
 - An assistant that highlights the expenses behind each answer
+- Bank import through Plaid, net worth with a daily history, savings goals
+- A deals community, friends and private messages
 - Email and Google sign-in, password reset, light and dark themes
 
 ## Getting started
@@ -60,7 +62,7 @@ on the API server.
 ```
 src/
   app/        routes, page frame, theme
-  features/   one folder per feature: assistant, auth, budgets, expenses, import, overview, settings
+  features/   one folder per feature, such as assistant, auth, bank, deals, expenses, overview, profile, social
   shared/     building blocks used by several features
   demo/       in-browser stand-in for the API
 ```
